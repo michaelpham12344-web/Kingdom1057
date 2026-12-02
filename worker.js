@@ -1083,6 +1083,7 @@ document.addEventListener('touchend',function(e){
   <div class="tab" id="tabBattleSim" onclick="showPage('battlesim')" style="display:none">Battle Sim</div>
   <div class="tab" id="tabSwordland" onclick="showPage('swordland')" style="display:none">Swordland</div>
   <div class="tab" id="tabTrialliance" onclick="showPage('trialliance')" style="display:none">Tri Alliance</div>
+  <div class="tab" id="tabKingdom" onclick="showPage('kingdom')" style="display:none">Kingdom</div>
   <div class="tab" id="tabLookup" onclick="showPage('lookup')" style="display:none">Lookup</div>
   <div class="tab" id="tabRoster" onclick="showPage('roster')" style="display:none">Roster</div>
   <div class="tab" id="tabAdmin" onclick="showPage('admin')" style="display:none">⚙️ Admin</div>
@@ -6566,7 +6567,9 @@ function lkDetail() {
     + '<div class="lkDSub">' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + 'ID ' + lg2Esc(p.id) + '</div></div></div>'
     + '<div class="lkGrid">' + lkStat('Power', lkPow(p.power)) + lkStat('Town Center', p.tc ? 'TC ' + lg2Esc(p.tc) : '—')
     + lkStat('App role', lg2Esc(LG2_ROLE_LABEL[p.role] || 'Member')) + lkStat('Last login', lkAgo(p.lastLogin)) + '</div>'
-    + '<div class="lkDSub" style="margin-top:12px">' + (p.source === 'manual' ? 'Added by hand' : 'From roster sync') + (p.left ? ' · no longer in alliance' : '') + ' · updated ' + lkAgo(p.seenAt) + '</div>';
+    + '<div class="lkDSub" style="margin-top:12px">' + (p.source === 'manual' ? 'Added by hand' : 'From roster sync') + (p.left ? ' · no longer in alliance' : '') + ' · updated ' + lkAgo(p.seenAt) + '</div>'
+    + '<div id="lkCard" style="margin-top:14px"></div>';
+  lkCard(p.id);
 }
 function lkStat(l, v) { return '<div class="lkStat"><div class="lkStatL">' + l + '</div><div class="lkStatV">' + v + '</div></div>'; }
 function lkWire() {
@@ -6625,7 +6628,8 @@ function rsRows() {
   box.innerHTML = list.slice(0, 400).map(function(p){
     var isAdm = p.role === 'admin';
     var rb = isAdm ? '<span class="lkRole admin">Admin</span>' : roles.map(function(r){ return '<button class="rsRoleBtn' + (p.role === r ? ' on' : '') + '" data-act="role" data-role="' + r + '" data-pid="' + lg2Esc(p.id) + '">' + LG2_ROLE_LABEL[r] + '</button>'; }).join('');
-    return '<div class="rsRow' + (p.left || p.blocked ? ' dim' : '') + '"><div class="rsWho"><b>' + lg2Esc(p.name) + '</b><i>' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + lg2Esc(p.id) + (p.blocked ? ' · blocked' : p.left ? ' · left alliance' : '') + '</i></div>'
+    var hint = (p.igRank === 'R4' || p.igRank === 'R5') && p.role === 'member' ? ' <span class="rsHint">in-game ' + p.igRank + ' · suggest R4/R5</span>' : (p.igRank ? ' <span class="rsIg">' + lg2Esc(p.igRank) + '</span>' : '');
+    return '<div class="rsRow' + (p.left || p.blocked ? ' dim' : '') + '"><div class="rsWho"><b>' + lg2Esc(p.name) + hint + '</b><i>' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + lg2Esc(p.id) + (p.blocked ? ' · blocked' : p.left ? ' · left alliance' : '') + '</i></div>'
       + '<div class="rsRoles">' + rb + '</div><div class="rsPin ' + p.pin + '">' + (pinTxt[p.pin] || '') + '</div><div class="rsActs">'
       + (p.pin === 'set' && !isAdm ? '<button class="bstatBtnGhost" data-act="clear-pin" data-pid="' + lg2Esc(p.id) + '">Reset PIN</button>' : '')
       + (!isAdm ? '<button class="bstatBtnGhost" data-act="' + (p.blocked ? 'unblock' : 'block') + '" data-pid="' + lg2Esc(p.id) + '">' + (p.blocked ? 'Unblock' : 'Block') + '</button>' : '') + '</div></div>';
@@ -6650,6 +6654,121 @@ async function rsSyncNow() {
   await rsAction({ action: 'sync' }, 'Roster synced');
   if (b) { b.disabled = false; b.textContent = 'Sync now'; }
 }
+// ═══════════════════════════════════════
+// KINGDOM PAGE (kd*) — overview, 26 leaderboards, alliance event results.
+// Reads our cached MightPulse copy only.
+// ═══════════════════════════════════════
+const KD = { tab: 'overview', kingdom: null, alliances: null, board: 'alliance_power', boardData: {}, events: null, evSel: 0, evAlly: null };
+const KD_OURS = ['KNG','FIR','KOV','LYL','tla'];
+function kdNum(v){ v = Number(v) || 0; if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B'; if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'; if (v >= 1e3) return (v / 1e3).toFixed(1) + 'K'; return String(v); }
+async function kdGet(path){ try { const r = await fetch(path, { headers: stateHeaders({}) }); return await r.json(); } catch(e){ return { ok:false }; } }
+
+async function kdInit(){
+  kdWire();
+  if (!KD.kingdom){ const d = await kdGet('/mp/kingdom'); if (d.ok){ KD.kingdom = d.kingdom; KD.alliances = d.alliances; } }
+  kdShow(KD.tab);
+}
+function kdShow(tab){
+  KD.tab = tab;
+  document.querySelectorAll('#page-kingdom .bstatSubtab').forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-p') === tab); });
+  document.querySelectorAll('#page-kingdom .kdPane').forEach(function(p){ p.style.display = (p.id === 'kdPane-' + tab) ? '' : 'none'; });
+  if (typeof mxRefreshIndicators === 'function') setTimeout(mxRefreshIndicators, 0);
+  if (tab === 'overview') kdOverview();
+  if (tab === 'boards') kdBoards();
+  if (tab === 'events') kdEvents();
+}
+function kdEmpty(msg){ return '<div class="lkEmpty">' + msg + '</div>'; }
+
+function kdOverview(){
+  var el = document.getElementById('kdPane-overview'); if (!el) return;
+  var k = KD.kingdom && KD.kingdom.overview;
+  if (!k){ el.innerHTML = kdEmpty('No kingdom data yet. An admin can press Sync now on the Roster page.'); return; }
+  var tiles = [['Total power', kdNum(k.power), 'world rank ' + (k.power_rank || '—')], ['Players', kdNum(k.player_count), (k.active_7d || 0) + ' active this week'],
+    ['Alliances', k.alliance_count || '—', kdNum(k.alliance_power) + ' alliance power'], ['Power gain 7d', '+' + kdNum(k.power_gain_7d), (k.tc_pushers_7d || 0) + ' TC pushers'],
+    ['Kills', kdNum(k.kills), kdNum(k.alliance_kills) + ' alliance kills'], ['Age', (k.age_days || '—') + ' days', 'opened ' + (k.opened_on || '—')],
+    ['Health', k.health || '—', 'activity rank ' + (k.activity_rank || '—')], ['Active 30d', kdNum(k.active_30d), 'avg power ' + kdNum(k.avg_power)]];
+  var parts = [['Troops', k.troop_power], ['Hero total', k.hero_total], ['Research', k.research_power], ['Masters', k.master_power], ['Pets', k.pet_power],
+    ['Governor charms', k.governor_charm_power], ['Governor gear', k.governor_gear_power], ['Hero equip', k.hero_equip], ['Buildings', k.building_power]].filter(function(x){ return x[1]; });
+  var pmax = parts.reduce(function(m, x){ return Math.max(m, x[1]); }, 1);
+  var al = (KD.alliances && KD.alliances.alliances) || [];
+  var amax = al.reduce(function(m, a){ return Math.max(m, a.power); }, 1);
+  el.innerHTML = '<div class="kdHead">' + lg2Esc(k.name || 'Kingdom 1057') + ' <span class="lkDSub">updated ' + lkAgo(KD.kingdom.at) + '</span></div>'
+    + '<div class="kdTiles">' + tiles.map(function(t){ return '<div class="kdTile"><div class="lkStatL">' + t[0].toUpperCase() + '</div><div class="kdTileV">' + lg2Esc(t[1]) + '</div><div class="lkDSub">' + lg2Esc(t[2]) + '</div></div>'; }).join('') + '</div>'
+    + '<div class="lkWrap" style="margin-top:16px"><div class="bstatCard lkList"><div class="bstatCardT">Where the power sits</div>'
+    + parts.map(function(x){ return kdBar(x[0], kdNum(x[1]), x[1] / pmax, 'def'); }).join('') + '</div>'
+    + '<div class="bstatCard lkSide"><div class="bstatCardT">Synced alliances</div>' + (al.length ? al.map(function(a){
+        return kdBar((a.rank ? '#' + a.rank + ' ' : '') + '[' + a.tag + '] ' + a.name, kdNum(a.power) + ' · ' + a.count, a.power / amax, KD_OURS.indexOf(a.tag) >= 0 ? '' : 'dim'); }).join('') : kdEmpty('After the next sync.')) + '</div></div>';
+}
+function kdBar(label, val, frac, cls){
+  return '<div class="kdBar"><span class="kdBarL">' + lg2Esc(label) + '</span><span class="mxScoreBar ' + (cls || '') + '"><i style="width:' + Math.max(2, frac * 100).toFixed(1) + '%"></i></span><b>' + lg2Esc(val) + '</b></div>';
+}
+
+async function kdBoards(){
+  var el = document.getElementById('kdPane-boards'); if (!el) return;
+  var list = (KD.kingdom && KD.kingdom.boards) || [];
+  if (!list.length){ el.innerHTML = kdEmpty('No leaderboards yet. They arrive with the nightly sync.'); return; }
+  el.innerHTML = '<div class="lkChips" style="margin-bottom:14px">' + list.map(function(b){ return '<button class="lkChip' + (b.key === KD.board ? ' on' : '') + '" data-kdboard="' + lg2Esc(b.key) + '">' + lg2Esc(b.name) + '</button>'; }).join('') + '</div><div id="kdBoardBody">' + kdEmpty('Loading...') + '</div>';
+  if (!KD.boardData[KD.board]){ const d = await kdGet('/mp/board?key=' + encodeURIComponent(KD.board)); if (d.ok) KD.boardData[KD.board] = d.board; }
+  var b = KD.boardData[KD.board], body = document.getElementById('kdBoardBody'); if (!body) return;
+  if (!b){ body.innerHTML = kdEmpty('Board not available.'); return; }
+  var max = b.rows.length ? b.rows[0].s : 1, ally = b.kind === 'alliance';
+  body.innerHTML = '<div class="bstatCard"><div class="bstatCardT">' + lg2Esc(b.name) + ' <span class="bstatHint">top ' + b.rows.length + (b.at ? ' · captured ' + lkAgo(b.at * 1000) : '') + '</span></div>'
+    + b.rows.map(function(r){ var ours = KD_OURS.indexOf(r.t) >= 0, me = r.g && String(r.g) === String(AUTH.pid);
+      return '<div class="kdRow' + (me ? ' me' : '') + '"><span class="mono">' + r.r + '</span><b class="' + (ours ? 'kdOurs' : '') + '">' + lg2Esc(ally ? '[' + r.t + '] ' + r.n : r.n) + '</b><span class="lkTag">' + (ally ? (r.m ? r.m + ' mem' : '') : lg2Esc(r.t)) + '</span>'
+        + '<span class="mxScoreBar ' + (ours ? '' : 'dim') + '"><i style="width:' + Math.max(2, r.s / max * 100).toFixed(1) + '%"></i></span><span class="kdVal">' + kdNum(r.s) + '</span></div>'; }).join('') + '</div>';
+}
+
+async function kdEvents(){
+  var el = document.getElementById('kdPane-events'); if (!el) return;
+  if (!KD.events){ const d = await kdGet('/mp/events'); if (d.ok) KD.events = d.data; }
+  var E = (KD.events && KD.events.events) || [];
+  if (!E.length){ el.innerHTML = kdEmpty('No event results yet. They arrive with the nightly sync.'); return; }
+  var ev = E[KD.evSel] || E[0], tally = {};
+  ev.rows.forEach(function(r){ var t = tally[r.t] || (tally[r.t] = { n: 0, best: 999, pts: 0 }); t.n++; t.best = Math.min(t.best, r.r); t.pts += r.s; });
+  var tags = Object.keys(tally).sort(function(a, b){ return tally[b].pts - tally[a].pts; });
+  if (!KD.evAlly || !tally[KD.evAlly]) KD.evAlly = (verifiedPlayer && verifiedPlayer.alliance && tally[verifiedPlayer.alliance]) ? verifiedPlayer.alliance : tags[0];
+  var mine = ev.rows.filter(function(r){ return r.t === KD.evAlly; });
+  el.innerHTML = '<div class="lkChips" style="margin-bottom:12px">' + E.map(function(e, i){ return '<button class="lkChip' + (i === KD.evSel ? ' on' : '') + '" data-kdev="' + i + '">' + lg2Esc(e.title) + '</button>'; }).join('') + '</div>'
+    + (ev.note ? '<div class="bstatNote" style="margin:0 0 12px">' + lg2Esc(ev.note) + '</div>' : '')
+    + '<div class="lkWrap"><div class="bstatCard lkSide"><div class="bstatCardT">Alliances in this event <span class="bstatHint">top ' + ev.rows.length + '</span></div>'
+    + tags.map(function(t){ var x = tally[t]; return '<button class="kdAllyRow' + (t === KD.evAlly ? ' on' : '') + '" data-kdally="' + lg2Esc(t) + '"><b class="' + (KD_OURS.indexOf(t) >= 0 ? 'kdOurs' : '') + '">' + lg2Esc(t || '—') + '</b><span>' + x.n + ' placed</span><span>best #' + x.best + '</span><span class="kdVal">' + kdNum(x.pts) + '</span></button>'; }).join('')
+    + '</div><div class="bstatCard lkList"><div class="bstatCardT">[' + lg2Esc(KD.evAlly) + '] members who placed <span class="bstatHint">snapshot ' + (ev.minBefore || '?') + ' min before end</span></div>'
+    + mine.map(function(r){ var me = String(r.g) === String(AUTH.pid); return '<div class="kdRow' + (me ? ' me' : '') + '"><span class="mono">' + r.r + '</span><b>' + lg2Esc(r.n) + '</b><span></span><span></span><span class="kdVal">' + kdNum(r.s) + '</span></div>'; }).join('')
+    + '</div></div>';
+}
+
+function kdWire(){
+  var pg = document.getElementById('page-kingdom'); if (!pg || pg._wired) return; pg._wired = true;
+  pg.addEventListener('click', function(e){
+    var t = e.target.closest('[data-p]'); if (t && t.classList.contains('bstatSubtab')) return kdShow(t.getAttribute('data-p'));
+    var b = e.target.closest('[data-kdboard]'); if (b){ KD.board = b.getAttribute('data-kdboard'); return kdBoards(); }
+    var v = e.target.closest('[data-kdev]'); if (v){ KD.evSel = Number(v.getAttribute('data-kdev')); KD.evAlly = null; return kdEvents(); }
+    var a = e.target.closest('[data-kdally]'); if (a){ KD.evAlly = a.getAttribute('data-kdally'); return kdEvents(); }
+  });
+}
+
+// ── Lookup: full player card from MightPulse (rally leader+, cached 2 h server-side) ──
+const LKC = {};
+async function lkCard(pid){
+  var el = document.getElementById('lkCard'); if (!el) return;
+  if (!LKC[pid]){ el.innerHTML = kdEmpty('Loading full profile...'); const d = await kdGet('/mp/player?id=' + encodeURIComponent(pid)); LKC[pid] = d; }
+  if (String(LK.sel) !== String(pid)) return;
+  var d = LKC[pid]; if (!d.ok){ el.innerHTML = kdEmpty('Full profile unavailable (' + lg2Esc(d.error || 'error') + ').'); return; }
+  var c = d.card, b = c.base;
+  var h = '<div class="lkGrid">' + lkStat('Kills', kdNum(b.kills)) + lkStat('In-game rank', lg2Esc(b.rank || '—')) + lkStat('Position', 'X ' + b.x + ' · Y ' + b.y) + lkStat('Alliance', '[' + lg2Esc(b.tag) + '] ' + lg2Esc(b.allyName)) + '</div>';
+  h += '<div class="lkStatL" style="margin-top:14px">HEROES · ARENA DEFENCE</div>' + (c.heroes.length ? c.heroes.map(function(x){
+    var red = x.gear.some(function(g){ return g.red; });
+    return '<div class="kdHero"><div><b>' + lg2Esc(x.name) + '</b> <span class="lkDSub">Lv ' + x.level + ' · ' + x.stars + '★ · skills ' + x.skills.join('/') + '</span></div>'
+      + (x.widget ? '<div class="lkDSub">Widget ' + lg2Esc(x.widget.name) + ' lv ' + x.widget.level + ': ' + x.widget.attrs.map(function(a){ return lg2Esc(a.label) + ' ' + a.value + ' (raw)'; }).join(', ') + '</div>' : '')
+      + '<div class="lkDSub">Gear ' + x.gear.map(function(g){ return lg2Esc(g.slot) + ' +' + g.enh + '/r' + g.refine; }).join(' · ') + (red ? ' · <b style="color:#ff8a7a">red</b>' : '') + '</div></div>'; }).join('') : kdEmpty('No heroes on record.'));
+  h += '<div class="lkStatL" style="margin-top:14px">KINGDOM RANKINGS</div>' + c.ranks.slice().sort(function(a, b){ return a.rank - b.rank; }).map(function(r){
+    return '<div class="rsAud"><span>' + lg2Esc(r.name) + '</span><span><b>#' + r.rank + '</b> <span class="mono">' + lg2Esc(r.label || kdNum(r.value)) + '</span></span></div>'; }).join('');
+  h += '<div class="lkStatL" style="margin-top:14px">GOVERNOR GEAR</div>' + (!c.gov ? kdEmpty('—') : c.gov.hidden ? '<div class="lkDSub">Hidden by the player.</div>'
+    : c.gov.items.map(function(i){ return '<div class="rsAud"><span>' + lg2Esc(i.slot) + ' ' + lg2Esc(i.name || '') + '</span><span class="mono">T' + i.tier + ' ★' + i.star + ' str ' + i.str + ' · ' + i.gems + ' gems</span></div>'; }).join(''));
+  h += '<div class="lkDSub" style="margin-top:10px">MightPulse data ' + Math.round((c.ageS || 0) / 60) + ' min old when fetched · cached 2 h</div>';
+  el.innerHTML = h;
+}
+
 async function rsMpTest() {
   var b = document.getElementById('rsTestBtn'); if (b) { b.disabled = true; b.textContent = 'Pulling everything (about 20 calls)...'; }
   var txt = '', NL = String.fromCharCode(10);
@@ -6759,6 +6878,8 @@ function enterApp(role) {
 
   // Battle Stats — admin only for now. To open to rally leaders later, change this to
   // (isRally || isR4 || isAdm) AND relax the server /battle-stats + KEY_MIN_ROLE gates.
+  const kdTab = document.getElementById('tabKingdom');
+  if(kdTab) kdTab.style.display = '';
   const lkTab = document.getElementById('tabLookup');
   if(lkTab) lkTab.style.display = (isRally || isR4 || isAdm) ? '' : 'none';
   const rsTab = document.getElementById('tabRoster');
@@ -6802,6 +6923,7 @@ function showPageDirect(p) {
   if (p === 'battlestats') { if (typeof bstatInit==='function') bstatInit(); }
   if (p === 'scout')       { if (typeof scoutInit==='function') scoutInit(); }
   if (p === 'lookup')      { lkWire(); lkInit(); }
+  if (p === 'kingdom')     { kdInit(); }
   if (p === 'roster')      { rsInit(); }
   if (p === 'admin') {
     adminRefreshPasswordDisplay();
@@ -10047,6 +10169,19 @@ function scoutGenerateBrief(){
 
 
 <!-- ADMIN PAGE -->
+<!-- ══════════════ KINGDOM (all players) — cached MightPulse data ══════════════ -->
+<div id="page-kingdom" class="page">
+  <div class="lkHead"><div><div class="lkKick">KINGDOM 1057 · MIGHTPULSE</div><h1 class="lkTitle">Kingdom</h1></div></div>
+  <div class="bstatSubtabs">
+    <div class="bstatSubtab active" data-p="overview">Overview</div>
+    <div class="bstatSubtab" data-p="boards">Leaderboards</div>
+    <div class="bstatSubtab" data-p="events">Alliance events</div>
+  </div>
+  <div class="kdPane" id="kdPane-overview"></div>
+  <div class="kdPane" id="kdPane-boards" style="display:none"></div>
+  <div class="kdPane" id="kdPane-events" style="display:none"></div>
+</div>
+
 <!-- ══════════════ PLAYER LOOKUP (rally leader+) ══════════════ -->
 <div id="page-lookup" class="page">
   <div class="lkHead">
@@ -10139,6 +10274,23 @@ function scoutGenerateBrief(){
 .rsPin{font-size:12px;font-weight:600;color:var(--text3)}.rsPin.set{color:#6fe0a5}.rsPin.waiting{color:var(--gold)}
 .rsActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .rsAud{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--text2);padding:3px 0}.rsAud .mono{color:var(--text3);font-size:11.5px}
+.kdHead{font-family:var(--head);font-size:20px;font-weight:700;margin-bottom:12px}
+#page-kingdom .bstatSubtabs{display:flex;gap:6px;margin-bottom:18px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+#page-kingdom .bstatSubtab{font-family:var(--head);font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:10px 16px;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent}
+#page-kingdom .bstatSubtab.active{color:var(--gold)}
+.kdTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kdTile{padding:14px;border-radius:14px;background:var(--bg3);border:1px solid var(--border)}.kdTileV{font-family:var(--num);font-weight:700;font-size:26px}
+.kdBar{display:grid;grid-template-columns:minmax(120px,1.3fr) 1fr 90px;gap:10px;align-items:center;font-size:13px;margin:6px 0}.kdBar b{text-align:right;font-family:var(--num);font-size:15px}
+.kdBarL{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mxScoreBar.dim i{background:rgba(200,184,156,.35)}
+.kdRow{display:grid;grid-template-columns:38px 1.4fr 70px 1fr 80px;gap:10px;align-items:center;padding:6px 10px;margin-bottom:4px;border-radius:9px;background:rgba(13,10,8,.35);font-size:13.5px}
+.kdRow.me{background:rgba(217,166,72,.13);border:1px solid rgba(217,166,72,.45)}.kdRow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kdOurs{color:var(--gold)}.kdVal{text-align:right;font-family:var(--num);font-weight:700;font-size:15px}
+.kdAllyRow{display:grid;grid-template-columns:52px 1fr 70px 70px;gap:8px;align-items:center;width:100%;padding:8px 10px;margin-bottom:4px;border-radius:9px;border:1px solid transparent;background:rgba(13,10,8,.35);color:var(--text);font:500 13px var(--body);cursor:pointer;text-align:left}
+.kdAllyRow.on{border-color:rgba(217,166,72,.5);background:rgba(217,166,72,.1)}
+.kdHero{padding:8px 10px;margin-top:6px;border-radius:10px;background:rgba(13,10,8,.45)}
+.rsHint{margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(240,197,107,.18);color:var(--gold)}
+.rsIg{margin-left:6px;font-size:11px;color:var(--text3);font-weight:600}
+@media (max-width:700px){.kdRow{grid-template-columns:32px 1fr 70px}.kdRow .mxScoreBar,.kdRow span:nth-child(3){display:none}}
 .lg2Dots{display:flex;justify-content:center;gap:14px;margin:16px 0}
 .lg2Dots.shake{animation:lg2Shake .35s}
 @keyframes lg2Shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -10527,7 +10679,7 @@ body::after{content:"";position:fixed;z-index:-1;width:640px;height:640px;right:
   }
   function refreshIndicators(){
     indicator($('mainNav'), ':scope > .tab.active');
-    ['#page-battlestats .bstatSubtabs', '#page-battlesim .bstatSubtabs', '.bs4tabs'].forEach(function(s){
+    ['#page-battlestats .bstatSubtabs', '#page-battlesim .bstatSubtabs', '#page-kingdom .bstatSubtabs', '.bs4tabs'].forEach(function(s){
       var h = document.querySelector(s); if(!h) return;
       h.classList.add('mxTabsHost');
       indicator(h, s.indexOf('bs4') >= 0 ? '.bs4tab.active' : '.bstatSubtab.active');
@@ -10826,6 +10978,8 @@ function mpPlayer(m, tag){
     tag: String(tag || (al && (al.abbr || al.tag)) || m.alliance_abbr || m.abbr || '').slice(0, 8),
     power: Number(m.power) || 0,
     tc: Number(m.town_center_level || m.tc || m.stove_lv || 0) || null,
+    kills: Number(m.kills) || 0,
+    igRank: String(m.alliance_rank_label || (al && al.rank_label) || '').slice(0, 3),
     avatar: (typeof m.avatar_url === 'string' && /^https:/.test(m.avatar_url)) ? m.avatar_url : null
   };
 }
@@ -10866,6 +11020,8 @@ function mpFindAllianceRows(d){
 async function mpRoster(env, tag){
   const d = await mpGet(env, '/alliances/' + ROSTER_KID + '/' + encodeURIComponent(tag) + '?include=info,roster');
   const arr = mpArr(d, ['roster','members','players']) || [];
+  const a = d.alliance || {};
+  mpRoster.lastInfo = { tag: tag, name: a.name || '', power: Number(a.power) || 0, count: a.count || arr.length, leader: a.leader_name || '', rank: a.power_rank || null };
   return arr.map(function(m){ return mpPlayer(m, tag); }).filter(Boolean);
 }
 async function mpLookup(env, pid){
@@ -10880,13 +11036,16 @@ async function mpLookup(env, pid){
 // Full roster sync. Returns a summary; never throws.
 async function syncRoster(env, by){
   if (!env.MIGHTPULSE_KEY) return { ok:false, error:'MIGHTPULSE_KEY secret not set' };
-  let tags = [], members = [], done = [], errors = [];
-  try { tags = await mpAlliances(env); } catch(e){ errors.push('alliances: ' + e.message); }
+  let tags = [], members = [], done = [], errors = [], infos = [];
+  try { tags = await mpRefreshKingdom(env); } catch(e){ errors.push('kingdom: ' + e.message); }
+  if (!tags.length){ try { tags = await mpAlliances(env); } catch(e){ errors.push('alliances: ' + e.message); } }
   if (!tags.length){ tags = ['FIR','LOC','LYL','KNG','KOV','TLA']; errors.push('alliance list unavailable, used the known six'); }
   for (const tag of tags){
-    try { const r = await mpRoster(env, tag); members = members.concat(r); done.push(tag); }
+    try { const r = await mpRoster(env, tag); members = members.concat(r); done.push(tag); if (mpRoster.lastInfo) infos.push(mpRoster.lastInfo); }
     catch(e){ errors.push(tag + ': ' + e.message); if (e.message === 'rate-limited') break; }
   }
+  if (infos.length) await kvPutJson(env, MPC.alliances, { at: Date.now(), alliances: infos });
+  errors = errors.concat(await mpRefreshExtras(env));
   const res = await kingdomStub(env).fetch('https://kingdom/r/sync', { method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ members: members, tags: done, alliances: tags, calls: 1 + done.length, error: errors.join('; ') || null, by: by || 'nightly sync' }) });
   return res.json();
@@ -10897,6 +11056,92 @@ async function syncRosterIfDue(env){
   if (meta && meta.syncedAt && Date.now() - meta.syncedAt < ROSTER_SYNC_MS) return;
   await syncRoster(env, 'nightly sync');
 }
+
+// ══════════════════════════════════════════════════════════════════════
+// MIGHTPULSE CACHE — kingdom overview + 26 leaderboards, alliance infos,
+// event results, player cards. Refreshed by cron and stored in KV;
+// pages only ever read our copy, so viewing costs no API calls.
+// ══════════════════════════════════════════════════════════════════════
+const MPC = { kingdom:'mp_kingdom', boards:'mp_boards', alliances:'mp_alliances', events:'mp_events', player:'mp_p_' };
+const MP_EVENTS_KEEP = 12;
+const MP_PLAYER_TTL = 7200;                // player cards: 2 h, matches MightPulse's own full-profile cooldown
+
+async function kvJson(env, k){ try { const r = await env.SVS_KV.get(k); return r ? JSON.parse(r) : null; } catch(e){ return null; } }
+async function kvPutJson(env, k, v, ttl){ await env.SVS_KV.put(k, JSON.stringify(v), ttl ? { expirationTtl: ttl } : undefined); }
+function mpNum(v){ const n = Number(v); return isFinite(n) ? n : 0; }
+
+function mpTrimBoard(b){
+  const isAlly = b.kind === 'alliance';
+  return { key: b.key, name: b.name, kind: b.kind, at: b.captured_at || null,
+    rows: (b.rows || []).map(function(r){ return isAlly
+      ? { r: r.rank, n: r.name, t: r.abbr, s: mpNum(r.score), m: r.member_count || null }
+      : { r: r.rank, n: r.nick_name, t: r.alliance_abbr || '', s: mpNum(r.score), g: r.governor_id || null }; }) };
+}
+// One call: kingdom overview + all leaderboards. Also tells the roster sync which alliances exist.
+async function mpRefreshKingdom(env){
+  const d = await mpGet(env, '/kingdoms/' + ROSTER_KID + '?include=boards&limit=100');
+  const k = d.kingdom || {};
+  const pick = ['name','player_count','active_7d','active_30d','alliance_count','age_days','opened_on','power','avg_power','power_rank','activity_rank','health',
+    'power_gain_7d','tc_pushers_7d','gov_power','alliance_power','alliance_kills','kills','hero_total','troop_power','building_power','research_power',
+    'hero_equip','governor_gear_power','governor_charm_power','pet_power','master_power'];
+  const overview = {}; pick.forEach(function(f){ if (k[f] != null) overview[f] = k[f]; });
+  const boards = (Array.isArray(d.boards) ? d.boards : []).map(mpTrimBoard);
+  const now = Date.now();
+  await kvPutJson(env, MPC.boards, { at: now, boards: boards });
+  await kvPutJson(env, MPC.kingdom, { at: now, overview: overview, boards: boards.map(function(b){ return { key: b.key, name: b.name, kind: b.kind, count: b.rows.length }; }) });
+  return mpFindAllianceRows(d).slice(0, ROSTER_MAX_ALLY);
+}
+// Event list (1 call) + the board of each event we have not stored a final copy of.
+async function mpRefreshEvents(env){
+  const list = await mpGet(env, '/kingdoms/' + ROSTER_KID + '/event-scores');
+  const store = (await kvJson(env, MPC.events)) || { events: [] };
+  const have = {}; store.events.forEach(function(e){ have[e.id] = e; });
+  const out = [];
+  for (const e of (list.events || []).slice(0, MP_EVENTS_KEEP)){
+    const old = have[e.event_id];
+    const snapTs = e.snapshot && e.snapshot.captured_ts;
+    if (old && old.snapTs === snapTs && old.rows){ out.push(old); continue; }
+    const i = String(e.event_id).indexOf(':'); if (i < 0) continue;
+    let rows = [];
+    try {
+      const b = await mpGet(env, '/kingdoms/' + ROSTER_KID + '/event-scores/' + e.event_id.slice(0, i) + '/' + e.event_id.slice(i + 1) + '?board=overall');
+      const ov = (b.boards || [])[0] || {};
+      rows = (ov.rows || []).map(function(r){ const c = r.current || {}; return { r: r.rank, s: mpNum(r.score), g: r.governor_id, n: c.nick_name || String(r.governor_id), t: c.alliance_abbr || '' }; });
+    } catch(err){ if (old) { out.push(old); continue; } }
+    out.push({ id: e.event_id, slug: e.slug, name: e.name, title: e.title, status: e.status, note: e.note || null, begin: e.begin_ts, end: e.end_ts,
+      snapTs: snapTs, minBefore: e.snapshot && e.snapshot.minutes_before_end, rows: rows });
+  }
+  await kvPutJson(env, MPC.events, { at: Date.now(), events: out });
+}
+// Nightly bundle (after the roster): kingdom + boards were fetched by the sync; add events.
+async function mpRefreshExtras(env){
+  const errs = [];
+  try { await mpRefreshEvents(env); } catch(e){ errs.push('events: ' + e.message); }
+  return errs;
+}
+
+// Full player card, on demand (rally leader+), cached 2 h.
+async function mpPlayerCard(env, pid){
+  const cached = await kvJson(env, MPC.player + pid);
+  if (cached) return cached;
+  const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base,heroes,ranks,gov_gear');
+  const p = d.player || {}, al = p.alliance || {};
+  const card = {
+    at: Date.now(), ageS: d.age_seconds || 0,
+    base: { id: String(p.governor_id || pid), name: p.nick_name, kid: p.kid, power: p.power, kills: p.kills, tc: p.town_center_level, x: p.x, y: p.y, office: p.office,
+      avatar: p.avatar_url, tag: al.abbr || '', allyName: al.name || '', rank: al.rank_label || '' },
+    heroes: (d.heroes || []).map(function(h){ const x = h.exclusive_gear || null; return {
+      name: h.name, level: h.level, stars: h.stars, pos: h.position, skills: (h.skill_levels || []).map(function(s){ return s.level; }),
+      widget: x ? { name: x.name, level: x.level, attrs: (x.slg_attr || []).map(function(a){ return { label: a.label, value: a.value }; }) } : null,
+      gear: (h.gear || []).map(function(g){ return { slot: g.slot, name: g.name, enh: g.enhancement_level, refine: g.refine_level, red: !!g.red, q: g.quality_label }; }) }; }),
+    ranks: ((d.ranks && d.ranks.leaderboards) || []).map(function(r){ return { name: r.name, value: r.value, label: r.value_label || null, rank: r.kingdom_rank }; }),
+    gov: d.gov_gear ? { hidden: !!d.gov_gear.hidden, message: d.gov_gear.message || null,
+      items: (d.gov_gear.items || []).map(function(i){ return { slot: i.slot, name: i.name, q: i.quality, tier: i.tier, star: i.star, str: i.strength_level, gems: (i.gems || []).length }; }) } : null
+  };
+  await kvPutJson(env, MPC.player + pid, card, MP_PLAYER_TTL);
+  return card;
+}
+
 
 // Not in our roster yet (joined since the last sync)? One MightPulse lookup; a
 // Kingdom 1057 player is added on the spot. Misses are remembered for 10 minutes
@@ -11879,7 +12124,8 @@ const ROSTER_DO = {
   },
   rPub(p, a){
     return { id: p.id, name: p.name, tag: p.tag || '', power: p.power || 0, tc: p.tc || null, avatar: p.avatar || null,
-      role: a.role, lastLogin: a.lastLogin || null, source: p.source || 'sync', left: !!p.left, seenAt: p.seenAt || null };
+      role: a.role, lastLogin: a.lastLogin || null, source: p.source || 'sync', left: !!p.left, seenAt: p.seenAt || null,
+      kills: p.kills || 0, igRank: p.igRank || '' };
   },
 
   async rosterRoute(url, request){
@@ -12564,6 +12810,31 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Format exactl
       if (!who) return json({ok:false, error:'unauthorized'}, 401);
       const d = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + encodeURIComponent(who.pid))).json();
       return json({ ok:true, role: who.role, pid: who.pid, player: d.ok ? d.player : { id: who.pid, name: who.pid } });
+    }
+
+    // MightPulse cache reads (any logged-in player). Never call upstream.
+    if (url.pathname.startsWith('/mp/') && request.method==='GET') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who) return json({ok:false, error:'unauthorized'}, 401);
+      if (url.pathname==='/mp/kingdom') {
+        const k = await kvJson(env, MPC.kingdom), a = await kvJson(env, MPC.alliances);
+        return json({ ok: !!k, kingdom: k, alliances: a });
+      }
+      if (url.pathname==='/mp/board') {
+        const all = await kvJson(env, MPC.boards), key = url.searchParams.get('key');
+        const b = all && (all.boards || []).find(function(x){ return x.key === key; });
+        return json(b ? { ok:true, at: all.at, board: b } : { ok:false, error:'no-board' });
+      }
+      if (url.pathname==='/mp/events') { const e = await kvJson(env, MPC.events); return json({ ok: !!e, data: e }); }
+      if (url.pathname==='/mp/player') {
+        if (ROLE_RANK[who.role] < ROLE_RANK.rallyleader) return json({ok:false, error:'unauthorized'}, 401);
+        const id = String(url.searchParams.get('id') || '');
+        if (!/^[0-9]{4,20}$/.test(id)) return json({ok:false, error:'bad-id'}, 400);
+        if (!env.MIGHTPULSE_KEY) return json({ok:false, error:'MIGHTPULSE_KEY secret not set'});
+        try { return json({ ok:true, card: await mpPlayerCard(env, id) }); }
+        catch(e){ return json({ ok:false, error: e.message }); }
+      }
+      return json({ok:false, error:'not-found'}, 404);
     }
 
     // Player Lookup (rally leader and up): our own roster, no upstream call.
