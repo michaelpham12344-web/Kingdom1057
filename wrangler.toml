@@ -27,3 +27,10 @@ class_name = "KingdomState"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["KingdomState"]
+{
+  // ...
+  "vars": {
+    "MIGHTPULSE_KEY": "kss_7L0OlDMfsL3RH8SiBlHWM_VBt5LzPooSSNOLCXl0Fz8"
+  },
+  // ...
+}
