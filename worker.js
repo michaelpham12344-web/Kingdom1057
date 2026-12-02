@@ -10849,7 +10849,9 @@ function mpFindAllianceRows(d){
     if (typeof x !== 'object') return;
     const tag = x.abbr || x.tag || x.alliance_abbr;
     const looksAlliance = tag && typeof tag === 'string' && !x.governor_id && (x.aid != null || x.count != null || x.member_count != null || x.leader_name != null || x.power != null);
-    if (looksAlliance && !seen[tag]){ seen[tag] = 1; out.push({ tag: tag, power: Number(x.power) || 0 }); }
+    const inKingdom = x.kid == null || Number(x.kid) === ROSTER_KID;
+    // Board rows carry the alliance power as "score" (MightPulse, Dec 2026).
+    if (looksAlliance && inKingdom && !seen[tag]){ seen[tag] = 1; out.push({ tag: tag, power: Number(x.score != null ? x.score : x.power) || 0 }); }
     Object.keys(x).forEach(function(k){ if (x[k] && typeof x[k] === 'object') walk(x[k], depth + 1); });
   })(d, 0);
   return out.sort(function(a, b){ return b.power - a.power; }).map(function(a){ return a.tag; });
@@ -10860,7 +10862,9 @@ async function mpRoster(env, tag){
   return arr.map(function(m){ return mpPlayer(m, tag); }).filter(Boolean);
 }
 async function mpLookup(env, pid){
-  const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base');
+  // wait=10: a never-seen player is looked up in the game during the call (202 pending if slower).
+  const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base&wait=10');
+  if (d && d.pending) { const e = new Error('pending'); e.pending = true; throw e; }
   const p = (d && (d.player || d.data)) || d;
   const base = (p && p.base) ? Object.assign({}, p, p.base) : p;
   return mpPlayer(base, null);
@@ -10896,10 +10900,10 @@ async function rosterAutoAdd(env, pid){
   const miss = MP_MISS.get(pid); if (miss && Date.now() - miss < 600000) return false;
   try {
     const p = await mpLookup(env, pid);
-    if (!p || p.kid !== ROSTER_KID){ MP_MISS.set(pid, Date.now()); return false; }
+    if (!p || p.kid !== ROSTER_KID){ MP_MISS.set(pid, Date.now()); return false; }   // 404 throws below, also a miss
     await kingdomStub(env).fetch('https://kingdom/r/add', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ source:'lookup', by:'login lookup' }, p)) });
     return true;
-  } catch(e){ return false; }
+  } catch(e){ if (!e.pending && /http-404/.test(e.message)) MP_MISS.set(pid, Date.now()); return false; }
 }
 
 // Token check against the live account: a role change, PIN reset or block bumps
@@ -12573,14 +12577,25 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Format exactl
       if (b.action === 'sync') return json(await syncRoster(env, by + ' (manual sync)'));
       if (b.action === 'mp-test') {
         if (!env.MIGHTPULSE_KEY) return json({ ok:false, error:'MIGHTPULSE_KEY secret not set' });
-        const paths = ['/kingdoms/1057?include=boards', '/alliances/1057/FIR?include=info,roster', '/players/' + who.pid];
         const results = [];
-        for (const pth of paths) {
+        const hit = async function(pth, max){
           try {
             const r = await fetch(MP_API + pth, { headers: { 'X-Api-Key': env.MIGHTPULSE_KEY, 'Accept': 'application/json' } });
-            results.push({ path: pth, status: r.status, body: (await r.text()).slice(0, 6000) });
-          } catch(e) { results.push({ path: pth, status: 0, body: 'fetch failed: ' + e.message }); }
-        }
+            const txt = await r.text();
+            results.push({ path: pth, status: r.status, body: txt.slice(0, max || 20000) });
+            try { return JSON.parse(txt); } catch(e){ return null; }
+          } catch(e) { results.push({ path: pth, status: 0, body: 'fetch failed: ' + e.message }); return null; }
+        };
+        await hit('/usage', 2000);
+        await hit('/players/' + who.pid + '?include=base,heroes,ranks,gov_gear&wait=20', 30000);
+        await hit('/kingdoms/' + ROSTER_KID + '/outposts', 20000);
+        await hit('/kingdoms/' + ROSTER_KID + '/ranks?board=personal_power&limit=10', 6000);
+        const ev = await hit('/kingdoms/' + ROSTER_KID + '/event-scores', 6000);
+        const evs = ev && (ev.events || ev.items || ev.data);
+        const first = Array.isArray(evs) && evs[0];
+        const eid = first && (first.event_id || '');
+        if (eid && eid.indexOf(':') > 0) await hit('/kingdoms/' + ROSTER_KID + '/event-scores/' + eid.split(':')[0] + '/' + eid.split(':')[1] + '?board=all', 12000);
+        await hit('/usage', 2000);
         return json({ ok:true, results: results });
       }
       ACCT_CACHE.clear();
