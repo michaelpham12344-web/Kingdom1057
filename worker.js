@@ -479,7 +479,7 @@ const SITE_HTML=`<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kingdom 1057 — Kingshot</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg:#171210;--bg2:#1e1712;--bg3:#251c15;--bg4:#2f241a;
@@ -10410,6 +10410,365 @@ function scoutGenerateBrief(){
   </div>
 </div>
 
+<!-- ═══════════ MOTION LAYER (mx*) — presentation only, wraps existing renderers ═══════════ -->
+<style id="mxCSS">
+:root{--bg:#0f0b09;--bg2:#17110d;--bg3:#201812;--bg4:#2b2017;--text3:#8f7f68;--mono:'JetBrains Mono','Share Tech Mono',monospace;--num:'Barlow Condensed','Barlow',sans-serif;--ease:cubic-bezier(.2,.8,.2,1);--t-fast:.2s;--t-base:.4s;--t-slow:.7s;}
+@keyframes mxRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes mxPing{0%{transform:scale(.7);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+@keyframes mxDrift{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,-24px)}}
+@keyframes mxSheen{from{transform:translateX(-120%)}to{transform:translateX(320%)}}
+@keyframes mxGlow{0%,100%{box-shadow:0 0 0 0 rgba(240,197,107,0)}50%{box-shadow:0 0 0 6px rgba(240,197,107,.22)}}
+@keyframes mxPop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes mxCell{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes mxSpark{0%,100%{transform:scale(.92) rotate(-4deg)}50%{transform:scale(1.18) rotate(4deg)}}
+@keyframes mxRing{0%{transform:scale(.8);opacity:.8}100%{transform:scale(2.6);opacity:0}}
+@keyframes mxEmber{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-110vh);opacity:0}}
+@keyframes mxShine{0%{transform:translateX(-160%) rotate(20deg)}60%,100%{transform:translateX(260%) rotate(20deg)}}
+@keyframes mxBreathe{0%,100%{filter:drop-shadow(0 0 8px rgba(217,166,72,.25))}50%{filter:drop-shadow(0 0 22px rgba(217,166,72,.55))}}
+@keyframes mxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ambient glow */
+body::before{content:"";position:fixed;z-index:-1;width:720px;height:720px;left:-200px;top:-320px;border-radius:50%;background:radial-gradient(circle,rgba(168,50,44,.22),transparent 65%);animation:mxDrift 18s ease-in-out infinite;pointer-events:none;}
+body::after{content:"";position:fixed;z-index:-1;width:640px;height:640px;right:-220px;bottom:-260px;border-radius:50%;background:radial-gradient(circle,rgba(217,166,72,.09),transparent 65%);animation:mxDrift 22s ease-in-out infinite reverse;pointer-events:none;}
+
+/* nav: glass bar + one sliding indicator */
+.nav{position:relative;background:rgba(15,11,9,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom-color:rgba(217,166,72,.16);}
+.nav > .tab{transition:color var(--t-fast),background var(--t-base);}
+.nav > .tab.active{border-top-color:transparent;color:#f3e7cf;}
+.nav > .tab.active::after{display:none;}
+.mxInd{position:absolute;height:2px;border-radius:2px;background:var(--gold);box-shadow:0 0 12px var(--gold);pointer-events:none;transition:transform .45s var(--ease),width .45s var(--ease),opacity .2s;opacity:0;left:0;}
+.nav > .mxInd{top:0;}
+.mxTabsHost{position:relative;}
+.mxTabsHost > .mxInd{bottom:-1px;}
+#page-battlestats .bstatSubtab.active,#page-battlesim .bstatSubtab.active{border-bottom-color:transparent!important;}
+.bs4tab.active{border-bottom-color:transparent!important;}
+.mxLive{position:relative;display:inline-block;width:7px;height:7px;margin-right:8px;vertical-align:middle;}
+.mxLive::before,.mxLive::after{content:"";position:absolute;inset:0;border-radius:50%;background:#3ecf82;}
+.mxLive::after{animation:mxPing 1.6s ease-out infinite;}
+.mxKvkRing{flex-shrink:0;}
+.mxKvkRing circle.mxArc{transition:stroke-dashoffset .9s linear;}
+
+/* page entrance */
+.page.mxEnter .card,.page.mxEnter .bstatCard,.page.mxEnter .bs4card,.page.mxEnter .bs4console,.page.mxEnter .bsimTile,.page.mxEnter .ms2wrap{animation:mxRise var(--t-slow) var(--ease) both;}
+.page.mxEnter .card:nth-of-type(2),.page.mxEnter .bstatCard:nth-of-type(2),.page.mxEnter .bs4card:nth-of-type(2),.page.mxEnter .bsimTile:nth-of-type(2){animation-delay:.08s;}
+.page.mxEnter .card:nth-of-type(3),.page.mxEnter .bstatCard:nth-of-type(3),.page.mxEnter .bs4card:nth-of-type(3),.page.mxEnter .bsimTile:nth-of-type(3){animation-delay:.16s;}
+.page.mxEnter .card:nth-of-type(n+4),.page.mxEnter .bstatCard:nth-of-type(n+4),.page.mxEnter .bs4card:nth-of-type(n+4){animation-delay:.24s;}
+.bsimTile,.lgTile,#page-battlestats .bstatBig{transition:transform var(--t-fast) var(--ease),border-color var(--t-fast);}
+.bsimTile:hover,#page-battlestats .bstatBig:hover{transform:translateY(-3px);border-color:rgba(217,166,72,.45);}
+.btn,.bstatBtnPrimary,.bstatBtnGold,.lgPri{transition:transform var(--t-fast) var(--ease),box-shadow var(--t-fast),filter var(--t-fast);}
+.btn:hover,.bstatBtnPrimary:hover,.bstatBtnGold:hover,.lgPri:hover{transform:translateY(-1px);filter:brightness(1.08);}
+
+/* launch console: landing panel */
+.mxLand{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin:0 0 14px;padding:18px;border-radius:16px;background:linear-gradient(160deg,rgba(126,31,38,.38),rgba(22,19,15,.95) 60%);border:1px solid rgba(217,166,72,.25);animation:mxRise .5s var(--ease) both;}
+.mxLand::before{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(240,197,107,.07),transparent);animation:mxSheen 5s ease-in-out infinite;pointer-events:none;}
+.mxRingBox{position:relative;width:150px;height:150px;flex:0 0 auto;}
+.mxRingBox svg{position:absolute;inset:0;}
+.mxRingTxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.mxRingL{font-size:10.5px;letter-spacing:.18em;color:var(--text2);font-weight:600;}
+.mxRingV{font-family:var(--mono);font-size:30px;font-weight:700;color:#f3e7cf;}
+.mxRows{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px;}
+.mxRow{display:grid;grid-template-columns:minmax(90px,170px) 1fr 96px;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(13,10,8,.55);border:1px solid rgba(217,166,72,.12);}
+.mxRowN{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mxTrack{position:relative;height:9px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden;}
+.mxFill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#b8423a,#f0c56b);transition:width .25s linear;}
+.mxChip{text-align:center;padding:6px 0;border-radius:9px;font:700 12.5px var(--mono);color:var(--text2);background:rgba(255,255,255,.04);}
+.mxChip.soon{color:#1a0f08;background:#f0c56b;animation:mxGlow 1s ease-in-out infinite;}
+.mxChip.go{color:#6fe0a5;background:rgba(62,207,130,.12);}
+.mxChip.done{color:var(--text3);}
+
+/* battle stats */
+#page-battlestats .bstatBigV{font-family:var(--num);font-weight:700;font-size:44px;}
+.mxScoreBar{height:4px;margin-top:5px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden;}
+.mxScoreBar i{display:block;height:100%;border-radius:999px;transform-origin:left;background:linear-gradient(90deg,#b8423a,var(--gold));animation:mxGrow .9s var(--ease) both;}
+.mxScoreBar.def i{background:linear-gradient(90deg,#2e5c99,#8cc4ff);}
+#bstatRankRows tr{transition:transform .7s var(--ease);}
+#page-battlestats .bstatRk.top{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(217,166,72,.14);}
+
+/* battle sim clash */
+.mxClash{display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0 18px;}
+.mxSwords{position:relative;width:110px;height:110px;display:flex;align-items:center;justify-content:center;}
+.mxSwords svg{animation:mxSpark .35s ease-in-out infinite;}
+.mxSwords.idle svg{animation:none;}
+.mxSwords span{position:absolute;inset:18px;border-radius:50%;border:2px solid #f0c56b;animation:mxRing 1s ease-out infinite;}
+.mxSwords span + span{animation-delay:.5s;}
+.mxSwords.idle span{display:none;}
+.mxTug{position:relative;width:100%;max-width:560px;height:14px;border-radius:999px;overflow:hidden;background:rgba(255,138,122,.4);}
+.mxTug i{position:absolute;left:0;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#2f9e66,#6fe0a5);transition:width 1.4s var(--ease);}
+.mxTug::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,.5);}
+.mxTugL{display:flex;justify-content:space-between;width:100%;max-width:560px;font-size:11px;letter-spacing:.14em;color:var(--text2);font-weight:600;}
+.mxHold{opacity:0;}
+.mxReveal > *{animation:mxRise .6s var(--ease) both;}
+.mxReveal > *:nth-child(2){animation-delay:.1s;}.mxReveal > *:nth-child(3){animation-delay:.2s;}
+.bstatBbar > div{transform-origin:left;animation:mxGrow 1s var(--ease) both;}
+
+/* ministers */
+.ms2stepper .ms-step-tab .ms2line{background:linear-gradient(90deg,var(--gold),var(--gold)) no-repeat left/0% 100%,rgba(201,165,92,.2);transition:background-size .6s var(--ease);}
+.ms2stepper .ms-step-tab.done .ms2line,.ms2stepper .ms-step-tab.done + .ms-step-tab .ms2line-l,.ms2stepper .ms-step-tab.active .ms2line-l{background-size:100% 100%,auto;}
+.ms2stepper .ms-step-tab .ms2dot{transition:transform var(--t-base) var(--ease),background var(--t-base),box-shadow var(--t-base);}
+.ms2stepper .ms-step-tab.active .ms2dot{transform:scale(1.15);box-shadow:0 0 0 5px rgba(240,197,107,.16);}
+#ms2DlLabel::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:middle;background:#e08d5e;box-shadow:0 0 0 0 rgba(224,141,94,.6);animation:mxGlow 1.6s ease-out infinite;}
+#msSlotGrid .ms-slot-btn{transition:transform var(--t-fast) var(--ease),background .3s,border-color .3s;}
+#msSlotGrid .ms-slot-btn:not([style*="not-allowed"]):hover{transform:translateY(-2px);}
+#msSlotGrid.mxRipple .ms-slot-btn{animation:mxCell .45s var(--ease) both;}
+#msSlotGrid .ms-slot-btn.mxPop{animation:mxPop .35s ease-out;}
+
+/* landing */
+#page-landing{position:relative;overflow:hidden;}
+#page-landing .lgWrap{position:relative;z-index:1;animation:mxRise .8s var(--ease) both;background:rgba(32,24,18,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
+.lgCrest{overflow:hidden;animation:mxBreathe 4s ease-in-out infinite;}
+.lgCrest::after{content:"";position:absolute;top:-20px;bottom:-20px;width:18px;background:linear-gradient(90deg,transparent,rgba(255,240,200,.5),transparent);animation:mxShine 3.5s ease-in-out infinite;pointer-events:none;}
+.mxEmber{position:absolute;bottom:-10px;border-radius:50%;background:#f0c56b;box-shadow:0 0 8px #e08d5e;pointer-events:none;z-index:0;}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;}.mxHold{opacity:1;}}
+</style>
+<script id="mxJS">
+(function(){
+  'use strict';
+  var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function $(id){ return document.getElementById(id); }
+  // Wrap a global function: run the original, then our hook. Never breaks the original.
+  function after(name, hook){
+    var orig = window[name]; if(typeof orig !== 'function' || orig._mx) return;
+    var w = function(){ var r = orig.apply(this, arguments); try{ hook.apply(this, arguments); }catch(e){} return r; };
+    w._mx = true; window[name] = w;
+  }
+  function around(name, fn){
+    var orig = window[name]; if(typeof orig !== 'function' || orig._mx) return;
+    var w = function(){ var self = this, args = arguments; return fn(function(){ return orig.apply(self, args); }, args); };
+    w._mx = true; window[name] = w;
+  }
+  window.mxAfter = after;
+
+  // ── number tween: animates an element's numeric text from a to its current value ──
+  var NUM = /[0-9][0-9,]*(?:[.][0-9]+)?/;
+  function parseNum(t){ var m = String(t||'').match(NUM); if(!m) return null;
+    var s = m[0], dot = s.indexOf('.');
+    return { v: parseFloat(s.split(',').join('')), dec: dot < 0 ? 0 : s.length - dot - 1, comma: s.indexOf(',') >= 0, raw: s }; }
+  function fmtNum(v, p){ return p.comma ? v.toLocaleString('en', { minimumFractionDigits: p.dec, maximumFractionDigits: p.dec }) : v.toFixed(p.dec); }
+  function tween(el, from, ms){
+    if(!el || RM) return;
+    var full = el.textContent, p = parseNum(full); if(!p || from === p.v) return;
+    var t0 = performance.now(), id = (el._mxT = (el._mxT || 0) + 1);
+    function step(t){
+      if(el._mxT !== id) return;
+      var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = full.replace(p.raw, fmtNum(from + (p.v - from) * e, p));
+      if(k < 1) requestAnimationFrame(step); else el.textContent = full;
+    }
+    requestAnimationFrame(step);
+  }
+  window.mxTween = tween;
+
+  // ── sliding indicator for any tab strip ──
+  function indicator(host, activeSel){
+    if(!host) return;
+    var ind = host.querySelector(':scope > .mxInd');
+    if(!ind){ ind = document.createElement('div'); ind.className = 'mxInd'; ind.setAttribute('aria-hidden','true'); host.appendChild(ind); }
+    var a = host.querySelector(activeSel);
+    if(!a || !a.offsetWidth){ ind.style.opacity = '0'; return; }
+    var w = Math.max(24, a.offsetWidth * 0.55);
+    ind.style.width = w + 'px';
+    ind.style.transform = 'translateX(' + (a.offsetLeft + (a.offsetWidth - w) / 2) + 'px)';
+    ind.style.opacity = '1';
+  }
+  function refreshIndicators(){
+    indicator($('mainNav'), ':scope > .tab.active');
+    ['#page-battlestats .bstatSubtabs', '#page-battlesim .bstatSubtabs', '.bs4tabs'].forEach(function(s){
+      var h = document.querySelector(s); if(!h) return;
+      h.classList.add('mxTabsHost');
+      indicator(h, s.indexOf('bs4') >= 0 ? '.bs4tab.active' : '.bstatSubtab.active');
+    });
+  }
+  window.mxRefreshIndicators = refreshIndicators;
+
+  // ── page entrance ──
+  function enter(p){
+    var pg = $('page-' + p); if(!pg || RM) return;
+    pg.classList.remove('mxEnter'); void pg.offsetWidth; pg.classList.add('mxEnter');
+    clearTimeout(pg._mxE); pg._mxE = setTimeout(function(){ pg.classList.remove('mxEnter'); }, 1100);
+  }
+
+  // ── shell: live dot + KvK ring ──
+  function shell(){
+    var clk = $('utcClock');
+    if(clk && !$('mxLiveDot')){ var d = document.createElement('span'); d.id = 'mxLiveDot'; d.className = 'mxLive'; d.setAttribute('aria-hidden','true'); clk.parentNode.insertBefore(d, clk); }
+    var kt = $('kvkTimer');
+    if(kt && !$('mxKvkRing')){
+      kt.insertAdjacentHTML('afterbegin', '<svg id="mxKvkRing" class="mxKvkRing" width="22" height="22" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="rgba(217,166,72,.18)" stroke-width="4"></circle><circle class="mxArc" cx="18" cy="18" r="15" fill="none" stroke="#d9a648" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 18 18)"></circle></svg>');
+    }
+  }
+  function kvkRing(){
+    var arc = document.querySelector('#mxKvkRing .mxArc'); if(!arc || typeof KVK === 'undefined') return;
+    var now = Date.now(), frac;
+    var ph = (typeof kvkPhase === 'function') ? kvkPhase(now) : null;
+    if(ph) frac = Math.max(0, (ph.dayEnd - now) / 86400000);
+    else frac = Math.max(0, Math.min(1, (nextKvKStart(now) - now) / KVK.CYCLE_MS));
+    arc.setAttribute('stroke-dashoffset', (94.2 * (1 - frac)).toFixed(1));
+  }
+
+  // ── launch console: landing ring + per-leader march bars ──
+  var LAND = { sig: null, total: 1 };
+  function landData(){
+    if(typeof BS_CALC === 'undefined' || BS_CALC.selectedTeamId == null || typeof S === 'undefined') return null;
+    var fz = BS_CALC.frozen && BS_CALC.frozen.teamId === BS_CALC.selectedTeamId;
+    var rows = null;
+    if(fz) rows = BS_CALC.frozen.results;
+    else { var t = (S.teams||[]).find(function(x){ return x.id === BS_CALC.selectedTeamId; }); if(t && t._bsLastCalc) rows = t._bsLastCalc.results; }
+    if(!rows || !rows.length) return null;
+    var land = 0; rows.forEach(function(r){ land = Math.max(land, r.launchSec + r.march); });
+    return { rows: rows, land: land, live: fz };
+  }
+  function nowSec(){ return (typeof nowSync === 'function' ? nowSync() : Date.now()) / 1000; }
+  function landShell(host){
+    host.innerHTML = '<div class="mxRingBox"><svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">'
+      + '<defs><linearGradient id="mxGG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c56b"></stop><stop offset="1" stop-color="#b8423a"></stop></linearGradient></defs>'
+      + '<circle cx="75" cy="75" r="66" fill="none" stroke="rgba(217,166,72,.12)" stroke-width="9"></circle>'
+      + '<circle class="mxLandArc" cx="75" cy="75" r="66" fill="none" stroke="url(#mxGG)" stroke-width="9" stroke-linecap="round" stroke-dasharray="414.7" stroke-dashoffset="0" transform="rotate(-90 75 75)" style="transition:stroke-dashoffset .25s linear"></circle></svg>'
+      + '<div class="mxRingTxt"><div class="mxRingL">LANDING IN</div><div class="mxRingV" data-mx="in">--:--</div><div style="font-size:11.5px;color:var(--text2)" data-mx="at"></div></div></div>'
+      + '<div class="mxRows" data-mx="rows"></div>';
+  }
+  function mmss(s){ s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function landRow(r, now){
+    var rem = r.launchSec - now, pct = 0, cls = '', txt;
+    if(rem > 10){ txt = 'T-' + Math.ceil(rem) + 's'; }
+    else if(rem > 0){ txt = 'T-' + Math.ceil(rem) + 's'; cls = 'soon'; }
+    else if(now < r.launchSec + r.march){ pct = (now - r.launchSec) / r.march * 100; txt = 'Marching'; cls = 'go'; }
+    else { pct = 100; txt = 'Landed'; cls = 'done'; }
+    return { pct: pct, cls: cls, txt: txt };
+  }
+  function landTick(){
+    var res = $('bsFinalResult'), pane = $('bs4PaneLaunch');
+    if(!res || !pane || pane.style.display === 'none') return;
+    var host = $('mxLand'), d = landData();
+    if(!d){ if(host) host.remove(); return; }
+    if(!host){ host = document.createElement('div'); host.id = 'mxLand'; host.className = 'mxLand'; res.parentNode.insertBefore(host, res); landShell(host); }
+    var now = nowSec(), left = d.land - now;
+    var sig = BS_CALC.selectedTeamId + '|' + d.live + '|' + d.rows.length;
+    if(sig !== LAND.sig){ LAND.sig = sig; LAND.total = Math.max(1, left); }
+    LAND.total = Math.max(LAND.total, left);
+    host.querySelector('[data-mx="in"]').textContent = mmss(left);
+    host.querySelector('[data-mx="at"]').textContent = (d.live ? 'at ' : 'preview · ') + (typeof s2hms === 'function' ? s2hms(Math.round(d.land)) : '') + ' UTC';
+    host.querySelector('.mxLandArc').setAttribute('stroke-dashoffset', (414.7 * (1 - Math.max(0, left) / LAND.total)).toFixed(1));
+    landRows(host.querySelector('[data-mx="rows"]'), d.rows, now);
+  }
+  function landRows(box, rows, now){
+    if(box.children.length !== rows.length){
+      box.innerHTML = rows.map(function(r){ return '<div class="mxRow"><div class="mxRowN"></div><div class="mxTrack"><div class="mxFill"></div></div><div class="mxChip"></div></div>'; }).join('');
+    }
+    rows.forEach(function(r, i){
+      var el = box.children[i], s = landRow(r, now);
+      el.children[0].textContent = r.name + '  ·  ' + r.march + 's';
+      el.children[1].firstChild.style.width = s.pct.toFixed(1) + '%';
+      var c = el.children[2]; c.textContent = s.txt;
+      if(c.className !== 'mxChip ' + s.cls) c.className = 'mxChip ' + s.cls;
+    });
+  }
+
+  // ── battle stats: tween preview scores, FLIP re-sort + score bars on rankings ──
+  function rankKey(tr){ var c = tr.children[1]; return c ? c.textContent : ''; }
+  function rankFlip(run){
+    var body = $('bstatRankRows'), before = {}, firstOpen = !(body && body._mxSeen);
+    if(body) Array.prototype.forEach.call(body.children, function(tr){ before[rankKey(tr)] = tr.getBoundingClientRect().top; });
+    var r = run(); body = $('bstatRankRows'); if(!body) return r;
+    var mode = (typeof BSTAT !== 'undefined' && BSTAT.rankMode) || 'atk', max = 0, cells = [];
+    Array.prototype.forEach.call(body.children, function(tr){
+      var c = tr.querySelector('td.bstatNum.' + mode); if(!c) return;
+      var p = parseNum(c.textContent); if(p){ max = Math.max(max, p.v); cells.push([c, p.v]); }
+    });
+    cells.forEach(function(x){
+      var num = document.createElement('span'); num.textContent = x[0].textContent;
+      x[0].textContent = ''; x[0].appendChild(num);
+      x[0].insertAdjacentHTML('beforeend', '<div class="mxScoreBar ' + mode + '"><i style="width:' + (max ? x[1] / max * 100 : 0).toFixed(1) + '%"></i></div>');
+      if(firstOpen) tween(num, 0, 1100);
+    });
+    if(!RM) Array.prototype.forEach.call(body.children, function(tr){
+      var old = before[rankKey(tr)]; if(old == null) return;
+      var dy = old - tr.getBoundingClientRect().top; if(!dy) return;
+      tr.style.transition = 'none'; tr.style.transform = 'translateY(' + dy + 'px)';
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ tr.style.transition = ''; tr.style.transform = ''; }); });
+    });
+    body._mxSeen = true;
+    return r;
+  }
+  function previewTween(run){
+    var a = $('bstatPreviewAtk'), d = $('bstatPreviewDef');
+    var pa = a && parseNum(a.textContent), pd = d && parseNum(d.textContent);
+    var r = run();
+    tween(a, pa ? pa.v : 0, 600); tween(d, pd ? pd.v : 0, 600);
+    return r;
+  }
+
+  // ── battle sim: clash animation, then reveal the real result ──
+  function clash(){
+    var out = $('bstatBattleResult'); if(!out || RM) return;
+    var stats = out.querySelectorAll('.bstatBstat'); if(stats.length < 2) return;
+    var nums = function(el){ return (el.textContent.match(/[0-9][0-9,]*/g) || []).map(function(s){ return parseFloat(s.split(',').join('')); }); };
+    var a = nums(stats[0]), b = nums(stats[1]);
+    var endA = a[0] || 0, endB = b[0] || 0, share = (endA + endB) ? endA / (endA + endB) * 100 : 50;
+    var rm = out.textContent.match(/([0-9]+) rounds/), rounds = rm ? parseInt(rm[1], 10) : 0;
+    var real = document.createElement('div'); real.className = 'mxHold';
+    while(out.firstChild) real.appendChild(out.firstChild);
+    out.innerHTML = '<div class="mxClash"><div class="mxSwords"><span></span><span></span>'
+      + '<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#f0c56b" stroke-width="1.5" role="img" aria-label="Clash"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"></path><path d="M13 19l6-6M16 16l4 4M19 21l2-2"></path><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"></path><path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2"></path></svg></div>'
+      + '<div class="mxTugL"><span>YOU</span><span data-mx="r">ROUND 0</span><span>ENEMY</span></div><div class="mxTug"><i></i></div></div>';
+    out.appendChild(real);
+    var bar = out.querySelector('.mxTug i'), rl = out.querySelector('[data-mx="r"]'), t0 = performance.now();
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ bar.style.width = share.toFixed(1) + '%'; }); });
+    (function step(t){ var k = Math.min(1, (t - t0) / 1400); if(rl) rl.textContent = 'ROUND ' + Math.max(1, Math.round(rounds * k)) + (rounds ? ' / ' + rounds : '');
+      if(k < 1) requestAnimationFrame(step); else done(); })(t0);
+    function done(){ var sw = out.querySelector('.mxSwords'); if(sw) sw.classList.add('idle'); real.className = 'mxReveal'; }
+  }
+  function reveal(){ var out = $('bstatBattleResult'); if(!out || RM) return; out.classList.remove('mxReveal'); void out.offsetWidth; out.classList.add('mxReveal'); }
+
+  // ── ministers: ripple on step open, pop on pick ──
+  var MSX = { ripple: false, pop: -1 };
+  function msAfterGrid(){
+    var g = $('msSlotGrid'); if(!g) return;
+    if(MSX.ripple && !RM){
+      MSX.ripple = false;
+      Array.prototype.forEach.call(g.querySelectorAll('.ms-slot-btn'), function(b, i){ b.style.animationDelay = (i * 12) + 'ms'; });
+      g.classList.remove('mxRipple'); void g.offsetWidth; g.classList.add('mxRipple');
+      clearTimeout(g._mxR); g._mxR = setTimeout(function(){ g.classList.remove('mxRipple'); }, 1100);
+    }
+    if(MSX.pop >= 0){
+      var b = g.querySelector('[onclick="msTogglePick(' + MSX.pop + ')"]'); MSX.pop = -1;
+      if(b && !RM){ b.classList.remove('mxPop'); void b.offsetWidth; b.classList.add('mxPop'); }
+    }
+  }
+
+  // ── landing embers ──
+  function embers(){
+    var pg = $('page-landing'); if(!pg || RM || pg._mxE) return; pg._mxE = true;
+    var html = '';
+    for(var i = 0; i < 14; i++){
+      var s = 2 + (i % 3), dur = 8 + (i % 5) * 1.7, del = (i * 0.9) % 9;
+      html += '<span class="mxEmber" aria-hidden="true" style="left:' + ((i * 7.3) % 100).toFixed(1) + '%;width:' + s + 'px;height:' + s + 'px;animation:mxEmber ' + dur + 's linear ' + del + 's infinite"></span>';
+    }
+    pg.insertAdjacentHTML('afterbegin', html);
+  }
+
+  // ── wire everything ──
+  function init(){
+    shell(); kvkRing(); embers();
+    after('showPageDirect', function(p){ enter(p); setTimeout(refreshIndicators, 0); });
+    after('updateKvK', kvkRing);
+    after('bsShowTab', function(){ setTimeout(refreshIndicators, 0); landTick(); });
+    after('bstatTab', function(){ setTimeout(refreshIndicators, 0); });
+    after('bsimTab', function(){ setTimeout(refreshIndicators, 0); });
+    around('bstatRenderRank', rankFlip);
+    around('bstatRecalcPreview', previewTween);
+    after('bstatRunBattle', clash);
+    after('bstatRunBattleMC', reveal);
+    after('msGoStep', function(n){ if(n === 4) MSX.ripple = true; msAfterGrid(); });
+    around('msTogglePick', function(run, args){ MSX.pop = args[0]; var r = run(); msAfterGrid(); return r; });
+    after('msRenderSlotGrid', msAfterGrid);
+    setInterval(landTick, 250);
+    window.addEventListener('resize', refreshIndicators);
+    setTimeout(refreshIndicators, 300);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
 </html>
 `;
