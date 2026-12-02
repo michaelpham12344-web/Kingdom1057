@@ -6651,17 +6651,24 @@ async function rsSyncNow() {
   if (b) { b.disabled = false; b.textContent = 'Sync now'; }
 }
 async function rsMpTest() {
-  var b = document.getElementById('rsTestBtn'); if (b) { b.disabled = true; b.textContent = 'Testing...'; }
-  var txt = '';
+  var b = document.getElementById('rsTestBtn'); if (b) { b.disabled = true; b.textContent = 'Pulling everything (about 20 calls)...'; }
+  var txt = '', NL = String.fromCharCode(10);
   try {
     const res = await fetch('/admin/roster', { method: 'POST', headers: stateHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ action: 'mp-test' }) });
     const d = await res.json();
     if (!d.ok) txt = 'Error: ' + (d.error || res.status);
-    else txt = d.results.map(function(r){ return '=== ' + r.path + '  (HTTP ' + r.status + ')' + String.fromCharCode(10) + r.body; }).join(String.fromCharCode(10, 10));
+    else {
+      var blob = new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'mightpulse-' + d.pulledAt.slice(0, 16).replace(':', '') + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      txt = 'Saved ' + a.download + ' (' + d.calls + ' responses). Upload that file in the chat.' + NL + NL
+        + d.results.map(function(r){ return 'HTTP ' + r.status + '  ' + Math.round(r.bytes / 1024) + ' KB  ' + r.path; }).join(NL);
+    }
   } catch (e) { txt = 'Error: network'; }
   var box = document.getElementById('rsTestOut'), ta = document.getElementById('rsTestTxt');
   if (ta) ta.value = txt; if (box) box.style.display = 'block';
-  if (b) { b.disabled = false; b.textContent = 'Test MightPulse'; }
+  if (b) { b.disabled = false; b.textContent = 'Pull everything from MightPulse'; }
 }
 function rsCopyTest() { var ta = document.getElementById('rsTestTxt'); if (!ta) return; ta.select(); copyText(ta.value, true); }
 async function rsAddPlayer() {
@@ -10067,7 +10074,7 @@ function scoutGenerateBrief(){
         <div class="rsStats"><div><b id="rsCount">0</b><span>players</span></div><div><b id="rsJoined" style="color:#6fe0a5">+0</b><span>joined</span></div><div><b id="rsLeft" style="color:#ffb39a">0</b><span>left</span></div></div>
         <div id="rsSyncInfo" class="lkDSub" style="margin:10px 0"></div>
         <button class="bstatBtnGold" id="rsSyncBtn" onclick="rsSyncNow()" style="width:100%">Sync now</button>
-        <button class="bstatBtnGhost" id="rsTestBtn" onclick="rsMpTest()" style="width:100%;margin-top:8px">Test MightPulse</button>
+        <button class="bstatBtnGhost" id="rsTestBtn" onclick="rsMpTest()" style="width:100%;margin-top:8px">Pull everything from MightPulse</button>
         <div id="rsTestOut" style="display:none;margin-top:10px">
           <textarea id="rsTestTxt" readonly style="width:100%;height:220px;font-family:var(--mono);font-size:11px"></textarea>
           <button class="bstatBtnGhost" onclick="rsCopyTest()" style="width:100%;margin-top:6px">Copy result</button>
@@ -12576,27 +12583,36 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Format exactl
       const by = (meRes.ok && meRes.player.name) || 'Admin';
       if (b.action === 'sync') return json(await syncRoster(env, by + ' (manual sync)'));
       if (b.action === 'mp-test') {
+        // Pull every free MightPulse dataset once, full bodies, for the admin to download and review.
         if (!env.MIGHTPULSE_KEY) return json({ ok:false, error:'MIGHTPULSE_KEY secret not set' });
         const results = [];
-        const hit = async function(pth, max){
+        const hit = async function(pth){
           try {
             const r = await fetch(MP_API + pth, { headers: { 'X-Api-Key': env.MIGHTPULSE_KEY, 'Accept': 'application/json' } });
             const txt = await r.text();
-            results.push({ path: pth, status: r.status, body: txt.slice(0, max || 20000) });
-            try { return JSON.parse(txt); } catch(e){ return null; }
-          } catch(e) { results.push({ path: pth, status: 0, body: 'fetch failed: ' + e.message }); return null; }
+            let body = txt; try { body = JSON.parse(txt); } catch(e){}
+            results.push({ path: pth, status: r.status, bytes: txt.length, body: body });
+            return (body && typeof body === 'object') ? body : null;
+          } catch(e) { results.push({ path: pth, status: 0, bytes: 0, body: 'fetch failed: ' + e.message }); return null; }
         };
-        await hit('/usage', 2000);
-        await hit('/players/' + who.pid + '?include=base,heroes,ranks,gov_gear&wait=20', 30000);
-        await hit('/kingdoms/' + ROSTER_KID + '/outposts', 20000);
-        await hit('/kingdoms/' + ROSTER_KID + '/ranks?board=personal_power&limit=10', 6000);
-        const ev = await hit('/kingdoms/' + ROSTER_KID + '/event-scores', 6000);
-        const evs = ev && (ev.events || ev.items || ev.data);
-        const first = Array.isArray(evs) && evs[0];
-        const eid = first && (first.event_id || '');
-        if (eid && eid.indexOf(':') > 0) await hit('/kingdoms/' + ROSTER_KID + '/event-scores/' + eid.split(':')[0] + '/' + eid.split(':')[1] + '?board=all', 12000);
-        await hit('/usage', 2000);
-        return json({ ok:true, results: results });
+        const K = ROSTER_KID;
+        await hit('/usage');
+        const me = await hit('/players/' + who.pid + '?include=base,heroes,ranks,gov_gear&wait=20');
+        const al = me && me.player && me.player.alliance;
+        if (al && al.abbr) await hit('/alliances/' + K + '/' + encodeURIComponent(al.abbr) + '?include=info,roster');
+        await hit('/kingdoms/' + K + '?include=boards&limit=100');
+        await hit('/kingdoms/' + K + '/outposts?wait=20');
+        await hit('/players/' + who.pid + '/event-scores?limit=50');
+        const ev = await hit('/kingdoms/' + K + '/event-scores');
+        const evs = (ev && Array.isArray(ev.events)) ? ev.events.slice(0, 12) : [];
+        for (const x of evs) {
+          const id = String(x.event_id || ''); const i = id.indexOf(':'); if (i < 0) continue;
+          await hit('/kingdoms/' + K + '/event-scores/' + id.slice(0, i) + '/' + id.slice(i + 1) + '?board=all');
+        }
+        if (al && al.aid && evs[0]) { const id = String(evs[0].event_id); const i = id.indexOf(':');
+          await hit('/alliances/' + al.aid + '/event-scores/' + id.slice(0, i) + '/' + id.slice(i + 1)); }
+        await hit('/usage');
+        return json({ ok:true, pulledAt: new Date().toISOString(), calls: results.length, results: results });
       }
       ACCT_CACHE.clear();
       const path = b.action === 'add' ? '/r/add' : '/r/admin';
