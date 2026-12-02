@@ -1010,115 +1010,47 @@ document.addEventListener('touchend',function(e){
     </div>
 
     <div class="lgBody">
+      <div id="lg2Card" class="lgFound" style="display:none;margin-bottom:14px"></div>
 
-      <!-- Value chips -->
-      <div class="lgChips">
-        <div class="lgChip"><div class="lgIco">&#127873;</div><div class="lgCap">Auto gift codes</div></div>
-        <div class="lgChip"><div class="lgIco">&#128081;</div><div class="lgCap">Minister spots</div></div>
-        <div class="lgChip"><div class="lgIco">&#9876;&#65039;</div><div class="lgCap">Battle plans</div></div>
-      </div>
-      <button class="lgMore" id="lgMoreBtn" onclick="lgToggleStory()">Why register? &#9662;</button>
-      <div class="lgStory" id="lgStory" style="display:none">
-        This site is your <strong style="color:var(--accent2)">KvK coordination hub</strong> — built to give Kingdom 1057 the edge it deserves.<br><br>
-        Minister Spots are <strong style="color:var(--gold)">scarce and powerful</strong>. Submit your speedup inventory and pick timeslots to compete for a position.<br><br>
-        <strong style="color:var(--gold)">Bonus perk:</strong> Register your Player ID and get <strong style="color:var(--accent2)">automatic gift code redemption</strong> throughout the KvK — free rewards, zero effort. &#127873;<br><br>
-        <span style="color:var(--text3);font-size:12px">Let's go. Kingdom 1057 doesn't lose.</span>
+      <div id="lg2Id">
+        <div class="lgQ">Your Player ID</div>
+        <input type="text" id="lg2Pid" class="lgInput" inputmode="numeric" autocomplete="off" placeholder="e.g. 158134757" onkeydown="if(event.key==='Enter')lg2Look()">
+        <button class="lgPri" id="lg2LookBtn" onclick="lg2Look()">Continue</button>
+        <div id="lg2Msg" class="lgPwErr" style="margin-top:8px"></div>
+        <div class="lgHint">Find it in-game: tap your profile picture (top left). The number under your name is your Player ID.</div>
       </div>
 
-      <!-- Progress rail -->
-      <div class="lgRail" id="lgRail">
-        <div class="lgNode lgOn" id="lgN1"><div class="lgDot">1</div><span class="lgT">Verify ID</span></div>
-        <div class="lgBar"></div>
-        <div class="lgNode" id="lgN2"><div class="lgDot">2</div><span class="lgT">Choose role</span></div>
+      <div id="lg2Member" style="display:none">
+        <button class="lgPri" onclick="lg2EnterMember()">Enter as member</button>
+        <div class="lgHint" style="text-align:center">Found in the Kingdom 1057 roster.</div>
       </div>
 
-      <!-- Step 1: Player ID -->
-      <div id="landingStepEntry">
-        <div id="lgEntryFields">
-          <div class="lgQ">Enter your Player ID</div>
-          <p class="lgHelp">Tap your profile picture in-game and copy the number next to <strong>ID:</strong> — members, R4/R5 and Rally Leaders all start here.</p>
-          <input type="text" id="landingPlayerId" class="lgInput" inputmode="numeric" placeholder="e.g.  8767319" onkeydown="if(event.key==='Enter')lookupPlayer()">
-          <button class="lgPri" id="lookupBtn" onclick="lookupPlayer()">Verify my ID  &#8594;</button>
+      <div id="lg2Pin" style="display:none;text-align:center">
+        <div class="lgQ" id="lg2PinTitle">Enter your PIN</div>
+        <div class="lgHint" id="lg2PinHint" style="margin-top:0"></div>
+        <div id="lg2Dots" class="lg2Dots"></div>
+        <div id="lg2Pad" class="lg2Pad">
+          <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+          <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+          <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+          <span></span><button data-k="0">0</button><button data-k="del" aria-label="Delete">&#9003;</button>
         </div>
-
-        <div id="playerLookupResult" style="display:none;margin-top:14px"></div>
-
-        <!-- Step 2: role tiles (revealed by lookupPlayer once Kingdom 1057 is confirmed) -->
-        <div id="landingRoleButtons" style="display:none;flex-direction:column;gap:10px;margin-top:16px">
-          <p class="lgHelp" style="margin-bottom:0">How are you entering?</p>
-          <button class="lgTile" onclick="landingEnterMember()">
-            <div class="lgTi">&#127918;</div>
-            <div><div class="lgTh">Member</div><div class="lgTs">Submit speedups, pick timeslots, get gift codes</div></div>
-          </button>
-          <button class="lgTile lgTileGold" onclick="landingStartWithPassword()">
-            <div class="lgTi">&#128737;</div>
-            <div><div class="lgTh">R4 / R5 &#183; Rally Leader</div><div class="lgTs">Manage spots &amp; strategy — password needed</div></div>
-          </button>
-          <div style="text-align:center;margin-top:4px"><button class="lgLnk" style="color:var(--text3)" onclick="lgStartOver()">Not you? Start over</button></div>
-        </div>
+        <button class="lgLnk" id="lg2ForgotBtn" style="margin-top:12px;color:var(--accent2)" onclick="lg2Forgot()">Forgot PIN?</button>
       </div>
 
-      <!-- Step 2a: Alliance picker -->
-      <div id="landingStepAlliance" style="display:none">
-        <button class="lgBack" onclick="landingBack('entry')">&#8592; Back</button>
-        <div class="lgQ">&#127984; Pick your alliance</div>
-        <p class="lgHelp">This is permanent — only an admin can change it later. Choose carefully.</p>
-        <select id="alliancePicker" class="lgInput">
-          <option value="">Select your alliance…</option>
-          <option>FIR</option><option>LOC</option><option>LYL</option>
-          <option>KNG</option><option>KOV</option><option>TLA</option>
-        </select>
-        <button id="allianceNextStep" class="lgPri" data-next="" onclick="landingConfirmAlliance()">Continue  &#8594;</button>
+      <div id="lg2Unknown" style="display:none">
+        <div class="lgErr"><b>ID not in our roster.</b> We could not find <span id="lg2UnknownId" class="mono"></span> in Kingdom 1057. New in the kingdom? Ask an admin to add you, then try again.</div>
+        <button class="lgPri" onclick="lg2Reset()">Try another ID</button>
       </div>
 
-      <!-- Step 2b: Password -->
-      <div id="landingStepPassword" style="display:none">
-        <button class="lgBack" onclick="landingBack('alliance')">&#8592; Back</button>
-        <div class="lgQ" id="landingPwLabel">&#128737; Leader password</div>
-        <p class="lgHelp">Unlocks spot management, allocation and battle strategy.</p>
-        <input type="password" id="landingPwInput" class="lgInput" placeholder="Password" onkeydown="if(event.key==='Enter')landingCheckPassword()">
-        <div id="landingPwError" class="lgPwErr" style="display:none">Incorrect password.</div>
-        <button class="lgPri" onclick="landingCheckPassword()">Enter  &#8594;</button>
+      <div id="lg2Forgot" style="display:none">
+        <div class="lgGuide"><b style="color:var(--gold)">Reset request sent.</b><div style="font-size:13px;color:var(--text2);margin-top:6px;line-height:1.5">The admin will clear your PIN. Next time you log in you choose a new one. Nobody can see your PIN, not even the admin.</div></div>
+        <button class="lgPri" onclick="lg2Reset()">Back</button>
       </div>
 
-      <!-- Player ID guide -->
-      <div id="landingGuide" style="margin-top:16px">
-        <button class="lgLnk" onclick="lgToggleGuide()" id="lgGuideBtn">&#128248; Where do I find my Player ID?</button>
-        <div class="lgGuide" id="lgGuideBody" style="display:none">
-          <p class="lgHelp" style="margin-bottom:10px">
-            Tap your <strong>profile picture</strong> in the top-left corner of the game.<br>
-            Your Player ID is the number shown next to <strong style="color:var(--gold)">ID:</strong> — as highlighted below.
-          </p>
-        <img src="data:image/jpeg;base64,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" alt="Player ID location" style="width:100%;border-radius:6px;border:1px solid var(--border)">
-        </div>
-      </div>
-
-      <!-- OUTAGE BYPASS — hidden unless kingshot.net is down -->
-      <div id="bypassBox" style="display:none;margin-top:18px">
-        <div class="lgOutage">
-          <div class="lgOutageH">&#9888; Player ID verification is down</div>
-          <div style="font-size:12.5px;color:var(--text2);line-height:1.55">The game publisher changed the gift code system, and the lookup we relied on is gone. <b>Not our bug, and not yours</b> &mdash; your Player ID is fine.<br><br>R4/R5 and Rally Leaders can still get in with their password. New registrations are on hold until it's back or a workaround ships.</div>
-        </div>
-
-        <div class="lgQ">&#128100; Your details</div>
-        <input type="text" id="bypassPlayerId" class="lgInput" placeholder="Player ID — e.g. 8767319" inputmode="numeric">
-        <div class="lgRow">
-          <input type="text" id="bypassName" class="lgInput" placeholder="In-game name">
-          <select id="bypassAlliance" class="lgInput" style="width:132px;flex:0 0 132px">
-            <option value="">Alliance…</option>
-            <option>FIR</option><option>LOC</option><option>LYL</option>
-            <option>KNG</option><option>KOV</option><option>TLA</option>
-          </select>
-        </div>
-        <button class="lgPri" onclick="bypassEnterMember()">Enter as member  &#8594;</button>
-
-        <div style="margin-top:20px">
-          <div class="lgQ">&#128737; Leader? Add your password</div>
-          <input type="password" id="bypassPwInput" class="lgInput" placeholder="Password" onkeydown="if(event.key==='Enter')bypassCheckPassword()">
-          <div id="bypassPwError" class="lgPwErr" style="display:none">Incorrect password.</div>
-          <button class="lgPri" onclick="bypassCheckPassword()">Enter as leader  &#8594;</button>
-        </div>
-        <div class="lgHint">Manual entries are flagged for review — an admin can correct them later.</div>
+      <div id="lg2Locked" style="display:none">
+        <div class="lgErr" id="lg2LockedMsg">Too many wrong PINs.</div>
+        <button class="lgPri" onclick="lg2Reset()">Back</button>
       </div>
 
       <div class="lgFoot">&#10022; Kingdom 1057 doesn't lose &#10022;</div>
@@ -1151,6 +1083,8 @@ document.addEventListener('touchend',function(e){
   <div class="tab" id="tabBattleSim" onclick="showPage('battlesim')" style="display:none">Battle Sim</div>
   <div class="tab" id="tabSwordland" onclick="showPage('swordland')" style="display:none">Swordland</div>
   <div class="tab" id="tabTrialliance" onclick="showPage('trialliance')" style="display:none">Tri Alliance</div>
+  <div class="tab" id="tabLookup" onclick="showPage('lookup')" style="display:none">Lookup</div>
+  <div class="tab" id="tabRoster" onclick="showPage('roster')" style="display:none">Roster</div>
   <div class="tab" id="tabAdmin" onclick="showPage('admin')" style="display:none">⚙️ Admin</div>
   <div id="syncStatusNav" style="font-family:var(--head);font-size:11px;font-weight:600;letter-spacing:.04em;margin-right:14px;color:var(--text3);white-space:nowrap;flex-shrink:0"></div>
   <div id="kvkTimer" style="flex-shrink:0;display:flex;align-items:center;gap:6px;margin-left:auto;font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:.04em;background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:4px 12px;margin-right:12px;white-space:nowrap"><span id="kvkLabel" style="color:var(--text3)">⚔️ Next KvK</span><span id="kvkCountdown" style="color:#6ab0ff;font-family:var(--mono)">—</span></div>
@@ -2145,8 +2079,8 @@ function syncSessionExpired() {
   if (typeof AUTH === 'undefined' || !AUTH.token) { updateSyncStatus('off'); return; }
 
   updateSyncStatus('error');
-  try { sessionStorage.removeItem('auth_token'); } catch(e){}
-  AUTH.token = null; AUTH.role = null;
+  authSaveToken(null);
+  AUTH.role = null;
   if (typeof toast === 'function') toast('Your session has expired — please log in again.');
   setTimeout(function(){ location.reload(); }, 1500);
 }
@@ -6354,8 +6288,8 @@ let loadedPasswords = { rallyleader: null, r4r5: null, admin: null };
 const ALLIANCES = ['FIR','LOC','LYL','KNG','KOV','TLA'];
 
 // ── Token handling (server-issued, never a password) ──
-function authSaveToken(t){ AUTH.token = t; try { if(t) sessionStorage.setItem('auth_token', t); else sessionStorage.removeItem('auth_token'); } catch(e){} }
-function authLoadToken(){ try { AUTH.token = sessionStorage.getItem('auth_token'); } catch(e){} return AUTH.token; }
+function authSaveToken(t){ AUTH.token = t; try { if(t) localStorage.setItem('ks1057_token', t); else localStorage.removeItem('ks1057_token'); sessionStorage.removeItem('auth_token'); } catch(e){} }
+function authLoadToken(){ try { AUTH.token = localStorage.getItem('ks1057_token'); } catch(e){} return AUTH.token; }
 function stateHeaders(extra){ var h = extra || {}; if(AUTH.token) h['Authorization'] = 'Bearer ' + AUTH.token; return h; }
 // Ask the Worker to verify a password/player and issue a token. Returns role or null.
 async function msAuthLogin(role, opts){
@@ -6438,165 +6372,298 @@ function msInitResultsTab() {
 }
 
 async function msUnlockAdmin() {
-  const input = document.getElementById('msAdminPwInput');
+  // Shared admin passwords are gone: admin rights come from the login (Player ID + PIN).
   const err = document.getElementById('msAdminPwErr');
-  if (!input) return;
-  const _apid = (typeof verifiedPlayer !== 'undefined' && verifiedPlayer) ? String(verifiedPlayer.id) : '';
-  if (!_apid) { if (err) { err.style.display='block'; err.textContent='Verify your Player ID first.'; } return; }
-  if (_apid !== ADMIN_PLAYER_ID) { if (err) { err.style.display='block'; err.textContent='This Player ID is not an admin account.'; } return; }
-  const role = await msAuthLogin('admin', { password: input.value, playerId: _apid });
-  if (role === 'admin') {
-    AUTH.role = 'admin';
-    AUTH.adminUnlocked = true;
-    sessionSetAuth('admin');
-    msShowAdminActions();
+  if (isAdmin()) { msShowAdminActions(); return; }
+  if (err) { err.style.display = 'block'; err.textContent = 'Sign in as admin with your Player ID and PIN.'; }
+}
+
+// ═══════════════════════════════════════
+// LOGIN — Player ID against our own roster; leaders add a personal PIN (lg2*)
+// ═══════════════════════════════════════
+const LG2 = { pid: null, player: null, role: null, mode: null, pin: '', first: '', busy: false, pending: null };
+const LG2_PANES = ['lg2Id','lg2Member','lg2Pin','lg2Unknown','lg2Forgot','lg2Locked'];
+
+function lg2Show(pane, withCard) {
+  LG2_PANES.forEach(function(id){ var el = document.getElementById(id); if (el) el.style.display = (id === pane) ? 'block' : 'none'; });
+  var card = document.getElementById('lg2Card');
+  if (card) card.style.display = withCard ? 'flex' : 'none';
+}
+function lg2Esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+const LG2_ROLE_LABEL = { member: 'Member', rallyleader: 'Rally Leader', r4r5: 'R4/R5', admin: 'Admin' };
+
+function lg2RenderCard(p, role) {
+  var card = document.getElementById('lg2Card'); if (!card || !p) return;
+  var av = p.avatar ? '<img class="lgAv" src="' + lg2Esc(p.avatar) + '" alt="">' : '<div class="lgAv">' + lg2Esc((p.name || '?').charAt(0).toUpperCase()) + '</div>';
+  card.innerHTML = av + '<div style="flex:1;min-width:0"><div class="lgFoundName">' + lg2Esc(p.name) + '</div>'
+    + '<div class="lgFoundId">' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + lg2Esc(LG2_ROLE_LABEL[role] || 'Member') + ' · ID ' + lg2Esc(p.id) + '</div></div>'
+    + '<button class="lgLnk" style="color:var(--text3)" onclick="lg2Reset()">Not me</button>';
+}
+
+async function lg2Post(path, body) {
+  try {
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return await res.json();
+  } catch (e) { return { ok: false, status: 'network' }; }
+}
+
+async function lg2Look() {
+  if (LG2.busy) return;
+  var inp = document.getElementById('lg2Pid'); var msg = document.getElementById('lg2Msg');
+  var pid = ((inp && inp.value) || '').replace(/[^0-9]/g, '');
+  if (pid.length < 4) { if (msg) msg.textContent = 'Enter the number from your in-game profile.'; return; }
+  if (msg) msg.textContent = '';
+  LG2.busy = true; lg2Busy(true);
+  const d = await lg2Post('/auth', { playerId: pid });
+  LG2.busy = false; lg2Busy(false);
+  LG2.pid = pid;
+  lg2Handle(d);
+}
+function lg2Busy(on) { var b = document.getElementById('lg2LookBtn'); if (b) { b.disabled = on; b.textContent = on ? 'Looking up...' : 'Continue'; } }
+
+function lg2Handle(d) {
+  var msg = document.getElementById('lg2Msg');
+  if (d && d.player) { LG2.player = d.player; LG2.role = d.role || 'member'; lg2RenderCard(d.player, LG2.role); }
+  var st = d && d.status;
+  if (d && d.ok && d.token) {
+    if (LG2.role === 'member') { LG2.pending = d; lg2Show('lg2Member', true); return; }
+    return lg2Finish(d);
+  }
+  if (st === 'pin-required' || st === 'pin-setup' || st === 'bad-pin') return lg2OpenPin(st, d);
+  if (st === 'locked') { var lk = document.getElementById('lg2LockedMsg'); if (lk) lk.textContent = 'Too many wrong PINs. Try again in ' + Math.max(1, Math.ceil(((d.until || 0) - Date.now()) / 60000)) + ' min.'; lg2Show('lg2Locked', !!LG2.player); return; }
+  if (st === 'not-found') { var u = document.getElementById('lg2UnknownId'); if (u) u.textContent = LG2.pid; lg2Show('lg2Unknown', false); return; }
+  lg2Show('lg2Id', false);
+  if (msg) msg.textContent = (st === 'network') ? 'No connection. Try again.' : 'Something went wrong (' + (st || d && d.error || 'error') + '). Try again.';
+}
+
+function lg2OpenPin(st, d) {
+  if (st === 'pin-setup') { LG2.mode = 'setup'; LG2.first = ''; }
+  else if (st === 'pin-required') { LG2.mode = 'enter'; }
+  LG2.pin = '';
+  var t = document.getElementById('lg2PinTitle'), h = document.getElementById('lg2PinHint'), f = document.getElementById('lg2ForgotBtn');
+  if (LG2.mode === 'setup') {
+    if (t) t.textContent = LG2.first ? 'Repeat your new PIN' : 'Choose your personal PIN';
+    if (h) h.textContent = 'You have the ' + (LG2_ROLE_LABEL[LG2.role] || 'leader') + ' role. Pick 6 digits only you know.';
   } else {
-    if (err) { err.style.display = 'block'; setTimeout(() => err.style.display = 'none', 2000); }
+    if (t) t.textContent = 'Enter your PIN';
+    if (h) h.textContent = (st === 'bad-pin') ? ('Wrong PIN. ' + (d.left != null ? d.left + ' tries left before a 15 min lock.' : '')) : '5 wrong tries locks the account for 15 minutes.';
+  }
+  if (f) f.style.display = (LG2.mode === 'enter') ? '' : 'none';
+  if (st === 'bad-pin') lg2Shake();
+  lg2Dots(); lg2Show('lg2Pin', true);
+}
+function lg2Dots() {
+  var row = document.getElementById('lg2Dots'); if (!row) return;
+  var h = ''; for (var i = 0; i < 6; i++) h += '<span class="lg2Dot' + (i < LG2.pin.length ? ' on' : '') + '"></span>';
+  row.innerHTML = h;
+}
+function lg2Shake() { var row = document.getElementById('lg2Dots'); if (!row) return; row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); }
+
+function lg2Key(k) {
+  if (LG2.busy) return;
+  if (k === 'del') { LG2.pin = LG2.pin.slice(0, -1); return lg2Dots(); }
+  if (!/^[0-9]$/.test(k) || LG2.pin.length >= 6) return;
+  LG2.pin += k; lg2Dots();
+  if (LG2.pin.length === 6) setTimeout(lg2PinDone, 180);
+}
+async function lg2PinDone() {
+  var pin = LG2.pin;
+  if (LG2.mode === 'setup' && !LG2.first) { LG2.first = pin; return lg2OpenPin('repeat', {}); }
+  if (LG2.mode === 'setup' && LG2.first !== pin) {
+    LG2.first = ''; lg2OpenPin('pin-setup', {});
+    var h = document.getElementById('lg2PinHint'); if (h) h.textContent = 'PINs did not match. Start again.';
+    return lg2Shake();
+  }
+  LG2.busy = true;
+  const body = (LG2.mode === 'setup') ? { playerId: LG2.pid, newPin: pin } : { playerId: LG2.pid, pin: pin };
+  const d = await lg2Post('/auth', body);
+  LG2.busy = false;
+  lg2Handle(d);
+}
+function lg2EnterMember() { if (LG2.pending) lg2Finish(LG2.pending); }
+
+function lg2Finish(d) {
+  authSaveToken(d.token);
+  lg2Apply(d.role, d.pid, d.player);
+  enterApp(d.role);
+}
+// Shared by fresh login and /whoami restore.
+function lg2Apply(role, pid, p) {
+  p = p || {};
+  AUTH.role = role; AUTH.pid = String(pid); AUTH.verified = true; AUTH.alliance = p.tag || null;
+  verifiedPlayer = { id: String(pid), name: p.name || String(pid), kingdom: 1057, level: p.tc || null, avatar: p.avatar || null, alliance: p.tag || null };
+  sessionSetAuth(role, p.tag || null);
+  lsSet('player', { id: String(pid), name: verifiedPlayer.name, kingdom: 1057, avatar: verifiedPlayer.avatar });
+}
+
+async function lg2Forgot() {
+  await lg2Post('/auth/forgot', { playerId: LG2.pid });
+  lg2Show('lg2Forgot', true);
+}
+function lg2Reset() {
+  LG2.pid = null; LG2.player = null; LG2.role = null; LG2.pin = ''; LG2.first = ''; LG2.pending = null;
+  var inp = document.getElementById('lg2Pid'); if (inp) inp.value = '';
+  var msg = document.getElementById('lg2Msg'); if (msg) msg.textContent = '';
+  lg2Show('lg2Id', false);
+}
+function lg2InitKeypad() {
+  var pad = document.getElementById('lg2Pad'); if (!pad || pad._wired) return; pad._wired = true;
+  pad.addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (b) lg2Key(b.getAttribute('data-k')); });
+  document.addEventListener('keydown', function(e){
+    var pin = document.getElementById('lg2Pin'); if (!pin || pin.style.display === 'none') return;
+    if (/^[0-9]$/.test(e.key)) lg2Key(e.key); else if (e.key === 'Backspace') lg2Key('del');
+  });
+}
+
+// ═══════════════════════════════════════
+// PLAYER LOOKUP (lk*) and ROSTER & ROLES (rs*) — read our own roster DB
+// ═══════════════════════════════════════
+const LK = { players: [], meta: {}, q: '', ally: 'All', sel: null };
+function lkPow(v) { v = Number(v) || 0; if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B'; if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'; if (v >= 1e3) return Math.round(v / 1e3) + 'K'; return v ? String(v) : '—'; }
+function lkAgo(ts) { if (!ts) return 'never'; var m = Math.round((Date.now() - ts) / 60000); if (m < 2) return 'just now'; if (m < 60) return m + ' min ago'; var h = Math.round(m / 60); if (h < 48) return h + 'h ago'; return Math.round(h / 24) + 'd ago'; }
+function lkRoleChip(r) { return '<span class="lkRole ' + lg2Esc(r || 'member') + '">' + lg2Esc(LG2_ROLE_LABEL[r] || 'Member') + '</span>'; }
+
+async function lkInit() {
+  var box = document.getElementById('lkRows'); if (box) box.innerHTML = '<div class="lkEmpty">Loading roster...</div>';
+  try {
+    const res = await fetch('/roster', { headers: stateHeaders({}) });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || 'error');
+    LK.players = d.players || []; LK.meta = d.meta || {};
+  } catch (e) { if (box) box.innerHTML = '<div class="lkEmpty">Could not load the roster.</div>'; return; }
+  if (!LK.sel && LK.players.length) LK.sel = (LK.players.find(function(p){ return String(p.id) === String(AUTH.pid); }) || LK.players[0]).id;
+  lkRender();
+}
+function lkFiltered() {
+  var q = LK.q.toLowerCase();
+  return LK.players.filter(function(p){
+    return (LK.ally === 'All' || p.tag === LK.ally) && (!q || String(p.id).indexOf(q) >= 0 || String(p.name || '').toLowerCase().indexOf(q) >= 0);
+  }).sort(function(a, b){ return (Number(b.power) || 0) - (Number(a.power) || 0); });
+}
+function lkRender() {
+  var meta = document.getElementById('lkMeta');
+  if (meta) meta.textContent = LK.players.length + ' players · synced ' + lkAgo(LK.meta.syncedAt);
+  var tags = ['All'].concat(Array.from(new Set(LK.players.map(function(p){ return p.tag; }).filter(Boolean))).sort());
+  var chips = document.getElementById('lkChips');
+  if (chips) chips.innerHTML = tags.map(function(t){ return '<button class="lkChip' + (t === LK.ally ? ' on' : '') + '" data-ally="' + lg2Esc(t) + '">' + lg2Esc(t) + '</button>'; }).join('');
+  var list = lkFiltered(), max = list.reduce(function(m, p){ return Math.max(m, Number(p.power) || 0); }, 0);
+  var box = document.getElementById('lkRows'); if (!box) return;
+  box.innerHTML = list.length ? list.slice(0, 300).map(function(p){
+    var pct = max ? (Number(p.power) || 0) / max * 100 : 0;
+    return '<button class="lkRow' + (String(p.id) === String(LK.sel) ? ' on' : '') + '" data-pid="' + lg2Esc(p.id) + '">'
+      + '<span class="lkWho"><span class="lkAv">' + lg2Esc((p.name || '?').charAt(0).toUpperCase()) + '</span><span><b>' + lg2Esc(p.name) + '</b><i>' + lg2Esc(p.id) + '</i></span></span>'
+      + '<span class="lkTag">' + lg2Esc(p.tag || '—') + '</span>'
+      + '<span class="lkPow"><b>' + lkPow(p.power) + '</b><span class="mxScoreBar"><i style="width:' + pct.toFixed(1) + '%"></i></span></span>'
+      + '<span class="lkTc">' + (p.tc ? 'TC ' + lg2Esc(p.tc) : '—') + '</span>' + lkRoleChip(p.role) + '</button>';
+  }).join('') : '<div class="lkEmpty">No player matches. An admin can add a missing player in Roster.</div>';
+  lkDetail();
+}
+function lkDetail() {
+  var el = document.getElementById('lkDetail'); if (!el) return;
+  var p = LK.players.find(function(x){ return String(x.id) === String(LK.sel); });
+  if (!p) { el.innerHTML = '<div class="lkEmpty">Select a player.</div>'; return; }
+  el.innerHTML = '<div class="lkDHead"><span class="lkAv big">' + lg2Esc((p.name || '?').charAt(0).toUpperCase()) + '</span><div><div class="lkDName">' + lg2Esc(p.name) + '</div>'
+    + '<div class="lkDSub">' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + 'ID ' + lg2Esc(p.id) + '</div></div></div>'
+    + '<div class="lkGrid">' + lkStat('Power', lkPow(p.power)) + lkStat('Town Center', p.tc ? 'TC ' + lg2Esc(p.tc) : '—')
+    + lkStat('App role', lg2Esc(LG2_ROLE_LABEL[p.role] || 'Member')) + lkStat('Last login', lkAgo(p.lastLogin)) + '</div>'
+    + '<div class="lkDSub" style="margin-top:12px">' + (p.source === 'manual' ? 'Added by hand' : 'From roster sync') + (p.left ? ' · no longer in alliance' : '') + ' · updated ' + lkAgo(p.seenAt) + '</div>';
+}
+function lkStat(l, v) { return '<div class="lkStat"><div class="lkStatL">' + l + '</div><div class="lkStatV">' + v + '</div></div>'; }
+function lkWire() {
+  var q = document.getElementById('lkQ');
+  if (q && !q._wired) { q._wired = true; q.addEventListener('input', function(){ LK.q = q.value.trim(); lkRender(); }); }
+  var pg = document.getElementById('page-lookup');
+  if (pg && !pg._wired) { pg._wired = true; pg.addEventListener('click', function(e){
+    var c = e.target.closest('[data-ally]'); if (c) { LK.ally = c.getAttribute('data-ally'); return lkRender(); }
+    var r = e.target.closest('[data-pid]'); if (r) { LK.sel = r.getAttribute('data-pid'); lkRender(); }
+  }); }
+}
+
+// ── Roster & Roles (admin) ──
+const RS = { players: [], meta: {}, audit: [], q: '' };
+async function rsInit() {
+  rsWire();
+  try {
+    const res = await fetch('/admin/roster', { headers: stateHeaders({}) });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || 'error');
+    RS.players = d.players || []; RS.meta = d.meta || {}; RS.audit = d.audit || [];
+  } catch (e) { var b = document.getElementById('rsRows'); if (b) b.innerHTML = '<div class="lkEmpty">Could not load the roster (' + lg2Esc(e.message) + ').</div>'; return; }
+  rsRender();
+}
+async function rsAction(body, okMsg) {
+  try {
+    const res = await fetch('/admin/roster', { method: 'POST', headers: stateHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+    const d = await res.json();
+    if (!d.ok) { toast('Failed: ' + (d.error || 'error')); return false; }
+    if (okMsg) toast(okMsg);
+    await rsInit(); return true;
+  } catch (e) { toast('Failed: network'); return false; }
+}
+function rsRender() {
+  var m = RS.meta || {}, ls = m.lastSync || {};
+  var set = function(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; };
+  set('rsCount', RS.players.filter(function(p){ return !p.left && !p.blocked; }).length);
+  set('rsJoined', '+' + (ls.joined || 0)); set('rsLeft', String(ls.left || 0));
+  set('rsSyncInfo', (m.syncedAt ? 'Last sync ' + lkAgo(m.syncedAt) : 'Never synced') + (m.alliances && m.alliances.length ? ' · ' + m.alliances.length + ' alliances: ' + m.alliances.join(', ') : '') + (ls.error ? ' · ' + ls.error : ''));
+  var reqs = RS.players.filter(function(p){ return p.resetReq; });
+  var rq = document.getElementById('rsReqs');
+  if (rq) rq.innerHTML = reqs.map(function(p){
+    return '<div class="rsReq"><div style="flex:1 1 220px"><b>PIN reset requested · ' + lg2Esc(p.name) + (p.tag ? ' [' + lg2Esc(p.tag) + ']' : '') + '</b><div class="lkDSub">Confirm it is really them in-game before clearing.</div></div>'
+      + '<button class="bstatBtnGold" data-act="clear-pin" data-pid="' + lg2Esc(p.id) + '">Clear PIN</button><button class="bstatBtnGhost" data-act="dismiss" data-pid="' + lg2Esc(p.id) + '">Dismiss</button></div>';
+  }).join('');
+  rsRows();
+  var au = document.getElementById('rsAudit');
+  if (au) au.innerHTML = (RS.audit || []).slice(0, 30).map(function(a){ return '<div class="rsAud"><span>' + lg2Esc(a.t) + '</span><span class="mono">' + new Date(a.at).toISOString().slice(5, 16).replace('T', ' ') + '</span></div>'; }).join('') || '<div class="lkEmpty">Nothing yet.</div>';
+}
+function rsRows() {
+  var box = document.getElementById('rsRows'); if (!box) return;
+  var q = RS.q.toLowerCase(), roles = ['member', 'rallyleader', 'r4r5'];
+  var pinTxt = { set: 'PIN set', waiting: 'Chooses PIN at next login', none: 'No PIN needed' };
+  var list = RS.players.filter(function(p){ return !q || String(p.id).indexOf(q) >= 0 || String(p.name || '').toLowerCase().indexOf(q) >= 0; })
+    .sort(function(a, b){ var r = { admin: 0, r4r5: 1, rallyleader: 2, member: 3 }; return (r[a.role] - r[b.role]) || String(a.name).localeCompare(String(b.name)); });
+  box.innerHTML = list.slice(0, 400).map(function(p){
+    var isAdm = p.role === 'admin';
+    var rb = isAdm ? '<span class="lkRole admin">Admin</span>' : roles.map(function(r){ return '<button class="rsRoleBtn' + (p.role === r ? ' on' : '') + '" data-act="role" data-role="' + r + '" data-pid="' + lg2Esc(p.id) + '">' + LG2_ROLE_LABEL[r] + '</button>'; }).join('');
+    return '<div class="rsRow' + (p.left || p.blocked ? ' dim' : '') + '"><div class="rsWho"><b>' + lg2Esc(p.name) + '</b><i>' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + lg2Esc(p.id) + (p.blocked ? ' · blocked' : p.left ? ' · left alliance' : '') + '</i></div>'
+      + '<div class="rsRoles">' + rb + '</div><div class="rsPin ' + p.pin + '">' + (pinTxt[p.pin] || '') + '</div><div class="rsActs">'
+      + (p.pin === 'set' && !isAdm ? '<button class="bstatBtnGhost" data-act="clear-pin" data-pid="' + lg2Esc(p.id) + '">Reset PIN</button>' : '')
+      + (!isAdm ? '<button class="bstatBtnGhost" data-act="' + (p.blocked ? 'unblock' : 'block') + '" data-pid="' + lg2Esc(p.id) + '">' + (p.blocked ? 'Unblock' : 'Block') + '</button>' : '') + '</div></div>';
+  }).join('') || '<div class="lkEmpty">No players.</div>';
+}
+function rsWire() {
+  var pg = document.getElementById('page-roster'); if (!pg || pg._wired) return; pg._wired = true;
+  pg.addEventListener('click', function(e){
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var act = b.getAttribute('data-act'), pid = b.getAttribute('data-pid');
+    if (act === 'role') return rsAction({ action: 'role', pid: pid, role: b.getAttribute('data-role') }, 'Role updated');
+    if (act === 'clear-pin') return rsAction({ action: 'clear-pin', pid: pid }, 'PIN cleared — they choose a new one at next login');
+    if (act === 'dismiss') return rsAction({ action: 'dismiss-reset', pid: pid });
+    if (act === 'block' && confirm('Block this player from logging in?')) return rsAction({ action: 'block', pid: pid }, 'Blocked');
+    if (act === 'unblock') return rsAction({ action: 'unblock', pid: pid }, 'Unblocked');
+  });
+  var q = document.getElementById('rsQ');
+  if (q) q.addEventListener('input', function(){ RS.q = q.value.trim(); rsRows(); });
+}
+async function rsSyncNow() {
+  var b = document.getElementById('rsSyncBtn'); if (b) { b.disabled = true; b.textContent = 'Syncing...'; }
+  await rsAction({ action: 'sync' }, 'Roster synced');
+  if (b) { b.disabled = false; b.textContent = 'Sync now'; }
+}
+async function rsAddPlayer() {
+  var id = (document.getElementById('rsAddId').value || '').replace(/[^0-9]/g, '');
+  var name = (document.getElementById('rsAddName').value || '').trim();
+  var tag = (document.getElementById('rsAddTag').value || '').trim();
+  if (id.length < 4 || !name) { toast('Player ID and name are required.'); return; }
+  if (await rsAction({ action: 'add', id: id, name: name, tag: tag }, 'Player added')) {
+    ['rsAddId', 'rsAddName', 'rsAddTag'].forEach(function(x){ var el = document.getElementById(x); if (el) el.value = ''; });
   }
 }
-
-// ════════════════════════════════════════════════════════
-// LANDING PAGE FLOW
-// ════════════════════════════════════════════════════════
-
-// Step state for landing
-let _landingStep = 'entry'; // 'entry' | 'alliance' | 'password'
-let _landingPwType = null;  // 'rallyleader' | 'r4r5'
-
-function toggleLandingPassword() {}  // no longer needed, kept for compat
-
-// ── Entry design 1B — presentation helpers. Purely cosmetic: they read the
-//    display state the existing flow already sets, and repaint the rail.
-//    Wrapped in try/catch so a UI slip can never block a login.
-function _landingRailSync() {
-  try {
-    const entry  = document.getElementById('landingStepEntry');
-    const roles  = document.getElementById('landingRoleButtons');
-    const fields = document.getElementById('lgEntryFields');
-    const guide  = document.getElementById('landingGuide');
-    const n1     = document.getElementById('lgN1');
-    const n2     = document.getElementById('lgN2');
-    if (!n1 || !n2) return;
-
-    const onEntry   = entry && entry.style.display !== 'none';
-    const rolesOpen = roles && roles.style.display !== 'none';
-    const onStep2   = !onEntry || rolesOpen;   // role tiles, alliance or password
-
-    // Once the ID is verified, the input collapses and the found-card takes over.
-    if (fields) fields.style.display = rolesOpen ? 'none' : 'block';
-    if (guide && onEntry) guide.style.display = rolesOpen ? 'none' : 'block';
-
-    n1.className = 'lgNode ' + (onStep2 ? 'lgDone' : 'lgOn');
-    n2.className = 'lgNode ' + (onStep2 ? 'lgOn' : '');
-  } catch (e) {}
-}
-
-function lgToggleStory() {
-  const s = document.getElementById('lgStory');
-  const b = document.getElementById('lgMoreBtn');
-  if (!s || !b) return;
-  const open = s.style.display === 'none';
-  s.style.display = open ? 'block' : 'none';
-  b.innerHTML = open ? 'Why register? \u25B4' : 'Why register? \u25BE';
-}
-
-function lgToggleGuide() {
-  const g = document.getElementById('lgGuideBody');
-  if (g) g.style.display = (g.style.display === 'none') ? 'block' : 'none';
-}
-
-// "Not you? Start over" — clears the lookup, returns to step 1. No auth state touched.
-function lgStartOver() {
-  verifiedPlayer = null;
-  const idEl = document.getElementById('landingPlayerId');
-  if (idEl) { idEl.value = ''; }
-  const resultEl = document.getElementById('playerLookupResult');
-  if (resultEl) { resultEl.style.display = 'none'; resultEl.innerHTML = ''; }
-  const roleButtons = document.getElementById('landingRoleButtons');
-  if (roleButtons) roleButtons.style.display = 'none';
-  _landingRailSync();
-  if (idEl) idEl.focus();
-}
-
-// Member: Player ID verified → show alliance picker → enter
-
 
 // ── localStorage helpers — remember player across sessions ──
 function lsSet(key, val) { try { localStorage.setItem('ks1057_' + key, JSON.stringify(val)); } catch(e) {} }
 function lsGet(key) { try { const v = localStorage.getItem('ks1057_' + key); return v ? JSON.parse(v) : null; } catch(e) { return null; } }
 function lsClear(key) { try { localStorage.removeItem('ks1057_' + key); } catch(e) {} }
-
-// ── Check KV for stored alliance ──
-function _checkStoredAlliance(playerId, cb) {
-  fetch('/player-alliance?id=' + encodeURIComponent(playerId))
-    .then(r => r.json())
-    .then(d => cb(d.alliance || null))
-    .catch(() => cb(null));
-}
-
-function _showAlliancePicker(nextStep) {
-  document.getElementById('landingStepEntry').style.display = 'none';
-  document.getElementById('landingStepAlliance').style.display = 'block';
-  document.getElementById('landingStepPassword').style.display = 'none';
-  document.getElementById('allianceNextStep').dataset.next = nextStep;
-  const guide = document.getElementById('landingGuide');
-  if (guide) guide.style.display = 'none';
-  _landingRailSync();
-}
-
-function _showPasswordField() {
-  document.getElementById('landingStepEntry').style.display = 'none';
-  document.getElementById('landingStepAlliance').style.display = 'none';
-  document.getElementById('landingStepPassword').style.display = 'block';
-  document.getElementById('landingPwLabel').textContent = 'Enter your password';
-  const guide = document.getElementById('landingGuide');
-  if (guide) guide.style.display = 'none';
-  setTimeout(() => { const i = document.getElementById('landingPwInput'); if(i) i.focus(); }, 100);
-  _landingRailSync();
-}
-
-// ── Button 1: Enter as Member ──
-function landingEnterMember() {
-  if (!verifiedPlayer) return;
-  _checkStoredAlliance(verifiedPlayer.id, (stored) => {
-    if (stored) {
-      AUTH.alliance = stored;
-      _registerAndEnter('member', stored);
-    } else {
-      _showAlliancePicker('member');
-    }
-  });
-}
-
-// ── Button 2: I have a password ──
-function landingStartWithPassword() {
-  if (!verifiedPlayer) { toast('Verify your Player ID first.'); return; }
-  // Check if alliance already stored — password users may still need it (for R4/R5)
-  _checkStoredAlliance(verifiedPlayer.id, (stored) => {
-    AUTH.alliance = stored || null;
-    if (!stored) {
-      _showAlliancePicker('password');
-    } else {
-      _showPasswordField();
-    }
-  });
-}
-
-// ── Legacy stubs (no longer used but kept for compat) ──
-function landingStartR4R5() { landingStartWithPassword(); }
-function landingStartRallyLeader() { landingStartWithPassword(); }
-
-function landingConfirmAlliance() {
-  const sel = document.getElementById('alliancePicker').value;
-  if (!sel) { toast('Please select your alliance.'); return; }
-  AUTH.alliance = sel;
-  const next = document.getElementById('allianceNextStep').dataset.next;
-  if (next === 'member') {
-    _registerAndEnter('member', sel);
-  } else if (next === 'password') {
-    _showPasswordField();
-  }
-}
 
 // ── Player lookup ──
 let verifiedPlayer = null;
@@ -6613,7 +6680,7 @@ function _ksIsOutage(d) {
 
 async function doPlayerLookup(playerId) {
   try {
-    const res = await fetch('/kingshot-player?id=' + encodeURIComponent(playerId));
+    const res = await fetch('/kingshot-player?id=' + encodeURIComponent(playerId), { headers: stateHeaders({}) });
     const data = await res.json();
     if (data.status === 'success' && data.data) return data.data;
     if (data && data.meta && data.meta.errorKey) console.warn('[ks] errorKey:', data.meta.errorKey);
@@ -6625,187 +6692,6 @@ async function doPlayerLookup(playerId) {
 // KINGSHOT.NET OUTAGE BYPASS
 // ════════════════════════════════════════════════════════
 let _ksNetIsDown = false;
-
-async function checkKingshotHealth() {
-  try {
-    const res = await fetch('/kingshot-player?id=158134757', { cache: 'no-store' });
-    const data = await res.json();
-    _ksNetIsDown = !(data && data.status === 'success' && data.data);
-  } catch (e) {
-    _ksNetIsDown = true;
-  }
-  if (_ksNetIsDown) showBypassUI();
-}
-
-function showBypassUI() {
-  const box = document.getElementById('bypassBox');
-  if (box) box.style.display = 'block';
-}
-
-async function bypassEnterMember() {
-  const pid = (document.getElementById('bypassPlayerId').value || '').trim();
-  const name = (document.getElementById('bypassName').value || '').trim();
-  const alliance = document.getElementById('bypassAlliance').value;
-  if (!pid) { toast('Enter your Player ID.'); return; }
-  if (!name) { toast('Enter your in-game name.'); return; }
-  if (!alliance) { toast('Select your alliance.'); return; }
-  // Members have no password, so the lookup is their only proof of identity. If it is
-  // genuinely down, they cannot submit — otherwise anyone could claim anyone's ID.
-  const role = await msAuthLogin('member', { playerId: pid });
-  if (!role) { toast('Could not verify that Player ID right now. Please try again shortly.'); return; }
-  verifiedPlayer = { id: pid, name: name, kingdom: 1057, level: null, avatar: null };
-  _registerAndEnter('member', alliance);
-}
-
-async function bypassCheckPassword() {
-  const input = document.getElementById('bypassPwInput');
-  const errEl = document.getElementById('bypassPwError');
-  if (!input) return;
-
-  // R4/R5, Rally Leaders and Admin must also give Player ID + name + alliance
-  const pid = (document.getElementById('bypassPlayerId').value || '').trim();
-  const name = (document.getElementById('bypassName').value || '').trim();
-  const alliance = document.getElementById('bypassAlliance').value;
-  if (!pid) { toast('Enter your Player ID first.'); return; }
-  if (!name) { toast('Enter your in-game name first.'); return; }
-  if (!alliance) { toast('Select your alliance first.'); return; }
-
-  const pw = input.value;
-  let role = null;
-  // Admin only offered to the bound Player ID (server enforces this too).
-  if (pid === ADMIN_PLAYER_ID && await msAuthLogin('admin', {password: pw, playerId: pid})) role = 'admin';
-  else if (await msAuthLogin('r4r5', {password: pw, playerId: pid})) role = 'r4r5';
-  else if (await msAuthLogin('rallyleader', {password: pw, playerId: pid})) role = 'rallyleader';
-
-  if (role) {
-    verifiedPlayer = { id: pid, name: name, kingdom: 1057, level: null, avatar: null };
-    await _registerAndEnter(role, alliance);
-  } else {
-    if (errEl) { errEl.style.display = 'block'; input.value = ''; input.focus(); setTimeout(() => errEl.style.display = 'none', 3000); }
-  }
-}
-
-async function lookupPlayer() {
-  const idEl = document.getElementById('landingPlayerId');
-  const resultEl = document.getElementById('playerLookupResult');
-  const roleButtons = document.getElementById('landingRoleButtons');
-  const btn = document.getElementById('lookupBtn');
-  if (!idEl) return;
-  const id = idEl.value.trim();
-  if (!id) { if (resultEl) { resultEl.style.display = 'block'; resultEl.innerHTML = '<div class="lgErr">Enter your Player ID to continue.</div>'; } return; }
-
-  if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
-  if (resultEl) resultEl.style.display = 'none';
-  if (roleButtons) roleButtons.style.display = 'none';
-
-  const p = await doPlayerLookup(id);
-
-  if (btn) { btn.disabled = false; btn.innerHTML = 'Verify my ID  &#8594;'; }
-
-  if (p && p._outage) {
-    if (resultEl) {
-      resultEl.innerHTML = '<div class="lgErr"><b>Player ID verification is down.</b> Your ID is fine \\u2014 the lookup service is unavailable. See the box below.<br>' +
-        '<span style="opacity:.6;font-size:11px">code: ' + p._outage + '</span></div>';
-      resultEl.style.display = 'block';
-    }
-    showBypassUI();
-    _landingRailSync();
-    return;
-  }
-
-  if (p) {
-    const inKingdom = p.kingdom === 1057;
-    const initial = (p.name || '?').charAt(0).toUpperCase();
-    if (resultEl) {
-      resultEl.innerHTML = '<div class="lgFound' + (inKingdom ? '' : ' lgFoundBad') + '">' +
-        (p.profilePhoto
-          ? '<img class="lgAv" src="' + p.profilePhoto + '">'
-          : '<div class="lgAv">' + initial + '</div>') +
-        '<div style="flex:1;min-width:0">' +
-          '<div class="lgFoundName">' + p.name + '</div>' +
-          '<div class="lgFoundId">Kingdom ' + p.kingdom + ' · Lv ' + p.level + ' · ID ' + p.playerId + '</div>' +
-        '</div>' +
-        '<div class="' + (inKingdom ? 'lgOk' : 'lgNo') + '">' + (inKingdom ? '✓ Verified' : 'Not 1057') + '</div>' +
-      '</div>' +
-      (inKingdom ? '' : '<div class="lgHint">This site is for Kingdom 1057 only.</div>');
-      resultEl.style.display = 'block';
-    }
-    if (inKingdom) {
-      verifiedPlayer = { id: p.playerId, name: p.name, kingdom: p.kingdom, level: p.level, avatar: p.profilePhoto };
-      if (roleButtons) roleButtons.style.display = 'flex';
-    }
-  } else {
-    if (resultEl) {
-      resultEl.innerHTML = '<div class="lgErr">No player with that ID. Check the number in your in-game profile and try again.</div>';
-      resultEl.style.display = 'block';
-    }
-  }
-  _landingRailSync();
-}
-
-// ── Navigation between landing steps ──
-
-function landingBack(to) {
-  ['Entry','Alliance','Password'].forEach(s => {
-    const el = document.getElementById('landingStep' + s);
-    if (el) el.style.display = 'none';
-  });
-  const target = document.getElementById('landingStep' + to.charAt(0).toUpperCase() + to.slice(1));
-  if (target) target.style.display = 'block';
-  // Show guide only on entry step
-  const guide = document.getElementById('landingGuide');
-  if (guide) guide.style.display = to === 'entry' ? 'block' : 'none';
-  _landingRailSync();
-}
-
-// ── Password check — role from which password matches ──
-// Admin ONLY allowed if Player ID = 158134757
-async function landingCheckPassword() {
-  const input = document.getElementById('landingPwInput');
-  const errEl = document.getElementById('landingPwError');
-  if (!input) return;
-  const pw = input.value;
-  const pid = verifiedPlayer ? String(verifiedPlayer.id) : '';
-
-  if (!pid) { toast('Verify your Player ID first.'); return; }
-  let role = null;
-  if (pid === ADMIN_PLAYER_ID) { if (await msAuthLogin('admin', {password: pw, playerId: pid})) role = 'admin'; }
-  if (!role && await msAuthLogin('r4r5', {password: pw, playerId: pid})) role = 'r4r5';
-  if (!role && await msAuthLogin('rallyleader', {password: pw, playerId: pid})) role = 'rallyleader';
-
-  if (role) {
-    const alliance = (role === 'rallyleader' || role === 'admin') ? null : AUTH.alliance;
-    await _registerAndEnter(role, alliance);
-  } else {
-    if (errEl) { errEl.style.display = 'block'; errEl.textContent = 'Incorrect password.'; }
-    input.value = '';
-    input.focus();
-    setTimeout(() => { if (errEl) errEl.style.display = 'none'; }, 3000);
-  }
-}
-
-async function _registerAndEnter(role, alliance) {
-  if (role === 'member' && !AUTH.token && verifiedPlayer) {
-    await msAuthLogin('member', { playerId: verifiedPlayer.id });
-  }
-  if (verifiedPlayer) {
-    try { sessionStorage.setItem('verifiedPlayer', JSON.stringify(verifiedPlayer)); } catch(e) {}
-    // Persist to localStorage so next visit skips the form
-    lsSet('player', { id: verifiedPlayer.id, name: verifiedPlayer.name, kingdom: verifiedPlayer.kingdom, avatar: verifiedPlayer.avatar });
-    lsSet('alliance', alliance);
-    lsSet('role', role);
-    // Register in KV
-    fetch('/register-player', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: verifiedPlayer.id, name: verifiedPlayer.name, kingdom: verifiedPlayer.kingdom, alliance, role })
-    }).catch(() => {});
-  }
-  AUTH.role = role;
-  AUTH.alliance = alliance;
-  sessionSetAuth(role, alliance);
-  enterApp(role);
-}
 
 // ════════════════════════════════════════════════════════
 // ENTER APP — show/hide tabs by role
@@ -6852,6 +6738,11 @@ function enterApp(role) {
 
   // Battle Stats — admin only for now. To open to rally leaders later, change this to
   // (isRally || isR4 || isAdm) AND relax the server /battle-stats + KEY_MIN_ROLE gates.
+  const lkTab = document.getElementById('tabLookup');
+  if(lkTab) lkTab.style.display = (isRally || isR4 || isAdm) ? '' : 'none';
+  const rsTab = document.getElementById('tabRoster');
+  if(rsTab) rsTab.style.display = isAdm ? '' : 'none';
+
   const bstatTab = document.getElementById('tabBattleStats');
   if(bstatTab) bstatTab.style.display = isAdm ? '' : 'none';
 
@@ -6867,9 +6758,10 @@ if(isMemberOnly) showPageDirect('minister');
 function showPage(p) { showPageDirect(p); }
 
 // Pages that only admin may open, whatever the tab state says.
-const ADMIN_ONLY_PAGES = ['admin','scout','battlesim','battlestats'];
+const ADMIN_ONLY_PAGES = ['admin','scout','battlesim','battlestats','roster'];
 
 function showPageDirect(p) {
+  if (p === 'lookup' && !isRallyLeader()) { if (typeof toast === 'function') toast('Lookup is for leaders.'); return; }
   if (ADMIN_ONLY_PAGES.indexOf(p) >= 0 && !isAdmin()) {
     if (typeof toast === 'function') toast('That section is admin-only.');
     return;
@@ -6888,6 +6780,8 @@ function showPageDirect(p) {
   if (p === 'trialliance') { renderAttendance('ta'); }
   if (p === 'battlestats') { if (typeof bstatInit==='function') bstatInit(); }
   if (p === 'scout')       { if (typeof scoutInit==='function') scoutInit(); }
+  if (p === 'lookup')      { lkWire(); lkInit(); }
+  if (p === 'roster')      { rsInit(); }
   if (p === 'admin') {
     adminRefreshPasswordDisplay();
     adminLoadGiftLog();
@@ -6925,85 +6819,42 @@ function showUserBar(player, role) {
 
 function logOut() {
   if(!confirm('Sign out of Kingdom 1057?')) return;
-  // Clear session
   try { sessionStorage.clear(); } catch(e) {}
-  // Clear role from localStorage (but keep player ID for convenience)
+  authSaveToken(null);
   lsClear('role');
   lsClear('alliance');
-  // Reset AUTH
   AUTH.role = null;
   AUTH.alliance = null;
+  AUTH.pid = null;
   verifiedPlayer = null;
-  // Reset MS state
   MS._submittedEntry = null;
   MS._unlockedStep = 1;
-  // Hide app, show landing
   document.getElementById('userBar').style.display = 'none';
   document.getElementById('mainNav').style.display = 'none';
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const lp = document.getElementById('page-landing');
   if(lp) { lp.style.display = 'flex'; }
-  // Reset landing page steps
-  ['landingStepEntry','landingStepAlliance','landingStepPassword'].forEach(id => {
-    const el = document.getElementById(id);
-    if(el) el.style.display = id === 'landingStepEntry' ? 'block' : 'none';
-  });
-  const guide = document.getElementById('landingGuide');
-  if(guide) guide.style.display = 'block';
-  const roleButtons = document.getElementById('landingRoleButtons');
-  if(roleButtons) roleButtons.style.display = 'none';
-  const resultEl = document.getElementById('playerLookupResult');
-  if(resultEl) resultEl.style.display = 'none';
-  const pidInput = document.getElementById('landingPlayerId');
-  if(pidInput) pidInput.value = '';
-  const gb = document.getElementById('lgGuideBody');
-  if(gb) gb.style.display = 'none';
-  _landingRailSync();
+  lg2Reset();
 }
 async function initApp() {
   authLoadToken();
-
-  // Try session first (same tab/window)
-  const { role, alliance } = sessionGetAuth();
-  if (role) {
-    AUTH.role = role;
-    AUTH.alliance = alliance || null;
-    try { verifiedPlayer = JSON.parse(sessionStorage.getItem('verifiedPlayer')); } catch(e) {}
-    if (!AUTH.token && role === 'member' && verifiedPlayer) { await msAuthLogin('member', { playerId: verifiedPlayer.id }); }
-    enterApp(role);
-    return;
+  lg2InitKeypad();
+  if (AUTH.token) {
+    try {
+      const res = await fetch('/whoami', { headers: stateHeaders({}) });
+      const d = await res.json();
+      if (res.ok && d.ok) { lg2Apply(d.role, d.pid, d.player); enterApp(d.role); return; }
+    } catch (e) {}
+    authSaveToken(null);
   }
-
-  // Try localStorage (returning visitor on new tab/session)
-  const savedPlayer = lsGet('player');
-  const savedAlliance = lsGet('alliance');
-  const savedRole = lsGet('role');
-
-  if (savedPlayer && savedPlayer.kingdom === 1057) {
-    verifiedPlayer = { ...savedPlayer, avatar: savedPlayer.avatar || null };
-    // Only auto-enter as member — password roles must re-enter password for security
-    if (savedRole === 'member' && savedAlliance) {
-      AUTH.role = 'member';
-      AUTH.alliance = savedAlliance;
-      sessionSetAuth('member', savedAlliance);
-      await msAuthLogin('member', { playerId: savedPlayer.id });
-      enterApp('member');
-      return;
-    }
-    // For password roles: pre-fill their Player ID and skip the lookup step
-    const landingPwInput = document.getElementById('landingPlayerId');
-    if (landingPwInput && savedPlayer.id) {
-      landingPwInput.value = savedPlayer.id;
-      // Auto-run the lookup to show their profile
-      lookupPlayer();
-    }
-  }
-
   const lp = document.getElementById('page-landing');
   const mn = document.getElementById('mainNav');
   if (lp) lp.style.display = 'flex';
   if (mn) mn.style.display = 'none';
-  checkKingshotHealth();
+  const saved = lsGet('player');
+  const inp = document.getElementById('lg2Pid');
+  if (inp && saved && saved.id) inp.value = saved.id;
+  lg2Show('lg2Id', false);
 }
 
 // ════════════════════════════════════════════════════════
@@ -7109,7 +6960,7 @@ async function adminLoadMembers() {
   const el = document.getElementById('adminMemberList');
   if (!el) return;
   try {
-    const res = await fetch('/player-list');
+    const res = await fetch('/player-list', { headers: stateHeaders({}) });
     const data = await res.json();
     window._adminPlayers = Object.values(data.players || {});
     adminRenderMembers();
@@ -10175,31 +10026,108 @@ function scoutGenerateBrief(){
 
 
 <!-- ADMIN PAGE -->
+<!-- ══════════════ PLAYER LOOKUP (rally leader+) ══════════════ -->
+<div id="page-lookup" class="page">
+  <div class="lkHead">
+    <div><div class="lkKick">KINGDOM 1057 · OUR DATABASE</div><h1 class="lkTitle">Player Lookup</h1></div>
+    <div class="lkSync"><span class="mxLive" aria-hidden="true"></span><span id="lkMeta">Loading...</span></div>
+  </div>
+  <div class="lkBar">
+    <label for="lkQ" class="lkSr">Search by name or Player ID</label>
+    <input id="lkQ" type="text" placeholder="Search by name or Player ID" autocomplete="off">
+    <div id="lkChips" class="lkChips" role="group" aria-label="Alliance filter"></div>
+  </div>
+  <div class="lkWrap">
+    <div class="bstatCard lkList"><div class="lkCols"><span>PLAYER</span><span>ALLIANCE</span><span>POWER</span><span>TC</span><span>ROLE</span></div><div id="lkRows"></div></div>
+    <div class="bstatCard lkSide" id="lkDetail"></div>
+  </div>
+</div>
+
+<!-- ══════════════ ROSTER & ROLES (admin only) ══════════════ -->
+<div id="page-roster" class="page">
+  <div class="lkHead"><div><div class="lkKick">ADMIN · ROSTER AND ROLES</div><h1 class="lkTitle">Who can do what</h1></div></div>
+  <div class="lkWrap">
+    <div class="lkSide2">
+      <div class="bstatCard">
+        <div class="bstatCardT">Roster sync <span class="bstatHint">MightPulse · nightly</span></div>
+        <div class="rsStats"><div><b id="rsCount">0</b><span>players</span></div><div><b id="rsJoined" style="color:#6fe0a5">+0</b><span>joined</span></div><div><b id="rsLeft" style="color:#ffb39a">0</b><span>left</span></div></div>
+        <div id="rsSyncInfo" class="lkDSub" style="margin:10px 0"></div>
+        <button class="bstatBtnGold" id="rsSyncBtn" onclick="rsSyncNow()" style="width:100%">Sync now</button>
+      </div>
+      <div class="bstatCard">
+        <div class="bstatCardT">Add a player by hand</div>
+        <label class="rsLbl">Player ID<input id="rsAddId" type="text" inputmode="numeric"></label>
+        <label class="rsLbl">In-game name<input id="rsAddName" type="text"></label>
+        <label class="rsLbl">Alliance tag<input id="rsAddTag" type="text" placeholder="e.g. FIR"></label>
+        <button class="bstatBtnPrimary" onclick="rsAddPlayer()" style="width:100%;margin-top:6px">Add to roster</button>
+        <div class="lkDSub" style="margin-top:8px">Kept even if the sync does not see them.</div>
+      </div>
+    </div>
+    <div class="lkMain">
+      <div id="rsReqs"></div>
+      <div class="bstatCard">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px"><div class="bstatCardT" style="margin:0;flex:1">Players and roles</div><input id="rsQ" type="text" placeholder="Search" style="max-width:240px"></div>
+        <div id="rsRows"></div>
+      </div>
+      <div class="bstatCard"><div class="bstatCardT">Audit log</div><div id="rsAudit"></div></div>
+    </div>
+  </div>
+</div>
+
+<style id="lkCSS">
+.lkHead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;justify-content:space-between;margin-bottom:18px}
+.lkKick{font-size:11.5px;letter-spacing:.2em;color:var(--gold);font-weight:600}
+.lkTitle{font-family:var(--head);font-size:32px;margin-top:4px}
+.lkSync{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;background:rgba(62,207,130,.08);border:1px solid rgba(62,207,130,.3);font-size:13px}
+.lkBar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.lkBar input{flex:1 1 300px;height:46px;border-radius:12px;font-size:15px}
+.lkSr{position:absolute;left:-9999px}
+.lkChips{display:flex;flex-wrap:wrap;gap:6px}
+.lkChip{min-height:40px;min-width:48px;padding:0 12px;border-radius:10px;border:1px solid var(--border2);background:transparent;color:var(--text2);font:700 13px var(--body);cursor:pointer;transition:all .25s}
+.lkChip.on{background:var(--gold);border-color:var(--gold);color:#1a0f08}
+.lkWrap{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.lkList,.lkMain{flex:999 1 600px;min-width:0}
+.lkMain{display:flex;flex-direction:column;gap:0}
+.lkSide,.lkSide2{flex:1 1 300px;min-width:0}
+.lkCols,.lkRow{display:grid;grid-template-columns:1.6fr .7fr 1fr .5fr .8fr;gap:10px;align-items:center}
+.lkCols{padding:4px 12px 10px;font-size:10.5px;letter-spacing:.14em;color:var(--text3);font-weight:600}
+.lkRow{width:100%;padding:8px 12px;margin-bottom:5px;border-radius:10px;border:1px solid transparent;background:rgba(13,10,8,.35);color:var(--text);font-family:var(--body);text-align:left;cursor:pointer;transition:background .2s,border-color .2s}
+.lkRow:hover,.lkRow.on{border-color:rgba(217,166,72,.4);background:rgba(217,166,72,.07)}
+.lkWho{display:flex;align-items:center;gap:10px;min-width:0}.lkWho b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lkWho i{display:block;font-style:normal;font-family:var(--mono);font-size:11px;color:var(--text3)}
+.lkAv{width:34px;height:34px;flex:0 0 auto;border-radius:10px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#3a2c1e,#211811);border:1px solid var(--border2);font-family:var(--head);font-weight:700;color:var(--gold)}
+.lkAv.big{width:54px;height:54px;font-size:22px;border-radius:14px}
+.lkTag{font-weight:700;color:var(--gold)}.lkPow b{font-family:var(--num);font-size:16px}.lkTc{font-family:var(--mono);font-size:12.5px}
+.lkRole{font-size:12px;font-weight:700;color:var(--text3)}.lkRole.admin{color:var(--gold)}.lkRole.r4r5{color:var(--accent2)}.lkRole.rallyleader{color:#8cc4ff}
+.lkEmpty{padding:22px;text-align:center;color:var(--text3)}
+.lkDHead{display:flex;align-items:center;gap:12px}.lkDName{font-family:var(--head);font-size:19px;font-weight:700}.lkDSub{font-size:12.5px;color:var(--text3)}
+.lkGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.lkStat{padding:12px;border-radius:12px;background:rgba(13,10,8,.5)}.lkStatL{font-size:10.5px;letter-spacing:.14em;color:var(--text3);font-weight:600}.lkStatV{font-family:var(--num);font-weight:700;font-size:20px;margin-top:2px}
+.rsStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.rsStats div{padding:10px 4px;border-radius:10px;background:rgba(13,10,8,.5)}.rsStats b{display:block;font-size:20px}.rsStats span{font-size:11.5px;color:var(--text3)}
+.rsLbl{display:block;font-size:12px;color:var(--text3);margin-bottom:8px}.rsLbl input{display:block;width:100%;margin-top:4px;height:40px}
+.rsReq{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;margin-bottom:12px;border-radius:12px;background:rgba(184,66,58,.12);border:1px solid rgba(224,141,94,.4)}
+.rsRow{display:grid;grid-template-columns:1.3fr 2.2fr 1fr 1fr;gap:10px;align-items:center;padding:8px 12px;margin-bottom:5px;border-radius:10px;background:rgba(13,10,8,.35)}
+.rsRow.dim{opacity:.55}.rsWho b{display:block;font-size:14px}.rsWho i{display:block;font-style:normal;font-size:11.5px;color:var(--text3)}
+.rsRoles{display:flex;flex-wrap:wrap;gap:4px}
+.rsRoleBtn{min-height:34px;padding:0 9px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text3);font:600 12px var(--body);cursor:pointer;transition:all .25s}
+.rsRoleBtn.on{border-color:var(--gold);background:rgba(217,166,72,.18);color:var(--text)}
+.rsPin{font-size:12px;font-weight:600;color:var(--text3)}.rsPin.set{color:#6fe0a5}.rsPin.waiting{color:var(--gold)}
+.rsActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.rsAud{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--text2);padding:3px 0}.rsAud .mono{color:var(--text3);font-size:11.5px}
+.lg2Dots{display:flex;justify-content:center;gap:14px;margin:16px 0}
+.lg2Dots.shake{animation:lg2Shake .35s}
+@keyframes lg2Shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.lg2Dot{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(217,166,72,.45);transition:background .15s}
+.lg2Dot.on{background:var(--gold);border-color:var(--gold);animation:mxPop .25s ease-out}
+.lg2Pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lg2Pad button{height:54px;border-radius:13px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font:600 21px var(--body);cursor:pointer;transition:background .15s,transform .1s}
+.lg2Pad button:active{transform:scale(.94)}.lg2Pad button:hover{background:var(--bg4)}
+@media (max-width:700px){.lkCols{display:none}.lkRow{grid-template-columns:1fr auto;}.lkRow .lkPow,.lkRow .lkTc{display:none}.rsRow{grid-template-columns:1fr}.rsActs{justify-content:flex-start}}
+</style>
+
 <div id="page-admin" class="page">
   <div class="card" style="margin-bottom:14px">
     <div class="card-title">⚙️ Admin Panel</div>
     <p style="color:var(--text2);font-size:13px">Full administrator access. Changes are saved to KV.</p>
-  </div>
-  <!-- Passwords -->
-  <div class="grid2" style="margin-bottom:14px">
-    <div class="card">
-      <div class="card-title">⚔️ Rally Leader Password</div>
-      <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Current: <span class="mono">•••••</span> <span style="font-size:11px">(hidden — server never sends passwords)</span></div>
-      <div class="row" style="margin-bottom:8px"><div class="field" style="flex:1"><label>New password</label><input type="password" id="newRallyPw" style="width:100%"></div><button class="btn btn-ghost btn-sm" style="align-self:flex-end;margin-left:6px" onclick="adminTogglePw('newRallyPw')" title="Show/hide">👁</button></div>
-      <button class="btn btn-primary btn-sm" onclick="adminChangePassword('rallyleader')">Save</button>
-    </div>
-    <div class="card">
-      <div class="card-title">🛡 R4/R5 Password</div>
-      <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Current: <span class="mono">•••••</span> <span style="font-size:11px">(hidden — server never sends passwords)</span></div>
-      <div class="row" style="margin-bottom:8px"><div class="field" style="flex:1"><label>New password</label><input type="password" id="newR4R5Pw" style="width:100%"></div><button class="btn btn-ghost btn-sm" style="align-self:flex-end;margin-left:6px" onclick="adminTogglePw('newR4R5Pw')" title="Show/hide">👁</button></div>
-      <button class="btn btn-primary btn-sm" onclick="adminChangePassword('r4r5')">Save</button>
-    </div>
-    <div class="card">
-      <div class="card-title">⚙️ Admin Password</div>
-      <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Current: <span class="mono">•••••</span> <span style="font-size:11px">(hidden — server never sends passwords)</span></div>
-      <div class="row" style="margin-bottom:8px"><div class="field" style="flex:1"><label>New password</label><input type="password" id="newAdminPw" style="width:100%"></div><button class="btn btn-ghost btn-sm" style="align-self:flex-end;margin-left:6px" onclick="adminTogglePw('newAdminPw')" title="Show/hide">👁</button></div>
-      <button class="btn btn-primary btn-sm" onclick="adminChangePassword('admin')">Save</button>
-    </div>
   </div>
   <!-- Members by Alliance -->
   <div class="card" style="margin-bottom:14px">
@@ -10775,7 +10703,6 @@ body::after{content:"";position:fixed;z-index:-1;width:640px;height:640px;right:
 
 // ══════════════════════ SERVER-SIDE AUTH ══════════════════════
 const AUTH_SECRET_KEY = 'auth_secret_v1';
-const PW_DEFAULTS = { rallyleader: 'kvk1057rally', r4r5: 'kvk1057r4r5', admin: 'kvk1057admin' };
 function _b64url(bytes){ let s=''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function _b64urlDecode(str){ const b = atob(str.replace(/-/g,'+').replace(/_/g,'/')); const a = new Uint8Array(b.length); for (let i=0;i<b.length;i++) a[i]=b.charCodeAt(i); return a; }
 async function getAuthSecret(env){
@@ -10791,9 +10718,9 @@ async function _hmac(secret, msg){
 // v2 tokens carry the player's REAL id, plus whether the KingShot lookup actually
 // confirmed it (false only when the API was down and a correct password was given).
 // v1 tokens had no identity at all and are rejected outright — everyone re-logs in once.
-async function makeToken(env, role, pid, verified){
+async function makeToken(env, role, pid, verified, sv){
   const body = _b64url(new TextEncoder().encode(JSON.stringify({
-    v: 2, role: role, pid: String(pid), ver: !!verified, exp: Date.now() + 43200000  // 12h
+    v: 2, role: role, pid: String(pid), ver: !!verified, sv: sv || 1, exp: Date.now() + TOKEN_TTL_MS
   })));
   const sig = await _hmac(await getAuthSecret(env), body);
   return body + '.' + sig;
@@ -10806,7 +10733,10 @@ async function verifyTokenFull(env, token){
   let p; try { p = JSON.parse(new TextDecoder().decode(_b64urlDecode(parts[0]))); } catch(e){ return null; }
   if (!p || !p.exp || Date.now() > p.exp) return null;
   if (p.v !== 2 || !p.role || !p.pid) return null;   // no identity => not a usable token
-  return { role: p.role, pid: String(p.pid), verified: !!p.ver };
+  // The account decides the role now: a role change, PIN reset or block ends old tokens.
+  const live = await acctCheck(env, String(p.pid), p.sv || 1);
+  if (!live) return null;
+  return { role: live, pid: String(p.pid), verified: !!p.ver };
 }
 async function verifyToken(env, token){
   const f = await verifyTokenFull(env, token);
@@ -10825,6 +10755,161 @@ function isBenchStub(e){
   if (Number(e.truegold || 0) > 0 || Number(e.dust || 0) > 0) return false;
   return true;
 }
+// ══════════════════════════════════════════════════════════════════════
+// ROSTER + ACCOUNTS — our own player database (fed by MightPulse) and per-player
+// roles with personal PINs for leaders. Lives in the Durable Object under its own
+// storage keys — NEVER in this.st, which is broadcast to every browser.
+// ══════════════════════════════════════════════════════════════════════
+const MP_API          = 'https://api.mightpulse.com/v1';
+const ROSTER_KID      = 1057;
+const ROSTER_MAX_ALLY = 20;                    // sync the 20 strongest alliances
+const ROSTER_SYNC_MS  = 22 * 3600000;          // nightly (cron runs every 30 min)
+const ROLES_ASSIGNABLE = ['member', 'rallyleader', 'r4r5'];
+const PIN_MAX_FAILS   = 5;
+const PIN_LOCK_MS     = 15 * 60000;
+const TOKEN_TTL_MS    = 30 * 86400000;         // a device stays signed in 30 days
+
+function pinValid(pin){ return typeof pin === 'string' && /^[0-9]{6}$/.test(pin); }
+async function pinHash(pin, salt){
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, key, 256);
+  return _b64url(new Uint8Array(bits));
+}
+function pinSalt(){ return _b64url(crypto.getRandomValues(new Uint8Array(16))); }
+function safeEq(a, b){ a = String(a || ''); b = String(b || ''); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+
+// ── MightPulse response parsing. Field names follow their docs (governor_id,
+//    nick_name, kid, alliance.abbr, power, town_center_level); alternates are
+//    accepted so a small upstream rename does not break the sync.
+function mpArr(d, keys){
+  if (Array.isArray(d)) return d;
+  if (!d || typeof d !== 'object') return null;
+  for (const k of keys){ if (Array.isArray(d[k])) return d[k]; }
+  for (const k of ['data','result','alliance','kingdom','boards']){ const r = d[k] && mpArr(d[k], keys); if (r) return r; }
+  return null;
+}
+function mpPlayer(m, tag){
+  if (!m || typeof m !== 'object') return null;
+  const id = m.governor_id != null ? m.governor_id : (m.governorId != null ? m.governorId : (m.fid != null ? m.fid : m.player_id));
+  if (id == null || !/^[0-9]{4,20}$/.test(String(id))) return null;
+  const al = (m.alliance && typeof m.alliance === 'object') ? m.alliance : null;
+  return {
+    id: String(id),
+    name: String(m.nick_name || m.nickname || m.name || id).slice(0, 40),
+    kid: Number(m.kid != null ? m.kid : (m.kingdom != null ? m.kingdom : ROSTER_KID)),
+    tag: String(tag || (al && (al.abbr || al.tag)) || m.alliance_abbr || m.abbr || '').slice(0, 8),
+    power: Number(m.power) || 0,
+    tc: Number(m.town_center_level || m.tc || m.stove_lv || 0) || null,
+    avatar: (typeof m.avatar_url === 'string' && /^https:/.test(m.avatar_url)) ? m.avatar_url : null
+  };
+}
+async function mpGet(env, path){
+  const res = await fetch(MP_API + path, { headers: { 'X-Api-Key': env.MIGHTPULSE_KEY, 'Accept': 'application/json' } });
+  if (res.status === 429) throw new Error('rate-limited');
+  if (!res.ok) throw new Error('http-' + res.status);
+  return res.json();
+}
+// The kingdom's alliances, strongest first. Tries the kingdom boards, then the
+// alliance leaderboard; whichever answers with alliance-shaped rows wins.
+async function mpAlliances(env){
+  const tries = ['/kingdoms/' + ROSTER_KID + '?include=boards', '/kingdoms/' + ROSTER_KID + '/ranks?board=alliance_power', '/kingdoms/' + ROSTER_KID + '/ranks?board=alliance'];
+  for (const p of tries){
+    try {
+      const d = await mpGet(env, p);
+      const rows = mpFindAllianceRows(d);
+      if (rows.length) return rows.slice(0, ROSTER_MAX_ALLY);
+    } catch(e){ if (String(e.message) === 'rate-limited') throw e; }
+  }
+  return [];
+}
+function mpFindAllianceRows(d){
+  const seen = {}, out = [];
+  (function walk(x, depth){
+    if (!x || depth > 5) return;
+    if (Array.isArray(x)){ x.forEach(function(v){ walk(v, depth + 1); }); return; }
+    if (typeof x !== 'object') return;
+    const tag = x.abbr || x.tag || x.alliance_abbr;
+    const looksAlliance = tag && typeof tag === 'string' && !x.governor_id && (x.aid != null || x.count != null || x.member_count != null || x.leader_name != null || x.power != null);
+    if (looksAlliance && !seen[tag]){ seen[tag] = 1; out.push({ tag: tag, power: Number(x.power) || 0 }); }
+    Object.keys(x).forEach(function(k){ if (x[k] && typeof x[k] === 'object') walk(x[k], depth + 1); });
+  })(d, 0);
+  return out.sort(function(a, b){ return b.power - a.power; }).map(function(a){ return a.tag; });
+}
+async function mpRoster(env, tag){
+  const d = await mpGet(env, '/alliances/' + ROSTER_KID + '/' + encodeURIComponent(tag) + '?include=info,roster');
+  const arr = mpArr(d, ['roster','members','players']) || [];
+  return arr.map(function(m){ return mpPlayer(m, tag); }).filter(Boolean);
+}
+async function mpLookup(env, pid){
+  const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base');
+  const p = (d && (d.player || d.data)) || d;
+  const base = (p && p.base) ? Object.assign({}, p, p.base) : p;
+  return mpPlayer(base, null);
+}
+
+// Full roster sync. Returns a summary; never throws.
+async function syncRoster(env, by){
+  if (!env.MIGHTPULSE_KEY) return { ok:false, error:'MIGHTPULSE_KEY secret not set' };
+  let tags = [], members = [], done = [], errors = [];
+  try { tags = await mpAlliances(env); } catch(e){ errors.push('alliances: ' + e.message); }
+  if (!tags.length){ tags = ['FIR','LOC','LYL','KNG','KOV','TLA']; errors.push('alliance list unavailable, used the known six'); }
+  for (const tag of tags){
+    try { const r = await mpRoster(env, tag); members = members.concat(r); done.push(tag); }
+    catch(e){ errors.push(tag + ': ' + e.message); if (e.message === 'rate-limited') break; }
+  }
+  const res = await kingdomStub(env).fetch('https://kingdom/r/sync', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ members: members, tags: done, alliances: tags, calls: 1 + done.length, error: errors.join('; ') || null, by: by || 'nightly sync' }) });
+  return res.json();
+}
+async function syncRosterIfDue(env){
+  if (!env.MIGHTPULSE_KEY) return;
+  const meta = await (await kingdomStub(env).fetch('https://kingdom/r/meta')).json();
+  if (meta && meta.syncedAt && Date.now() - meta.syncedAt < ROSTER_SYNC_MS) return;
+  await syncRoster(env, 'nightly sync');
+}
+
+// Not in our roster yet (joined since the last sync)? One MightPulse lookup; a
+// Kingdom 1057 player is added on the spot. Misses are remembered for 10 minutes
+// so a typo or a stranger cannot burn the API quota.
+const MP_MISS = new Map();
+async function rosterAutoAdd(env, pid){
+  if (!env.MIGHTPULSE_KEY) return false;
+  const miss = MP_MISS.get(pid); if (miss && Date.now() - miss < 600000) return false;
+  try {
+    const p = await mpLookup(env, pid);
+    if (!p || p.kid !== ROSTER_KID){ MP_MISS.set(pid, Date.now()); return false; }
+    await kingdomStub(env).fetch('https://kingdom/r/add', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({ source:'lookup', by:'login lookup' }, p)) });
+    return true;
+  } catch(e){ return false; }
+}
+
+// Token check against the live account: a role change, PIN reset or block bumps
+// the account's session version and kills old tokens. Cached 10 s per isolate;
+// admin actions clear the cache at once (other isolates follow within 10 s).
+const ACCT_CACHE = new Map();
+async function acctCheck(env, pid, sv){
+  const k = pid + '|' + sv, c = ACCT_CACHE.get(k);
+  if (c && Date.now() - c.at < 10000) return c.role;
+  try {
+    const d = await (await kingdomStub(env).fetch('https://kingdom/r/check?pid=' + encodeURIComponent(pid) + '&sv=' + encodeURIComponent(sv))).json();
+    const role = (d && d.ok) ? d.role : null;
+    ACCT_CACHE.set(k, { role: role, at: Date.now() });
+    if (ACCT_CACHE.size > 500) ACCT_CACHE.clear();
+    return role;
+  } catch(e){ return null; }
+}
+
+// Keep the gift-code redeemer's list (registered_players) fed from real logins.
+async function giftRegister(env, pid, p, role){
+  try {
+    const raw = await env.SVS_KV.get(PLAYERS_KEY);
+    const players = raw ? JSON.parse(raw) : {};
+    const cur = players[pid] || {};
+    players[pid] = { id: pid, name: (p && p.name) || cur.name || pid, kingdom: 1057, alliance: (p && p.tag) || cur.alliance || null, role: role };
+    await env.SVS_KV.put(PLAYERS_KEY, JSON.stringify(players));
+  } catch(e){}
+}
+
 function stripPw(s){ if (s && typeof s==='object'){ delete s.pw_rallyleader; delete s.pw_r4r5; delete s.pw_admin; } return s; }
 
 // ═══════════════ BATTLE STATS SCORING ═══════════════
@@ -11472,11 +11557,8 @@ export class KingdomState {
     // (Phase 1 moved state into the DO but /auth was still reading passwords from the
     // old KV blob, which the cron only refreshes every 30 min — so a password change
     // took up to half an hour to take effect. Fixed here.)
-    if (url.pathname === '/check-pw'){
-      let b = {}; try { b = await request.json(); } catch(e){}
-      const expected = this.st['pw_' + b.role] || PW_DEFAULTS[b.role];
-      return json({ ok: !!b.password && b.password === expected });
-    }
+    // Roster + accounts (login, PINs, roles) — own storage keys, never this.st.
+    if (url.pathname.startsWith('/r/')) return this.rosterRoute(url, request);
 
     if (url.pathname === '/get'){
       return json(this.snapshot());
@@ -11722,30 +11804,204 @@ export class KingdomState {
   }
 }
 // ═══════════════════════════════════════════════════════════════
+
+// ── KingdomState: roster + accounts. Stored under 'roster' / 'accounts' /
+//    'rosterMeta' / 'rosterAudit' — separate from this.st on purpose.
+const ROSTER_DO = {
+  async rLoad(){
+    if (this.R) return this.R;
+    const g = await this.ctx.storage.get(['roster','accounts','rosterMeta','rosterAudit']);
+    this.R = { roster: g.get('roster') || null, accounts: g.get('accounts') || null, meta: g.get('rosterMeta') || {}, audit: g.get('rosterAudit') || [] };
+    if (!this.R.roster || !this.R.accounts) await this.rSeed();
+    return this.R;
+  },
+  // First run: carry over everyone who registered under the old login, with the
+  // role they last logged in as, so existing leaders keep their role.
+  async rSeed(){
+    const R = this.R, now = Date.now();
+    R.roster = R.roster || {}; R.accounts = R.accounts || {};
+    let legacy = {};
+    try { const raw = await this.env.SVS_KV.get(PLAYERS_KEY); legacy = raw ? JSON.parse(raw) : {}; } catch(e){}
+    for (const id of Object.keys(legacy)){
+      const p = legacy[id]; if (!p || !/^[0-9]{4,20}$/.test(String(id))) continue;
+      if (!R.roster[id]) R.roster[id] = { id: String(id), name: p.name || String(id), tag: p.alliance || '', kid: ROSTER_KID, power: 0, tc: null, source: 'legacy', addedAt: now, seenAt: now };
+      const role = (p.role === 'r4r5' || p.role === 'rallyleader') ? p.role : 'member';
+      if (!R.accounts[id]) R.accounts[id] = { role: role, sv: 1 };
+    }
+    if (!R.accounts[ADMIN_PID_SRV]) R.accounts[ADMIN_PID_SRV] = { role: 'admin', sv: 1 };
+    if (!R.roster[ADMIN_PID_SRV]) R.roster[ADMIN_PID_SRV] = { id: ADMIN_PID_SRV, name: 'Admin', tag: '', kid: ROSTER_KID, source: 'legacy', addedAt: now, seenAt: now };
+    this.rAudit('Roster created: ' + Object.keys(R.roster).length + ' players carried over from the old login', 'system');
+    await this.rSave(['roster','accounts','audit']);
+  },
+  async rSave(which){
+    const R = this.R, put = {};
+    if (which.indexOf('roster') >= 0) put.roster = R.roster;
+    if (which.indexOf('accounts') >= 0) put.accounts = R.accounts;
+    if (which.indexOf('meta') >= 0) put.rosterMeta = R.meta;
+    if (which.indexOf('audit') >= 0) put.rosterAudit = R.audit;
+    await this.ctx.storage.put(put);
+  },
+  rAudit(t, by){ this.R.audit.unshift({ t: t, by: by || '', at: Date.now() }); if (this.R.audit.length > 200) this.R.audit.length = 200; },
+  rAcct(pid){
+    const a = this.R.accounts[pid] || { role: 'member', sv: 1 };
+    if (pid === ADMIN_PID_SRV) a.role = 'admin';
+    return a;
+  },
+  rPub(p, a){
+    return { id: p.id, name: p.name, tag: p.tag || '', power: p.power || 0, tc: p.tc || null, avatar: p.avatar || null,
+      role: a.role, lastLogin: a.lastLogin || null, source: p.source || 'sync', left: !!p.left, seenAt: p.seenAt || null };
+  },
+
+  async rosterRoute(url, request){
+    const R = await this.rLoad();
+    let b = {}; if (request.method === 'POST'){ try { b = await request.json(); } catch(e){} }
+    const path = url.pathname.slice(3);
+    if (path === 'meta') return json(R.meta);
+    if (path === 'check') return json(this.rCheck(url.searchParams.get('pid'), url.searchParams.get('sv')));
+    if (path === 'login') return json(await this.rLogin(String(b.pid || ''), b.pin, b.newPin));
+    if (path === 'player'){ const p = R.roster[url.searchParams.get('id')]; return json(p && !p.blocked ? { ok:true, player: this.rPub(p, this.rAcct(p.id)) } : { ok:false }); }
+    if (path === 'forgot') return json(await this.rForgot(String(b.pid || '')));
+    if (path === 'list') return json(this.rList(url.searchParams.get('full') === '1'));
+    if (path === 'sync') return json(await this.rSync(b));
+    if (path === 'add') return json(await this.rAdd(b));
+    if (path === 'admin') return json(await this.rAdmin(b));
+    return json({ ok:false, error:'not-found' }, 404);
+  },
+
+  rCheck(pid, sv){
+    const p = this.R.roster[pid], a = this.rAcct(pid);
+    if (!p || p.blocked) return { ok:false };
+    if (String(a.sv || 1) !== String(sv)) return { ok:false };
+    return { ok:true, role: a.role };
+  },
+
+  async rLogin(pid, pin, newPin){
+    const R = this.R, p = R.roster[pid];
+    if (!p) return { status:'not-found' };
+    if (p.blocked) return { status:'not-found' };
+    const a = this.rAcct(pid), player = this.rPub(p, a), now = Date.now();
+    R.accounts[pid] = a;
+    const ok = async function(self){ a.lastLogin = now; await self.rSave(['accounts']); return { status:'ok', role: a.role, sv: a.sv || 1, player: player }; };
+    if (a.role === 'member') return ok(this);
+    if (a.lockUntil && a.lockUntil > now) return { status:'locked', until: a.lockUntil, player: player, role: a.role };
+    if (!a.pinHash){
+      if (!newPin) return { status:'pin-setup', player: player, role: a.role };
+      if (!pinValid(newPin)) return { status:'pin-setup', error:'bad-format', player: player, role: a.role };
+      a.pinSalt = pinSalt(); a.pinHash = await pinHash(newPin, a.pinSalt); a.resetReq = null; a.fails = 0;
+      this.rAudit(p.name + ' chose a PIN', p.name);
+      await this.rSave(['audit']);
+      return ok(this);
+    }
+    if (!pin) return { status:'pin-required', player: player, role: a.role };
+    if (pinValid(pin) && safeEq(await pinHash(pin, a.pinSalt), a.pinHash)){ a.fails = 0; a.lockUntil = null; return ok(this); }
+    a.fails = (a.fails || 0) + 1;
+    if (a.fails >= PIN_MAX_FAILS){
+      a.fails = 0; a.lockUntil = now + PIN_LOCK_MS; a.lockCount = (a.lockCount || 0) + 1;
+      this.rAudit(p.name + ' locked for 15 min after ' + PIN_MAX_FAILS + ' wrong PINs', 'system');
+      await this.rSave(['accounts','audit']);
+      return { status:'locked', until: a.lockUntil, player: player, role: a.role };
+    }
+    await this.rSave(['accounts']);
+    return { status:'bad-pin', left: PIN_MAX_FAILS - a.fails, player: player, role: a.role };
+  },
+
+  async rForgot(pid){
+    const p = this.R.roster[pid], a = this.R.accounts[pid];
+    if (p && a && a.pinHash && a.role !== 'member' && !a.resetReq){
+      a.resetReq = Date.now(); this.rAudit(p.name + ' asked for a PIN reset', p.name);
+      await this.rSave(['accounts','audit']);
+    }
+    return { ok:true };   // same answer either way: does not reveal who has a PIN
+  },
+
+  rList(full){
+    const R = this.R, out = [];
+    for (const id of Object.keys(R.roster)){
+      const p = R.roster[id], a = this.rAcct(id);
+      if (!full && (p.blocked || p.left)) continue;
+      const row = this.rPub(p, a);
+      if (full){
+        row.blocked = !!p.blocked; row.resetReq = a.resetReq || null;
+        row.pin = a.role === 'member' ? 'none' : (a.pinHash ? 'set' : 'waiting');
+      }
+      out.push(row);
+    }
+    return { ok:true, players: out, meta: R.meta, audit: full ? R.audit.slice(0, 60) : undefined };
+  },
+
+  async rSync(b){
+    const R = this.R, now = Date.now(), seen = {}, tags = Array.isArray(b.tags) ? b.tags : [];
+    let joined = 0, left = 0;
+    (Array.isArray(b.members) ? b.members : []).forEach(function(m){
+      if (!m || !m.id || m.kid !== ROSTER_KID) return;
+      seen[m.id] = 1;
+      const cur = R.roster[m.id];
+      if (!cur) joined++;
+      R.roster[m.id] = Object.assign({}, cur || {}, m, { source: (cur && cur.source === 'manual') ? 'manual' : 'sync', left: false, seenAt: now, addedAt: (cur && cur.addedAt) || now, blocked: !!(cur && cur.blocked) });
+    });
+    for (const id of Object.keys(R.roster)){
+      const p = R.roster[id];
+      if (!seen[id] && !p.left && p.source !== 'manual' && p.source !== 'legacy' && tags.indexOf(p.tag) >= 0){ p.left = true; left++; }
+    }
+    R.meta = { syncedAt: now, alliances: b.alliances || tags, lastSync: { joined: joined, left: left, calls: b.calls || 0, members: Object.keys(seen).length, error: b.error || null } };
+    if (Object.keys(seen).length) this.rAudit((b.by || 'Sync') + ': ' + Object.keys(seen).length + ' players, +' + joined + ', -' + left + (b.error ? ' (' + b.error + ')' : ''), 'system');
+    else this.rAudit((b.by || 'Sync') + ' got no players' + (b.error ? ': ' + b.error : ''), 'system');
+    await this.rSave(['roster','meta','audit']);
+    return { ok: Object.keys(seen).length > 0, meta: R.meta };
+  },
+
+  async rAdd(b){
+    const R = this.R, id = String(b.id || '');
+    if (!/^[0-9]{4,20}$/.test(id) || !b.name) return { ok:false, error:'bad-input' };
+    const cur = R.roster[id] || {}, now = Date.now();
+    R.roster[id] = Object.assign({}, cur, { id: id, name: String(b.name).slice(0, 40), tag: String(b.tag || cur.tag || '').slice(0, 8), kid: ROSTER_KID,
+      power: Number(b.power) || cur.power || 0, tc: b.tc || cur.tc || null, avatar: b.avatar || cur.avatar || null,
+      source: b.source || 'manual', left: false, blocked: false, addedAt: cur.addedAt || now, seenAt: now });
+    this.rAudit((b.by || 'Admin') + ' added ' + R.roster[id].name + ' (' + id + ')', b.by);
+    await this.rSave(['roster','audit']);
+    return { ok:true };
+  },
+
+  async rAdmin(b){
+    const R = this.R, pid = String(b.pid || ''), p = R.roster[pid], by = b.by || 'Admin';
+    if (!p) return { ok:false, error:'unknown-player' };
+    if (pid === ADMIN_PID_SRV) return { ok:false, error:'admin-locked' };
+    const a = this.rAcct(pid); R.accounts[pid] = a;
+    if (b.action === 'role'){
+      if (ROLES_ASSIGNABLE.indexOf(b.role) < 0) return { ok:false, error:'bad-role' };
+      if (a.role === b.role) return { ok:true };
+      a.role = b.role; a.sv = (a.sv || 1) + 1;
+      if (b.role === 'member'){ a.pinHash = null; a.pinSalt = null; a.resetReq = null; }
+      this.rAudit(by + ' set ' + p.name + ' to ' + b.role + (b.role === 'member' ? ' (PIN removed)' : ''), by);
+    } else if (b.action === 'clear-pin'){
+      a.pinHash = null; a.pinSalt = null; a.resetReq = null; a.fails = 0; a.lockUntil = null; a.sv = (a.sv || 1) + 1;
+      this.rAudit(by + ' cleared the PIN for ' + p.name, by);
+    } else if (b.action === 'dismiss-reset'){
+      a.resetReq = null; this.rAudit(by + ' dismissed the PIN reset request from ' + p.name, by);
+    } else if (b.action === 'block' || b.action === 'unblock'){
+      p.blocked = b.action === 'block'; a.sv = (a.sv || 1) + 1;
+      this.rAudit(by + ' ' + b.action + 'ed ' + p.name, by);
+    } else return { ok:false, error:'bad-action' };
+    await this.rSave(['roster','accounts','audit']);
+    return { ok:true };
+  }
+};
+Object.assign(KingdomState.prototype, ROSTER_DO);
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method==='OPTIONS') return new Response(null,{headers:cors()});
 
     // KingShot player lookup proxy
-    if (url.pathname==='/kingshot-player' && request.method==='GET') {
-      const playerId = url.searchParams.get('id');
-      if (!playerId) return json({status:'fail',message:'Player ID required'},400);
-      try {
-        const res = await fetch(KINGSHOT_API+'/player-info?playerId='+encodeURIComponent(playerId),{headers:{Accept:'application/json'}});
-        const body = await res.text();
-        // Always 200: the client swallows non-2xx, and upstream signals both
-        // "no such player" and its own outages via meta.errorKey in the body.
-        try { return json(JSON.parse(body),200); }
-        catch(e) { return json({status:'upstream',code:res.status,body:body.slice(0,300)},200); }
-      } catch(e) { return json({status:'upstream',code:0,message:e.message},200); }
-    }
-
     // Register verified player
     if (url.pathname==='/register-player' && request.method==='POST') {
+      const _who = await verifyTokenFull(env, bearer(request));
+      if (!_who) return json({ok:false,error:'unauthorized'},401);
       try {
-        const {id,name,kingdom,alliance,role} = await request.json();
-        if (!id || kingdom!==1057) return json({ok:false},400);
+        const {id,name,kingdom,alliance} = await request.json();
+        const role = _who.role;
+        if (!id || kingdom!==1057 || String(id) !== _who.pid) return json({ok:false},400);
         const raw = await env.SVS_KV.get(PLAYERS_KEY);
         const players = raw ? JSON.parse(raw) : {};
         const existing = players[String(id)];
@@ -11761,6 +12017,7 @@ export default {
 
     // Get stored alliance for a player
     if (url.pathname==='/player-alliance' && request.method==='GET') {
+      if (!(await verifyTokenFull(env, bearer(request)))) return json({alliance:null},401);
       const id = url.searchParams.get('id');
       if (!id) return json({alliance:null});
       const raw = await env.SVS_KV.get(PLAYERS_KEY);
@@ -11771,6 +12028,8 @@ export default {
 
     // List all players (admin)
     if (url.pathname==='/player-list' && request.method==='GET') {
+      const _who = await verifyTokenFull(env, bearer(request));
+      if (!_who || ROLE_RANK[_who.role] < ROLE_RANK.r4r5) return json({ok:false,error:'unauthorized',players:{}},401);
       const raw = await env.SVS_KV.get(PLAYERS_KEY);
       return json({players: raw ? JSON.parse(raw) : {}});
     }
@@ -11831,8 +12090,7 @@ export default {
         const state = await env.SVS_KV.get(STATE_KEY);
         const stateData = state ? JSON.parse(state) : {};
         const _tokRole = await verifyToken(env, bearer(request));
-        const _keyOk = adminKey && adminKey === (stateData.pw_admin||'kvk1057admin');
-        if (_tokRole !== 'admin' && !_keyOk) return json({ok:false,message:'Unauthorized'},401);
+        if (_tokRole !== 'admin') return json({ok:false,message:'Unauthorized'},401);
         const result = await runFull(env);
         return json(result);
       } catch(e) { return json({ok:false,message:e.message},500); }
@@ -12244,68 +12502,74 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Format exactl
     }
 
     // Shared state
+    // ── LOGIN: Player ID against our roster; leaders also give their personal PIN ──
     if (url.pathname==='/auth' && request.method==='POST') {
       let b={}; try { b = await request.json(); } catch(e) {}
-      const role = b.role, password = b.password, playerId = b.playerId;
-      if (role !== 'member' && role !== 'rallyleader' && role !== 'r4r5' && role !== 'admin') {
-        return json({ok:false, error:'bad-role'}, 400);
+      const pid = String(b.playerId || '').trim();
+      if (!/^[0-9]{4,20}$/.test(pid)) return json({ok:false, status:'bad-id'}, 400);
+      const login = async function(){
+        const r = await kingdomStub(env).fetch('https://kingdom/r/login', { method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ pid: pid, pin: typeof b.pin === 'string' ? b.pin : null, newPin: typeof b.newPin === 'string' ? b.newPin : null }) });
+        return r.json();
+      };
+      let d = await login();
+      if (d.status === 'not-found' && await rosterAutoAdd(env, pid)) d = await login();
+      if (d.status !== 'ok') return json(Object.assign({ ok:false }, d), d.status === 'not-found' ? 404 : 200);
+      const _gift = giftRegister(env, pid, d.player, d.role);
+      if (ctx && ctx.waitUntil) ctx.waitUntil(_gift); else await _gift;
+      return json({ ok:true, role: d.role, pid: pid, player: d.player, token: await makeToken(env, d.role, pid, true, d.sv) });
+    }
+
+    if (url.pathname==='/auth/forgot' && request.method==='POST') {
+      let b={}; try { b = await request.json(); } catch(e) {}
+      const pid = String(b.playerId || '').trim();
+      if (/^[0-9]{4,20}$/.test(pid)) {
+        await kingdomStub(env).fetch('https://kingdom/r/forgot', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ pid: pid }) });
       }
-      // EVERY role must now present a real Player ID — including admin. No more
-      // fabricated "bypass_admin_1736…" identities.
-      if (!playerId) return json({ok:false, error:'missing-id'}, 400);
-      const pid = String(playerId).trim();
-      if (!/^[0-9]{4,20}$/.test(pid)) return json({ok:false, error:'bad-id'}, 400);
+      return json({ ok:true });
+    }
 
-      // Admin is bound to ONE Player ID. Knowing the password is not enough.
-      // Server-side gate — the client check is convenience only.
-      if (role === 'admin' && pid !== ADMIN_PID_SRV) {
-        return json({ok:false, error:'bad-password'}, 401);
-      }
+    if (url.pathname==='/whoami' && request.method==='GET') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who) return json({ok:false, error:'unauthorized'}, 401);
+      const d = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + encodeURIComponent(who.pid))).json();
+      return json({ ok:true, role: who.role, pid: who.pid, player: d.ok ? d.player : { id: who.pid, name: who.pid } });
+    }
 
-      // Try the lookup. Three outcomes:
-      //   answered + Kingdom 1057  -> verified
-      //   answered + not found / wrong kingdom -> REJECT (you can't fake your way in)
-      //   didn't answer (API down) -> outage; privileged roles may still get in on password
-      let verified = false, outage = false;
-      try {
-        const r = await fetch(KINGSHOT_API+'/player-info?playerId='+encodeURIComponent(pid), {headers:{Accept:'application/json'}});
-        if (!r.ok) { outage = true; }
-        else {
-          const d = await r.json();
-          // Upstream answers HTTP 200 with a fail body during its own outages.
-          // Only meta.errorKey separates "their API is down" from "no such player".
-          if (d && d.status !== 'success' && KS_OUTAGE_KEYS_SRV.indexOf(d.meta && d.meta.errorKey) >= 0) {
-            outage = true;
-          } else {
-          const p = (d && d.data) ? d.data : (d && d.status==='success' ? d.data : null);
-          if (!p) return json({ok:false, error:'not-found'}, 404);
-          const kd = p.kingdom || p.kid || p.stove_lv || p.k;
-          if (kd !== undefined && kd !== null && String(kd) !== '1057' && String(kd) !== '') {
-            return json({ok:false, error:'not-1057'}, 403);
-          }
-          verified = true;
-          }
-        }
-      } catch(e) { outage = true; }
+    // Player Lookup (rally leader and up): our own roster, no upstream call.
+    if (url.pathname==='/roster' && request.method==='GET') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who || ROLE_RANK[who.role] < ROLE_RANK.rallyleader) return json({ok:false, error:'unauthorized'}, 401);
+      return new Response(await (await kingdomStub(env).fetch('https://kingdom/r/list')).text(), {headers:{'Content-Type':'application/json',...cors()}});
+    }
 
-      if (role === 'member') {
-        // Members have no password behind them — the lookup IS their credential.
-        // During an outage they cannot prove who they are, so they wait it out.
-        if (!verified) return json({ok:false, error:'lookup-failed'}, 502);
-        return json({ok:true, role:'member', pid: pid, verified: true, token: await makeToken(env, 'member', pid, true)});
-      }
+    // Roster & Roles (admin only).
+    if (url.pathname==='/admin/roster') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who || who.role !== 'admin') return json({ok:false, error:'unauthorized'}, 401);
+      if (request.method === 'GET') return new Response(await (await kingdomStub(env).fetch('https://kingdom/r/list?full=1')).text(), {headers:{'Content-Type':'application/json',...cors()}});
+      let b={}; try { b = await request.json(); } catch(e) {}
+      const meRes = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + encodeURIComponent(who.pid))).json();
+      const by = (meRes.ok && meRes.player.name) || 'Admin';
+      if (b.action === 'sync') return json(await syncRoster(env, by + ' (manual sync)'));
+      ACCT_CACHE.clear();
+      const path = b.action === 'add' ? '/r/add' : '/r/admin';
+      const r = await kingdomStub(env).fetch('https://kingdom' + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({}, b, { by: by, source: 'manual' })) });
+      return new Response(await r.text(), {headers:{'Content-Type':'application/json',...cors()}});
+    }
 
-      // Privileged roles: password required, always.
-      const chkRes = await kingdomStub(env).fetch('https://kingdom/check-pw', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ role: role, password: password })
-      });
-      const chk = await chkRes.json();
-      if (!chk || !chk.ok) return json({ok:false, error:'bad-password'}, 401);
-      // Correct password + a real Player ID they typed. If the lookup was down we let
-      // them in unverified, so a KingShot outage can't stop an R4 running the battle.
-      if (!verified && !outage) return json({ok:false, error:'not-found'}, 404);
-      return json({ok:true, role: role, pid: pid, verified: verified, token: await makeToken(env, role, pid, verified)});
+    // Legacy lookup shape (kingshot.net fields) served from our roster, so the
+    // Battle Strategy and Minister "add by ID" helpers keep working. Login required.
+    if (url.pathname==='/kingshot-player' && request.method==='GET') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who) return json({status:'fail', message:'login required'}, 401);
+      const id = String(url.searchParams.get('id') || '').trim();
+      if (!/^[0-9]{4,20}$/.test(id)) return json({status:'fail', message:'bad id'}, 400);
+      let d = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + id)).json();
+      if (!d.ok && await rosterAutoAdd(env, id)) d = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + id)).json();
+      if (!d.ok) return json({status:'fail', message:'not found'});
+      const p = d.player;
+      return json({status:'success', data:{ playerId: p.id, name: p.name, kingdom: 1057, level: p.tc, profilePhoto: p.avatar, alliance: p.tag || null }});
     }
 
     if (url.pathname==='/state' && request.method==='GET') {
@@ -12383,6 +12647,7 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Format exactl
     // connections from Cloudflare Worker IPs (fetch throws before any HTTP
     // response), so redeeming is done by the GitHub Actions runner, which calls
     // /gift-players and /gift-report. Minister automation still runs here.
+    ctx.waitUntil(syncRosterIfDue(env).catch(function(e){ console.error('roster sync failed:', e && e.message); }));
     ctx.waitUntil(kingdomStub(env).fetch('https://kingdom/automation', {method:'POST'})
       .catch(function(e){ console.error('ms automation failed:', e && e.message); }));
   }
