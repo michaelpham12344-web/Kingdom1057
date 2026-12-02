@@ -6650,6 +6650,20 @@ async function rsSyncNow() {
   await rsAction({ action: 'sync' }, 'Roster synced');
   if (b) { b.disabled = false; b.textContent = 'Sync now'; }
 }
+async function rsMpTest() {
+  var b = document.getElementById('rsTestBtn'); if (b) { b.disabled = true; b.textContent = 'Testing...'; }
+  var txt = '';
+  try {
+    const res = await fetch('/admin/roster', { method: 'POST', headers: stateHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ action: 'mp-test' }) });
+    const d = await res.json();
+    if (!d.ok) txt = 'Error: ' + (d.error || res.status);
+    else txt = d.results.map(function(r){ return '=== ' + r.path + '  (HTTP ' + r.status + ')' + String.fromCharCode(10) + r.body; }).join(String.fromCharCode(10, 10));
+  } catch (e) { txt = 'Error: network'; }
+  var box = document.getElementById('rsTestOut'), ta = document.getElementById('rsTestTxt');
+  if (ta) ta.value = txt; if (box) box.style.display = 'block';
+  if (b) { b.disabled = false; b.textContent = 'Test MightPulse'; }
+}
+function rsCopyTest() { var ta = document.getElementById('rsTestTxt'); if (!ta) return; ta.select(); copyText(ta.value, true); }
 async function rsAddPlayer() {
   var id = (document.getElementById('rsAddId').value || '').replace(/[^0-9]/g, '');
   var name = (document.getElementById('rsAddName').value || '').trim();
@@ -10053,6 +10067,11 @@ function scoutGenerateBrief(){
         <div class="rsStats"><div><b id="rsCount">0</b><span>players</span></div><div><b id="rsJoined" style="color:#6fe0a5">+0</b><span>joined</span></div><div><b id="rsLeft" style="color:#ffb39a">0</b><span>left</span></div></div>
         <div id="rsSyncInfo" class="lkDSub" style="margin:10px 0"></div>
         <button class="bstatBtnGold" id="rsSyncBtn" onclick="rsSyncNow()" style="width:100%">Sync now</button>
+        <button class="bstatBtnGhost" id="rsTestBtn" onclick="rsMpTest()" style="width:100%;margin-top:8px">Test MightPulse</button>
+        <div id="rsTestOut" style="display:none;margin-top:10px">
+          <textarea id="rsTestTxt" readonly style="width:100%;height:220px;font-family:var(--mono);font-size:11px"></textarea>
+          <button class="bstatBtnGhost" onclick="rsCopyTest()" style="width:100%;margin-top:6px">Copy result</button>
+        </div>
       </div>
       <div class="bstatCard">
         <div class="bstatCardT">Add a player by hand</div>
@@ -12552,6 +12571,18 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Format exactl
       const meRes = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + encodeURIComponent(who.pid))).json();
       const by = (meRes.ok && meRes.player.name) || 'Admin';
       if (b.action === 'sync') return json(await syncRoster(env, by + ' (manual sync)'));
+      if (b.action === 'mp-test') {
+        if (!env.MIGHTPULSE_KEY) return json({ ok:false, error:'MIGHTPULSE_KEY secret not set' });
+        const paths = ['/kingdoms/1057?include=boards', '/alliances/1057/FIR?include=info,roster', '/players/' + who.pid];
+        const results = [];
+        for (const pth of paths) {
+          try {
+            const r = await fetch(MP_API + pth, { headers: { 'X-Api-Key': env.MIGHTPULSE_KEY, 'Accept': 'application/json' } });
+            results.push({ path: pth, status: r.status, body: (await r.text()).slice(0, 6000) });
+          } catch(e) { results.push({ path: pth, status: 0, body: 'fetch failed: ' + e.message }); }
+        }
+        return json({ ok:true, results: results });
+      }
       ACCT_CACHE.clear();
       const path = b.action === 'add' ? '/r/add' : '/r/admin';
       const r = await kingdomStub(env).fetch('https://kingdom' + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({}, b, { by: by, source: 'manual' })) });
