@@ -4,7 +4,9 @@
  *   GET  /                    → serve website 
  *   GET  /state               → read shared KV state
  *   PUT  /state               → write shared KV state
- *   GET  /kingshot-player?id= → proxy to kingshot.net/api/player-info
+ *   GET  /kingshot-player?id= → player from our own roster (login required)
+ *   GET  /mp/*                → cached MightPulse data (Kingdom page, Lookup cards)
+ *   GET  /scout/*             → Enemy Scout, any kingdom via MightPulse (admin)
  *   POST /register-player     → store a verified player ID in KV
  *   POST /admin-redeem        → manually trigger gift code redemption (admin)
  *   GET  /gift-log            → return redemption log from KV
@@ -872,15 +874,6 @@ tr:hover td{background:rgba(255,255,255,.02);}
 @keyframes bsPulse{0%,100%{background:transparent}50%{background:rgba(255,80,80,.16)}}
 .bs-launch-go{background:rgba(60,200,120,.12);border-radius:4px}
 
-/* ── Enemy Scout ── */
-.scoutSubtabs{display:flex;flex-direction:column;gap:8px;max-width:320px;margin-bottom:16px}
-.scoutTab{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 16px;cursor:pointer;transition:.15s}
-.scoutTab:hover{border-color:var(--border2)}
-.scoutTab.on{background:linear-gradient(180deg,rgba(217,166,72,.14),rgba(217,166,72,.03));border-color:var(--gold)}
-.scoutTabT{font-family:var(--head);font-size:14px;font-weight:600;color:var(--text)}
-.scoutTab.on .scoutTabT{color:var(--gold)}
-.scoutTabS{font-size:10.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
-.scoutMuted{font-size:11.5px;color:var(--text3)}
 .mono{font-family:var(--mono)}
 .scoutChipBtn{background:var(--bg3);border:1px solid var(--border);border-radius:14px;color:var(--text2);font-family:var(--mono);font-size:12px;padding:4px 12px;cursor:pointer}
 .scoutChipBtn:hover{border-color:var(--gold);color:var(--text)}
@@ -1076,20 +1069,20 @@ document.addEventListener('touchend',function(e){
 
 <nav class="nav" id="mainNav" style="display:none">
   <div class="nav-logo"><svg width="26" height="30" viewBox="0 0 60 68" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0" aria-hidden="true"><path d="M14 12 L20 4 L30 10 L40 4 L46 12 Z" fill="#d9a648"/><path d="M8 16 H52 V38 C52 52 42 60 30 66 C18 60 8 52 8 38 Z" fill="#7e1f26" stroke="#d9a648" stroke-width="3"/><path d="M14 34 L30 24 L46 34 V42 L30 32 L14 42 Z" fill="#d9a648" opacity="0.92"/></svg>KINGDOM<span>1057</span></div>
-  <div class="tab active" onclick="showPage('strategy')">Battle Strategy</div>
-  <div class="tab" onclick="showPage('minister')">Minister Spots</div>
+  <span class="navGroup">WAR</span>
+  <div class="tab active" onclick="showPage('strategy')">Strategy</div>
+  <div class="tab" onclick="showPage('minister')">Ministers</div>
   <div class="tab" id="tabScout" onclick="showPage('scout')" style="display:none">Enemy Scout</div>
-  <div class="tab" id="tabBattleStats" onclick="showPage('battlestats')" style="display:none">Battle Stats</div>
-  <div class="tab" id="tabBattleSim" onclick="showPage('battlesim')" style="display:none">Battle Sim</div>
-  <div class="tab" id="tabSwordland" onclick="showPage('swordland')" style="display:none">Swordland</div>
-  <div class="tab" id="tabTrialliance" onclick="showPage('trialliance')" style="display:none">Tri Alliance</div>
+  <span class="navSep" aria-hidden="true"></span><span class="navGroup">KINGDOM</span>
   <div class="tab" id="tabKingdom" onclick="showPage('kingdom')" style="display:none">Kingdom</div>
   <div class="tab" id="tabLookup" onclick="showPage('lookup')" style="display:none">Lookup</div>
-  <div class="tab" id="tabRoster" onclick="showPage('roster')" style="display:none">Roster</div>
-  <div class="tab" id="tabAdmin" onclick="showPage('admin')" style="display:none">⚙️ Admin</div>
-  <div id="syncStatusNav" style="font-family:var(--head);font-size:11px;font-weight:600;letter-spacing:.04em;margin-right:14px;color:var(--text3);white-space:nowrap;flex-shrink:0"></div>
+  <div class="tab" id="tabAttendance" onclick="showPage('attendance')" style="display:none">Attendance</div>
+  <span class="navSep" id="navSepAdmin" aria-hidden="true" style="display:none"></span>
+  <div class="tab" id="tabAdmin" onclick="showPage('admin')" style="display:none">Admin</div>
+  <div id="syncStatusNav" style="font-family:var(--head);font-size:11px;font-weight:600;letter-spacing:.04em;margin-right:14px;margin-left:auto;color:var(--text3);white-space:nowrap;flex-shrink:0"></div>
   <div id="kvkTimer" style="flex-shrink:0;display:flex;align-items:center;gap:6px;margin-left:auto;font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:.04em;background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:4px 12px;margin-right:12px;white-space:nowrap"><span id="kvkLabel" style="color:var(--text3)">⚔️ Next KvK</span><span id="kvkCountdown" style="color:#6ab0ff;font-family:var(--mono)">—</span></div>
   <div class="utc-clock" id="utcClock" style="flex-shrink:0;margin-left:0">00:00:00</div>
+  <div class="navMe" id="navMe"><div class="navAv" id="navAv">?</div><div><div class="navMeN" id="navMeN"></div><div class="navMeR" id="navMeR"></div></div><button class="navOut" onclick="logOut()" aria-label="Sign out" title="Sign out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></button></div>
 </nav>
 </div>
 <div id="toast">Copied!</div>
@@ -1639,7 +1632,7 @@ let syncWsTimer = null;
 
 // Must match MERGE_KEYS on the server: id-keyed maps where we send only the changed
 // entries, so two people editing different leaders/players never collide.
-const CLIENT_MERGE_KEYS = ['rally', 'teamRally', 'msSubmissionsByPlayer', 'msAllocByBoard', 'bstatByPlayer'];
+const CLIENT_MERGE_KEYS = ['rally', 'teamRally', 'msSubmissionsByPlayer', 'msAllocByBoard'];
 
 // Mirrors the server's ACL. A member's browser still runs the display timers, which can
 // nudge local state (a pet expiring, a rally timer running out) — without this, those
@@ -1654,12 +1647,6 @@ const CLIENT_KEY_MIN_ROLE = {
   msAllocByBoard: 'r4r5', msLastAllocation: 'r4r5', msAuditLog: 'r4r5',
   msSubmissionsByPlayer: 'member',
   msDeadline: 'admin', msBoardDeadlines: 'admin', msBoardAllocAt: 'admin',
-  // Battle Stats (bstat*) — a rally leader's own combat stats from their Battle Report,
-  // scored into an attack/defense number for battle-assignment ranking. Owner-keyed by
-  // player id. Admin-only for now; to open it to rally leaders later, change
-  // bstatByPlayer to 'rallyleader' here AND in the server KEY_MIN_ROLE, and show the tab
-  // for isRallyLeader(). bstatWeights (the scoring weights + march ratio) stays admin-only.
-  bstatByPlayer: 'admin', bstatWeights: 'admin'
 };
 function syncCanWrite(key){
   const role = (typeof AUTH !== 'undefined' && AUTH.role) ? AUTH.role : null;
@@ -2246,13 +2233,6 @@ function showPage(p) {
   if(p==='setup') renderSetup();
   if(p==='coordinator') renderLeaderTable();
   if(p==='minister') msInit();
-  if(p==='battlesim'){
-    if(!(typeof isAdmin==='function' && isAdmin())){
-      if(typeof toast==='function') toast('Battle Simulator is admin-only for now.');
-      return;
-    }
-    bsimTab('start');
-  }
 }
 
 // UTC clock
@@ -3801,7 +3781,7 @@ function bsMultiRender(){
   var el = document.getElementById('bsMultiView');
   if(!el || !bsMultiVisible()) return;
   var now = nowUTCSec();
-  var me = (typeof bstatPid === 'function') ? bstatPid() : null;
+  var me = (typeof AUTH !== 'undefined' && AUTH.pid) ? String(AUTH.pid) : ((typeof verifiedPlayer !== 'undefined' && verifiedPlayer && verifiedPlayer.id) ? String(verifiedPlayer.id) : null);
   var canEdit = bsMultiCanEdit();
   var c = bsMultiCurrent();
 
@@ -6636,7 +6616,7 @@ function rsRows() {
   }).join('') || '<div class="lkEmpty">No players.</div>';
 }
 function rsWire() {
-  var pg = document.getElementById('page-roster'); if (!pg || pg._wired) return; pg._wired = true;
+  var pg = document.getElementById('rsRoot'); if (!pg || pg._wired) return; pg._wired = true;
   pg.addEventListener('click', function(e){
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.getAttribute('data-act'), pid = b.getAttribute('data-pid');
@@ -6858,35 +6838,15 @@ function enterApp(role) {
   const msTab = document.querySelector('.nav > .tab[onclick*="minister"]');
   if(msTab) msTab.style.display = (isMemberOnly || isRally || isR4 || isAdm) ? '' : 'none';
 
-  // Swordland / Tri Alliance — R4/R5, Admin, Rally Leaders (view only)
-  ['tabSwordland','tabTrialliance'].forEach(id => {
-    const el = document.getElementById(id);
-    if(el) el.style.display = (isRally || isR4 || isAdm) ? '' : 'none';
-  });
-
-  // Enemy Scout — ADMIN ONLY
-  const scoutTab = document.getElementById('tabScout');
-  if(scoutTab) scoutTab.style.display = isAdm ? '' : 'none';
-
-  // Admin tab
-  const adminTab = document.getElementById('tabAdmin');
-  if(adminTab) adminTab.style.display = isAdm ? '' : 'none';
-
-  // Battle Sim top-level tab (deterministic engine preview) — ADMIN ONLY
-  const bsimTabEl = document.getElementById('tabBattleSim');
-  if(bsimTabEl) bsimTabEl.style.display = isAdm ? '' : 'none';
-
-  // Battle Stats — admin only for now. To open to rally leaders later, change this to
-  // (isRally || isR4 || isAdm) AND relax the server /battle-stats + KEY_MIN_ROLE gates.
+  // Attendance (Swordland + Tri Alliance) — rally leaders view, R4/R5 and admin edit
+  const atTab = document.getElementById('tabAttendance');
+  if(atTab) atTab.style.display = (isRally || isR4 || isAdm) ? '' : 'none';
+  // Enemy Scout + Admin — admin only
+  ['tabScout','tabAdmin','navSepAdmin'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = isAdm ? '' : 'none'; });
   const kdTab = document.getElementById('tabKingdom');
   if(kdTab) kdTab.style.display = '';
   const lkTab = document.getElementById('tabLookup');
   if(lkTab) lkTab.style.display = (isRally || isR4 || isAdm) ? '' : 'none';
-  const rsTab = document.getElementById('tabRoster');
-  if(rsTab) rsTab.style.display = isAdm ? '' : 'none';
-
-  const bstatTab = document.getElementById('tabBattleStats');
-  if(bstatTab) bstatTab.style.display = isAdm ? '' : 'none';
 
   // Show user bar
   const stored = verifiedPlayer || (() => { try { const s = sessionStorage.getItem('verifiedPlayer'); return s ? JSON.parse(s) : null; } catch(e) { return null; } })();
@@ -6900,9 +6860,11 @@ if(isMemberOnly) showPageDirect('minister');
 function showPage(p) { showPageDirect(p); }
 
 // Pages that only admin may open, whatever the tab state says.
-const ADMIN_ONLY_PAGES = ['admin','scout','battlesim','battlestats','roster'];
+const ADMIN_ONLY_PAGES = ['admin','scout'];
 
 function showPageDirect(p) {
+  if (p === 'roster') p = 'admin';
+  if (p === 'swordland' || p === 'trialliance') { ATT_TYPE = p === 'swordland' ? 'sw' : 'ta'; p = 'attendance'; }
   if (p === 'lookup' && !isRallyLeader()) { if (typeof toast === 'function') toast('Lookup is for leaders.'); return; }
   if (ADMIN_ONLY_PAGES.indexOf(p) >= 0 && !isAdmin()) {
     if (typeof toast === 'function') toast('That section is admin-only.');
@@ -6918,18 +6880,29 @@ function showPageDirect(p) {
   if (p === 'setup')       { if (typeof renderSetup==='function') renderSetup(); }
   if (p === 'coordinator') { if (typeof renderLeaderTable==='function') renderLeaderTable(); }
   if (p === 'minister')    { if (typeof msInit==='function') { msInit(); msRenderStepTabs(); msInitResultsTab(); } }
-  if (p === 'swordland')   { renderAttendance('sw'); }
-  if (p === 'trialliance') { renderAttendance('ta'); }
-  if (p === 'battlestats') { if (typeof bstatInit==='function') bstatInit(); }
-  if (p === 'scout')       { if (typeof scoutInit==='function') scoutInit(); }
+  if (p === 'attendance')  { attType(ATT_TYPE); }
+  if (p === 'scout')       { sc2Init(); }
   if (p === 'lookup')      { lkWire(); lkInit(); }
   if (p === 'kingdom')     { kdInit(); }
-  if (p === 'roster')      { rsInit(); }
-  if (p === 'admin') {
-    adminRefreshPasswordDisplay();
-    adminLoadGiftLog();
-    adminLoadMembers();
-  }
+  if (p === 'admin')       { if (typeof adminRefreshPasswordDisplay === 'function') adminRefreshPasswordDisplay(); admTab(ADM_TAB); }
+}
+
+// Attendance page: one page, Swordland or Tri Alliance.
+var ATT_TYPE = 'sw';
+function attType(t){
+  ATT_TYPE = t === 'ta' ? 'ta' : 'sw';
+  document.querySelectorAll('#attTypeTabs .bstatSubtab').forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-p') === ATT_TYPE); });
+  ['sw','ta'].forEach(function(k){ var s = document.getElementById('attSec-' + k); if (s) s.classList.toggle('on', k === ATT_TYPE); });
+  renderAttendance(ATT_TYPE);
+}
+// Admin page: Roster and roles / Gift codes / Data reset.
+var ADM_TAB = 'roster';
+function admTab(t){
+  ADM_TAB = t;
+  document.querySelectorAll('#admTabs .bstatSubtab').forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-p') === t); });
+  document.querySelectorAll('#page-admin .v2Pane').forEach(function(x){ x.classList.toggle('on', x.id === 'admPane-' + t); });
+  if (t === 'roster') rsInit();
+  if (t === 'gifts' && typeof adminLoadGiftLog === 'function') adminLoadGiftLog();
 }
 
 // ════════════════════════════════════════════════════════
@@ -6951,6 +6924,11 @@ function showUserBar(player, role) {
     const kg = document.getElementById('userBarKingdom');
     if (kg) kg.textContent = 'Kingdom ' + (player.kingdom || '1057');
   }
+  const nmN = document.getElementById('navMeN'), nmR = document.getElementById('navMeR'), nmA = document.getElementById('navAv');
+  const roleTxt = { admin: 'ADMIN', r4r5: 'R4/R5', rallyleader: 'RALLY LEADER', member: 'MEMBER' }[role] || 'MEMBER';
+  if (nmN) nmN.textContent = (player && player.name) || '';
+  if (nmR) nmR.textContent = (player && (player.alliance || player.tag) ? '[' + (player.alliance || player.tag) + '] · ' : '') + roleTxt;
+  if (nmA) { if (player && player.avatar) { nmA.innerHTML = ''; const im = document.createElement('img'); im.src = player.avatar; im.alt = ''; nmA.appendChild(im); } else nmA.textContent = ((player && player.name) || '?').charAt(0).toUpperCase(); }
   const rl = document.getElementById('userBarRole');
   if (rl) {
     if (role === 'admin') { rl.textContent = '⚙️ Admin'; rl.style.background = 'rgba(255,200,0,.15)'; rl.style.color = 'var(--gold)'; }
@@ -7261,13 +7239,8 @@ function attSwitchTab(prefix, tab) {
   ['register','summary'].forEach(t => {
     const panel = document.getElementById(prefix + 'Panel-' + t);
     const btn = document.getElementById(prefix + 'Tab-' + t);
-    if (panel) panel.style.display = t === tab ? 'block' : 'none';
-    if (btn) {
-      btn.className = t === tab ? 'btn' : 'btn btn-ghost';
-      btn.style.background = t === tab ? 'rgba(201,165,92,.2)' : '';
-      btn.style.color = t === tab ? 'var(--accent2)' : '';
-      btn.style.border = t === tab ? '1px solid var(--accent)' : '';
-    }
+    if (panel) panel.style.display = t === tab ? '' : 'none';
+    if (btn) btn.className = 'attPill' + (t === tab ? ' on' : '');
   });
   if (tab === 'summary') renderAttSummary(prefix);
   if (tab === 'register') renderAttEventList(prefix);
@@ -7326,7 +7299,7 @@ function renderAttEventList(prefix) {
     const signedCount = (evt.signedUp||[]).length;
     const showedCount = (evt.showedUp||[]).length;
     const canEdit = isAdm || isAdminOrR4;
-    const delBtn = canEdit ? '<button class="btn btn-danger btn-sm" onclick="attRemoveEvent(\\'' + prefix + '\\',\\'' + evt.id + '\\')">🗑</button>' : '';
+    const delBtn = canEdit ? '<button class="btn btn-danger btn-sm" onclick="attRemoveEvent(\\'' + prefix + '\\',\\'' + evt.id + '\\')">Delete</button>' : '';
 
     return '<div class="card" style="margin-bottom:12px">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
@@ -7346,8 +7319,8 @@ function attRenderEventTabs(prefix, evt, canEdit) {
   return '<div>' +
     '<div style="display:flex;gap:6px;margin-bottom:10px">' +
     '<button class="btn btn-sm" id="etab-su-' + tabId + '" onclick="attShowEventTab(\\'' + prefix + '\\',\\'' + evt.id + '\\',\\'signedUp\\')" ' +
-    'style="background:rgba(201,165,92,.2);color:var(--accent2);border:1px solid var(--accent)">📋 Signed Up (' + (evt.signedUp||[]).length + ')</button>' +
-    '<button class="btn btn-ghost btn-sm" id="etab-sh-' + tabId + '" onclick="attShowEventTab(\\'' + prefix + '\\',\\'' + evt.id + '\\',\\'showedUp\\')">✅ Showed Up (' + (evt.showedUp||[]).length + ')</button>' +
+    'style="background:rgba(201,165,92,.2);color:var(--accent2);border:1px solid var(--accent)">Signed up (' + (evt.signedUp||[]).length + ')</button>' +
+    '<button class="btn btn-ghost btn-sm" id="etab-sh-' + tabId + '" onclick="attShowEventTab(\\'' + prefix + '\\',\\'' + evt.id + '\\',\\'showedUp\\')">Showed up (' + (evt.showedUp||[]).length + ')</button>' +
     '</div>' +
     '<div id="epanel-su-' + tabId + '">' + attRenderEventPanel(prefix, evt, 'signedUp', canEdit) + '</div>' +
     '<div id="epanel-sh-' + tabId + '" style="display:none">' + attRenderEventPanel(prefix, evt, 'showedUp', canEdit) + '</div>' +
@@ -7807,2364 +7780,257 @@ syncApplyRemote = function(data) {
     if (data.pw_admin) loadedPasswords.admin = data.pw_admin;
   }
   const active = document.querySelector('.page.active');
-  if (active && active.id === 'page-swordland') renderAttendance('sw');
-  if (active && active.id === 'page-trialliance') renderAttendance('ta');
+  if (active && active.id === 'page-attendance') renderAttendance(ATT_TYPE);
 };
 
 document.addEventListener('DOMContentLoaded', initApp);
 
 </script>
 
-<!-- ══════════════════ BATTLE STATS (bstat*) ══════════════════ -->
-<!-- Admin-only for now. Data lives in bstatByPlayer, kept OUT of the shared snapshot and
-     served by GET /battle-stats, so it has its own load/save path (bstatLoad/bstatSave)
-     rather than riding the normal sync. Scores are computed on the server on save. -->
-<div id="page-battlestats" class="page">
-  <div class="bstatWrap">
-    <div class="bstatSubtabs">
-      <div class="bstatSubtab active" data-p="mine" onclick="bstatTab('mine')">My Stats</div>
-      <div class="bstatSubtab" data-p="rank" onclick="bstatTab('rank')">Rankings</div>
-      <div class="bstatSubtab" data-p="prog" onclick="bstatTab('prog')">My Progress</div>
-      <div class="bstatSubtab" data-p="wt" onclick="bstatTab('wt')">Weights</div>
-      <div class="bstatSubtab" data-p="how" onclick="bstatTab('how')">How scoring works</div>
-    </div>
-
-    <!-- ── MY STATS ── -->
-    <div class="bstatPane active" id="bstatPane-mine">
-      <div class="bstatCard">
-        <div class="bstatCardT">Battle Report</div>
-        <label for="bstatFile" id="bstatDrop" class="bstatDrop" style="display:block;cursor:pointer">
-          <div class="bstatDropIcon">🖼️</div>
-          <div class="bstatDropT">Upload your Battle Report screenshot</div>
-          <div class="bstatDropS">Use a BEAST attack report (no widgets) — the app adds widgets on top</div>
-        </label>
-        <input type="file" id="bstatFile" accept="image/*" style="display:none">
-        <div id="bstatScanStatus" class="bstatNote" style="display:none;margin:14px 0 0"></div>
-        <div class="bstatNote" style="margin:14px 0 0">
-          <b>Left column only.</b> The scan reads the 12 left-hand percentages — your troops. The right column is the enemy and is ignored. Everything below the stats you fill in yourself.
-        </div>
-      </div>
-
-      <div class="bstatCard" id="bstatReviewCard">
-        <div class="bstatCardT">Review &amp; correct <span class="bstatHint"><span class="bstatFlag"></span> filled by scan — check before saving</span></div>
-        <div id="bstatReview"></div>
-      </div>
-
-      <div class="bstatCard">
-        <div class="bstatCardT">Army</div>
-        <div class="bstatGrid3">
-          <div><label>Base march capacity</label><input type="number" id="bstatMarchCap" value="" placeholder="e.g. 415000" oninput="bstatRecalcPreview()"></div>
-          <div><label>Fearless Roar lv (Mighty Bison)</label><select id="bstatPetRoar" onchange="bstatRecalcPreview()"></select></div>
-          <div><label>Effective march</label><input type="text" id="bstatEffMarch" value="—" readonly style="opacity:.7"></div>
-        </div>
-        <div class="bstatWarn" style="margin:14px 0 0">
-          <b>Set each troop type's tier above</b> (T9 → T11 TG5) — Truegold is the decimal, e.g. T10 TG3. The base stats behind your percentages come straight from the tier.
-        </div>
-      </div>
-
-      <div class="bstatCard">
-        <div class="bstatCardT">Rally capacity</div>
-        <div class="bstatNote" style="margin:0 0 14px">
-          <b>Base rally capacity plus Antler Impact.</b> Great Moose (Antler Impact) raises the whole rally; the total feeds the √-capacity term (more troops = more kills, at diminishing returns). Fearless Roar is your <i>own</i> march, so it lives in the Army card above, not here.
-        </div>
-        <div class="bstatGrid3">
-          <div><label>Base rally capacity</label><input type="number" id="bstatRallyCap" value="" placeholder="e.g. 1250000" oninput="bstatRecalcPreview()"></div>
-          <div><label>Antler Impact lv (Great Moose)</label><select id="bstatPetAntler" onchange="bstatRecalcPreview()"></select></div>
-          <div><label>Effective rally capacity</label><input type="text" id="bstatEffCap" value="—" readonly style="opacity:.7"></div>
-        </div>
-      </div>
-
-      <div class="bstatCard">
-        <div class="bstatCardT">Offensive heroes <span class="bstatHint">feed the attack score</span></div>
-        <div class="bstatNote" style="margin:0 0 14px">
-          <b>Your rally lead-set.</b> Each hero's widget boosts one stat across the whole squad (Amadeus→attack, Rosa→lethality…). Since your Battle Report is <b>widget-free</b> (a beast attack strips widgets), the app adds the widget on top — no double-count. Enter each widget's in-game level, 1–10.
-        </div>
-        <div class="bstatHeroHead"><span></span><span>Hero</span><span>Widget lvl</span></div>
-        <div class="bstatHeroRow"><span class="bstatSlot inf">INF</span><select id="bstatOffInf" onchange="bstatRecalcPreview()"></select><select id="bstatOffWInf" onchange="bstatRecalcPreview()"></select></div>
-        <div class="bstatHeroRow"><span class="bstatSlot cav">CAV</span><select id="bstatOffCav" onchange="bstatRecalcPreview()"></select><select id="bstatOffWCav" onchange="bstatRecalcPreview()"></select></div>
-        <div class="bstatHeroRow"><span class="bstatSlot arc">ARC</span><select id="bstatOffArc" onchange="bstatRecalcPreview()"></select><select id="bstatOffWArc" onchange="bstatRecalcPreview()"></select></div>
-      </div>
-
-      <div class="bstatCard">
-        <div class="bstatCardT">Defensive heroes <span class="bstatHint">feed the defense score</span></div>
-        <div class="bstatNote" style="margin:0 0 14px">
-          <b>Your garrison set.</b> Defensive widgets boost survival stats (Alcar→health, Triton→defense…). A defensive-set widget that boosts <i>lethality</i> (Margot, Jabel) won't lift the defense number — the defense factor is Defense × Health. That's the maths being honest, not a bug.
-        </div>
-        <div class="bstatHeroHead"><span></span><span>Hero</span><span>Widget lvl</span></div>
-        <div class="bstatHeroRow"><span class="bstatSlot inf">INF</span><select id="bstatDefInf" onchange="bstatRecalcPreview()"></select><select id="bstatDefWInf" onchange="bstatRecalcPreview()"></select></div>
-        <div class="bstatHeroRow"><span class="bstatSlot cav">CAV</span><select id="bstatDefCav" onchange="bstatRecalcPreview()"></select><select id="bstatDefWCav" onchange="bstatRecalcPreview()"></select></div>
-        <div class="bstatHeroRow"><span class="bstatSlot arc">ARC</span><select id="bstatDefArc" onchange="bstatRecalcPreview()"></select><select id="bstatDefWArc" onchange="bstatRecalcPreview()"></select></div>
-      </div>
-
-      <div class="bstatCard">
-        <div class="bstatCardT">Your scores <span class="bstatHint">preview — the server sets the final number on save</span></div>
-        <div class="bstatDual">
-          <div class="bstatBig atk"><div class="bstatBigL">Attack score</div><div class="bstatBigV" id="bstatPreviewAtk">—</div></div>
-          <div class="bstatBig def"><div class="bstatBigL">Defense score</div><div class="bstatBigV" id="bstatPreviewDef">—</div></div>
-        </div>
-        <div id="bstatPreviewDetail" style="margin:2px 0 14px"></div>
-        <div class="bstatFoot">
-          <span class="bstatShare">
-            <span class="bstatSw on" id="bstatShareSw" onclick="this.classList.toggle('on')"></span>
-            Show my scores to other leaders
-          </span>
-          <div style="display:flex;gap:9px">
-            <button class="bstatBtnGhost" onclick="bstatRecalcPreview()">Recalculate preview</button>
-            <button class="bstatBtnPrimary" id="bstatSaveBtn" onclick="bstatSave()">Save stats</button>
-          </div>
-        </div>
-        <div class="bstatFootNote">Sharing off = your row is hidden from everyone, leaders and admin alike. You keep it; nobody else sees it.</div>
-      </div>
-    </div>
-
-    <!-- ── RANKINGS ── -->
-    <div class="bstatPane" id="bstatPane-rank">
-      <div class="bstatCard">
-        <div class="bstatCardT" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          Rankings <span id="bstatRankMeta" class="bstatHint"></span>
-          <span style="margin-left:auto;display:flex;gap:6px">
-            <button class="bstatBtnGold" id="bstatRankAtk" onclick="bstatRankMode('atk')">⚔ Attack</button>
-            <button class="bstatBtnGhost" id="bstatRankDef" onclick="bstatRankMode('def')">🛡 Defense</button>
-          </span>
-        </div>
-        <div class="bstatTblWrap"><table class="bstatTbl"><thead><tr>
-          <th></th><th>Leader</th><th id="bstatRankScoreH">Attack</th><th>Lead hero</th><th>Tiers</th><th>Rally cap</th><th>Updated</th>
-        </tr></thead><tbody id="bstatRankRows"></tbody></table></div>
-        <div class="bstatNote" style="margin:16px 0 0">
-          <b>Two lists, one toggle.</b> Attack ranks who hits hardest as a rally lead; Defense ranks who anchors a garrison. Composition and counters are still your call on the day; this ranks the leaders, not the battle.
-        </div>
-      </div>
-    </div>
-
-    <!-- ── MY PROGRESS ── -->
-    <div class="bstatPane" id="bstatPane-prog">
-      <div class="bstatCard">
-        <div class="bstatCardT">My progress</div>
-        <div id="bstatProg"></div>
-        <div class="bstatWarn" style="margin-top:16px">
-          <b>Past uploads are re-scored under today's weights</b>, so the trend is like-for-like even after the weights change. The weights version each row was first scored under is kept alongside it.
-        </div>
-      </div>
-    </div>
-
-    <!-- ── WEIGHTS ── -->
-    <div class="bstatPane" id="bstatPane-wt">
-      <div class="bstatCard">
-        <div class="bstatCardT" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          Weights <span id="bstatWtVer" class="bstatChip on">v1</span>
-          <span style="margin-left:auto"><button class="bstatBtnGold" id="bstatWtEditBtn" onclick="bstatWtToggleEdit()">🔓 Unlock to edit</button></span>
-        </div>
-        <div class="bstatNote"><b>Everyone reads this. Only admin changes it.</b> No hidden maths — if a leader disputes a number, they can see exactly what it is.</div>
-        <div id="bstatWtBody"></div>
-      </div>
-    </div>
-
-    <!-- ── HOW SCORING WORKS ── -->
-    <div class="bstatPane" id="bstatPane-how">
-      <div class="bstatCard">
-        <div class="bstatCardT">How the score is calculated</div>
-        <div class="bstatNote" style="margin:0 0 16px">
-          This is the game's real kill formula, not a made-up scoring system. Every troop's power comes from an <b>Attack factor</b> and a <b>Defense factor</b> — exactly the two quantities the damage engine multiplies. Change your stats, re-upload, and the number moves the way real power does.
-        </div>
-
-        <div class="bstatSecT">The two factors</div>
-        <div class="bstatFormula">
-<span class="bstatA">A</span>  (attack factor)  = (1 + Attack%) <span class="bstatK">×</span> (1 + Lethality%)
-<span class="bstatD">D</span>  (defense factor) = (1 + Defense%) <span class="bstatK">×</span> (1 + Health%)
-        </div>
-        <p style="font-size:13px;color:var(--text2);line-height:1.7;margin:10px 0 14px">
-          In the kill formula, attack and lethality <b>always</b> travel together and multiply; so do defense and health. That's why 1000 Attack / 300 Lethality is weaker than 650 / 650 — 11×4 &lt; 7.5×7.5. Your attack score is built from A, your defense score from D. Both use all the stats they should — nothing is thrown away.
-        </p>
-
-        <div class="bstatSecT">Widgets — added on top of a widget-free report</div>
-        <p style="font-size:13px;color:var(--text2);line-height:1.7;margin:0 0 10px">
-          Upload a <b>beast-attack</b> Battle Report — beasts strip widgets, so those 12 percentages are widget-free. The app then multiplies the right stat by the widget bonus, squad-wide. Each hero's widget boosts one stat (Rosa→lethality, Alcar→health…) using the confirmed level curve: lv1=0, then 5, 5, 7.5, 7.5, 10, 10, 12.5, 12.5, <b>15% at lv10</b>. Because the report was widget-free, this is the only place the widget enters — no double-count.
-        </p>
-        <div class="bstatFormula">
-effective (1 + stat%)  =  (1 + reportStat%) <span class="bstatK">×</span> (1 + widget%)
-        </div>
-
-        <div class="bstatSecT">Base stats make the troop types comparable</div>
-        <p style="font-size:13px;color:var(--text2);line-height:1.7;margin:0 0 10px">
-          A "+900%" archer and a "+900%" infantry are <b>not</b> equal — an archer's base attack is ~4× an infantry's. So each type's factor is weighted by its real base stat for that tier (base_att for attack, base_hea for defense), taken from the authoritative table (T9 → T11, TrueGold 0–5). This is why you set a tier per troop type — the decimal is TrueGold (T10.3 = T10 TG3).
-        </p>
-
-        <div class="bstatSecT">Blend, capacity, done</div>
-        <p style="font-size:13px;color:var(--text2);line-height:1.7;margin:0 0 10px">
-          Each type's power is blended by the march ratio (attack uses the attack ratio; defense uses the wall ratio — no archers). Then the kill formula's <b>√ troops</b> term: double your rally ≈ 41% more, not double.
-        </p>
-        <div class="bstatFormula">
-per type:  atkPower = base_att <span class="bstatK">×</span> <span class="bstatA">A</span>      defPower = base_hea <span class="bstatK">×</span> <span class="bstatD">D</span>
-<span class="bstatA">Attack</span>  = Σ(ratio<span class="bstatK">×</span>atkPower) <span class="bstatK">×</span> <span class="bstatK">√</span>(cap/median) <span class="bstatK">×</span> scale
-<span class="bstatD">Defense</span> = Σ(ratio<span class="bstatK">×</span>defPower) <span class="bstatK">×</span> <span class="bstatK">√</span>(cap/median) <span class="bstatK">×</span> scale
-        </div>
-        <p style="font-size:13px;color:var(--text2);line-height:1.7;margin:10px 0 0">
-          The score card also shows your <b>per-type A and D factors</b>, so you can see exactly where you're strong. <b>scale</b> is cosmetic — it just makes a top leader read ~180 instead of thousands, and re-bases history consistently so your progress trend stays honest.
-        </p>
-
-        <div class="bstatWarn" style="margin-top:18px">
-          <b>What's solid vs. what's still coming.</b> The stats engine — A/D factors, base-stat tables, widget curve, √ capacity — is straight from the documented kill formula, not guesswork. <b>Hero skills (SkillMod)</b> are now live — every hero's Expedition skills feed the attack and defense scores, and the <b>Battle Sim</b> tab runs full turn-by-turn fights with skills, procs and joiners. Still pending: <b>pets</b> (Antler Impact / Fearless Roar curves need confirming) and calibrating the simulator's absolute damage scale to a real battle report.
-        </div>
-      </div>
-    </div>
-
-  </div>
-</div>
-
-
-
-<style>
-/* ── Battle Stats (bstat*) ── scoped to #page-battlestats to avoid clashing with app CSS */
-#page-battlestats .bstatWrap{max-width:1140px;margin:0 auto;padding:22px 4px 60px}
-#page-battlestats .bstatSubtabs{display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid var(--border);flex-wrap:wrap}
-#page-battlestats .bstatSubtab{font-family:var(--head);font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:10px 16px;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent}
-#page-battlestats .bstatSubtab:hover{color:var(--text2)}
-#page-battlestats .bstatSubtab.active{color:var(--gold);border-bottom-color:var(--gold)}
-#page-battlestats .bstatPane{display:none}
-#page-battlestats .bstatPane.active{display:block}
-#page-battlestats .bstatBattleSides{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:820px){#page-battlestats .bstatBattleSides{grid-template-columns:1fr}}
-#page-battlestats .bstatBrole{font-family:var(--head);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin:0 0 10px;display:flex;align-items:center;gap:8px}
-#page-battlestats .bstatBrole select{flex:1}
-#page-battlestats .bstatBrow{display:grid;grid-template-columns:34px 1fr 1fr 44px 44px 44px 44px 1fr 50px;gap:5px;align-items:center;margin:0 0 5px}
-#page-battlestats .bstatBrow input,#page-battlestats .bstatBrow select{padding:5px 4px;font-size:11px;min-width:0}
-#page-battlestats .bstatBhead{font-size:9px;text-transform:uppercase;color:var(--text3);letter-spacing:.02em}
-#page-battlestats .bstatBhead span{text-align:center}
-#page-battlestats .bstatBverdict{font-size:15px;margin:0 0 10px}
-#page-battlestats .bstatBbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:0 0 16px;background:var(--border)}
-#page-battlestats .bstatBbarY{background:var(--gold)}#page-battlestats .bstatBbarD{background:var(--text3)}#page-battlestats .bstatBbarE{background:#c65}
-#page-battlestats .bstatBcols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-@media(max-width:820px){#page-battlestats .bstatBcols{grid-template-columns:1fr}}
-#page-battlestats .bstatBcolT{font-family:var(--head);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px}
-#page-battlestats .bstatBstat{font-size:13px;margin:0 0 2px}
-#page-battlestats .bstatBhistax{display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-top:2px}
-#page-battlestats .bstatBjoin{margin:10px 0 0;border-top:1px solid var(--border);padding-top:10px}
-#page-battlestats .bstatBjoinT{font-family:var(--head);font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin:0 0 6px}
-#page-battlestats .bstatBjoinRow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:5px}
-#page-battlestats .bstatBjoinRow select{padding:5px 4px;font-size:11px;min-width:0}
-#page-battlestats .bstatCard{background:linear-gradient(180deg,var(--bg4) 0%,var(--bg3) 100%);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:18px}
-#page-battlestats .bstatCardT{font-family:var(--head);font-size:14px;font-weight:600;color:var(--gold);margin-bottom:14px;letter-spacing:.03em;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-#page-battlestats .bstatHint{font-family:var(--body);font-size:11px;font-weight:400;color:var(--text3);letter-spacing:0;display:inline-flex;align-items:center;gap:5px}
-#page-battlestats label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px}
-#page-battlestats input,#page-battlestats select{background:var(--bg4);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-family:var(--body);font-size:13px;padding:7px 10px;outline:none;width:100%}
-#page-battlestats input:focus,#page-battlestats select:focus{border-color:var(--gold)}
-#page-battlestats .bstatBtnPrimary{background:var(--accent);color:#fff;border:1px solid var(--accent);font-family:var(--head);font-weight:600;font-size:12px;border-radius:6px;padding:9px 16px;cursor:pointer}
-#page-battlestats .bstatBtnGhost{background:transparent;color:var(--text2);border:1px solid var(--border2);font-family:var(--head);font-weight:600;font-size:12px;border-radius:6px;padding:9px 16px;cursor:pointer}
-#page-battlestats .bstatBtnGold{background:rgba(217,166,72,.15);color:var(--gold);border:1px solid rgba(217,166,72,.35);font-family:var(--head);font-weight:600;font-size:11px;border-radius:6px;padding:6px 14px;cursor:pointer}
-#page-battlestats .bstatDrop{border:1.5px dashed var(--border2);border-radius:10px;padding:34px 20px;text-align:center;background:rgba(47,36,26,.35);cursor:pointer}
-#page-battlestats .bstatDrop:hover{border-color:var(--gold);background:rgba(217,166,72,.06)}
-#page-battlestats .bstatDropIcon{font-size:32px;margin-bottom:9px;opacity:.55}
-#page-battlestats .bstatDropT{font-family:var(--head);font-size:14px;color:var(--text);margin-bottom:5px}
-#page-battlestats .bstatDropS{font-size:12px;color:var(--text3)}
-#page-battlestats .bstatFlag{width:5px;height:5px;border-radius:50%;background:var(--gold);box-shadow:0 0 5px var(--gold);flex-shrink:0;display:inline-block}
-#page-battlestats .bstatTT{border:1px solid var(--border);border-radius:9px;margin-bottom:12px;overflow:hidden}
-#page-battlestats .bstatTTHead{display:flex;align-items:center;gap:9px;padding:10px 14px;background:var(--bg4);border-bottom:1px solid var(--border)}
-#page-battlestats .bstatDot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
-#page-battlestats .bstatTTName{font-family:var(--head);font-size:12.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
-#page-battlestats .bstatT11{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text2)}
-#page-battlestats .bstatTTBody{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border)}
-#page-battlestats .bstatStat{background:var(--bg3);padding:11px 13px}
-#page-battlestats .bstatStatL{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:5px;display:flex;align-items:center;gap:5px}
-#page-battlestats .bstatStat input{border:none;background:transparent;font-family:var(--mono);font-size:15px;font-weight:600;color:var(--text);padding:0}
-#page-battlestats .bstatStat input:focus{color:var(--gold)}
-#page-battlestats .bstatSw{position:relative;width:36px;height:19px;background:var(--bg);border:1px solid var(--border2);border-radius:10px;cursor:pointer;flex-shrink:0;transition:all .2s}
-#page-battlestats .bstatSw::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--text3);transition:all .2s}
-#page-battlestats .bstatSw.on{background:rgba(46,204,113,.2);border-color:var(--green)}
-#page-battlestats .bstatSw.on::after{left:18px;background:var(--green)}
-#page-battlestats .bstatGrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
-#page-battlestats .bstatHeroHead{display:grid;grid-template-columns:44px 1.7fr .9fr;gap:10px;margin-bottom:6px;font-size:12px;color:var(--text2)}
-#page-battlestats .bstatHeroRow{display:grid;grid-template-columns:44px 1.7fr .9fr;gap:10px;align-items:center;margin-bottom:9px}
-#page-battlestats .bstatSlot{font-family:var(--mono);font-size:11px;text-align:center}
-#page-battlestats .bstatSlot.inf{color:var(--accent2)}
-#page-battlestats .bstatSlot.cav{color:#6ab0ff}
-#page-battlestats .bstatSlot.arc{color:var(--green)}
-#page-battlestats .bstatDual{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
-#page-battlestats .bstatBig{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden}
-#page-battlestats .bstatBig::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
-#page-battlestats .bstatBig.atk::before{background:var(--accent)}
-#page-battlestats .bstatBig.def::before{background:#6ab0ff}
-#page-battlestats .bstatBigL{font-family:var(--head);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
-#page-battlestats .bstatBigV{font-family:var(--mono);font-size:38px;font-weight:600;line-height:1}
-#page-battlestats .bstatBig.atk .bstatBigV{color:var(--accent2)}
-#page-battlestats .bstatBig.def .bstatBigV{color:#6ab0ff}
-#page-battlestats .bstatFoot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px;padding-top:16px;border-top:1px solid var(--border);flex-wrap:wrap}
-#page-battlestats .bstatShare{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--text2)}
-#page-battlestats .bstatFootNote{font-size:11.5px;color:var(--text3);margin-top:10px;text-align:right}
-#page-battlestats .bstatNote{background:rgba(106,176,255,.07);border:1px solid rgba(106,176,255,.22);border-left:3px solid #6ab0ff;border-radius:6px;padding:11px 14px;font-size:12.5px;color:var(--text2)}
-#page-battlestats .bstatNote b{color:#6ab0ff;font-weight:600}
-#page-battlestats .bstatWarn{background:rgba(217,166,72,.07);border:1px solid rgba(217,166,72,.22);border-left:3px solid var(--gold);border-radius:6px;padding:11px 14px;font-size:12.5px;color:var(--text2)}
-#page-battlestats .bstatWarn b{color:var(--gold);font-weight:600}
-#page-battlestats .bstatTblWrap{overflow-x:auto}
-#page-battlestats .bstatTbl{width:100%;border-collapse:collapse}
-#page-battlestats .bstatTbl th{font-family:var(--head);font-size:10.5px;letter-spacing:.08em;color:var(--text3);text-transform:uppercase;padding:9px 11px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
-#page-battlestats .bstatTbl td{padding:10px 11px;border-bottom:1px solid var(--border);font-size:13px;white-space:nowrap}
-#page-battlestats .bstatTbl tbody tr:hover{background:rgba(217,166,72,.04)}
-#page-battlestats .bstatRk{font-family:var(--mono);font-size:12px;color:var(--text3)}
-#page-battlestats .bstatRk.top{color:var(--gold);font-weight:600}
-#page-battlestats .bstatNum{font-family:var(--mono);font-size:13px;font-weight:600}
-#page-battlestats .bstatNum.atk{color:var(--accent2)}
-#page-battlestats .bstatNum.def{color:#6ab0ff}
-#page-battlestats .bstatChip{font-family:var(--mono);font-size:9.5px;font-weight:600;padding:2px 5px;border-radius:3px;border:1px solid var(--border);color:var(--text3);background:var(--bg4)}
-#page-battlestats .bstatChip.on{color:var(--gold);border-color:rgba(217,166,72,.4);background:rgba(217,166,72,.12)}
-#page-battlestats .bstatFresh{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--text3)}
-#page-battlestats .bstatFDot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
-#page-battlestats .bstatWtRow{display:grid;grid-template-columns:1.3fr 90px 2fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px}
-#page-battlestats .bstatWtRow .bstatWtL{color:var(--text2)}
-#page-battlestats .bstatWtRow .bstatWtD{font-size:11.5px;color:var(--text3)}
-#page-battlestats .bstatWtRow input{font-family:var(--mono);text-align:right}
-#page-battlestats .bstatSecT{font-family:var(--head);font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);margin:18px 0 8px;border-left:3px solid var(--gold);padding-left:10px}
-#page-battlestats .bstatFormula{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:13px 15px;font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.9;white-space:pre-wrap;overflow-x:auto}
-#page-battlestats .bstatFormula .bstatK{color:var(--gold)}
-#page-battlestats .bstatFormula .bstatA{color:var(--accent2)}
-#page-battlestats .bstatFormula .bstatD{color:#6ab0ff}
-@media(max-width:860px){
-  #page-battlestats .bstatDual{grid-template-columns:1fr}
-  #page-battlestats .bstatTTBody{grid-template-columns:repeat(2,1fr)}
-  #page-battlestats .bstatGrid3{grid-template-columns:1fr}
-}
-
-/* ── Battle Sim page: reuses the bstat rules above, plus its own ── */
-/* ── Battle Stats (bstat*) ── scoped to #page-battlestats to avoid clashing with app CSS */
-#page-battlesim .bstatWrap{max-width:1140px;margin:0 auto;padding:22px 4px 60px}
-#page-battlesim .bstatSubtabs{display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid var(--border);flex-wrap:wrap}
-#page-battlesim .bstatSubtab{font-family:var(--head);font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:10px 16px;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent}
-#page-battlesim .bstatSubtab:hover{color:var(--text2)}
-#page-battlesim .bstatSubtab.active{color:var(--gold);border-bottom-color:var(--gold)}
-#page-battlesim .bstatPane{display:none}
-#page-battlesim .bstatPane.active{display:block}
-#page-battlesim .bstatBattleSides{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:820px){#page-battlesim .bstatBattleSides{grid-template-columns:1fr}}
-#page-battlesim .bstatBrole{font-family:var(--head);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin:0 0 10px;display:flex;align-items:center;gap:8px}
-#page-battlesim .bstatBrole select{flex:1}
-#page-battlesim .bstatBrow{display:grid;grid-template-columns:34px 1fr 1fr 44px 44px 44px 44px 1fr 50px;gap:5px;align-items:center;margin:0 0 5px}
-#page-battlesim .bstatBrow input,#page-battlesim .bstatBrow select{padding:5px 4px;font-size:11px;min-width:0}
-#page-battlesim .bstatBhead{font-size:9px;text-transform:uppercase;color:var(--text3);letter-spacing:.02em}
-#page-battlesim .bstatBhead span{text-align:center}
-#page-battlesim .bstatBverdict{font-size:15px;margin:0 0 10px}
-#page-battlesim .bstatBbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:0 0 16px;background:var(--border)}
-#page-battlesim .bstatBbarY{background:var(--gold)}#page-battlesim .bstatBbarD{background:var(--text3)}#page-battlesim .bstatBbarE{background:#c65}
-#page-battlesim .bstatBcols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-@media(max-width:820px){#page-battlesim .bstatBcols{grid-template-columns:1fr}}
-#page-battlesim .bstatBcolT{font-family:var(--head);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px}
-#page-battlesim .bstatBstat{font-size:13px;margin:0 0 2px}
-#page-battlesim .bstatBhistax{display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-top:2px}
-#page-battlesim .bstatBjoin{margin:10px 0 0;border-top:1px solid var(--border);padding-top:10px}
-#page-battlesim .bstatBjoinT{font-family:var(--head);font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin:0 0 6px}
-#page-battlesim .bstatBjoinRow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:5px}
-#page-battlesim .bstatBjoinRow select{padding:5px 4px;font-size:11px;min-width:0}
-#page-battlesim .bstatCard{background:linear-gradient(180deg,var(--bg4) 0%,var(--bg3) 100%);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:18px}
-#page-battlesim .bstatCardT{font-family:var(--head);font-size:14px;font-weight:600;color:var(--gold);margin-bottom:14px;letter-spacing:.03em;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-#page-battlesim .bstatHint{font-family:var(--body);font-size:11px;font-weight:400;color:var(--text3);letter-spacing:0;display:inline-flex;align-items:center;gap:5px}
-#page-battlestats label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px}
-#page-battlestats input,#page-battlestats select{background:var(--bg4);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-family:var(--body);font-size:13px;padding:7px 10px;outline:none;width:100%}
-#page-battlestats input:focus,#page-battlestats select:focus{border-color:var(--gold)}
-#page-battlesim .bstatBtnPrimary{background:var(--accent);color:#fff;border:1px solid var(--accent);font-family:var(--head);font-weight:600;font-size:12px;border-radius:6px;padding:9px 16px;cursor:pointer}
-#page-battlesim .bstatBtnGhost{background:transparent;color:var(--text2);border:1px solid var(--border2);font-family:var(--head);font-weight:600;font-size:12px;border-radius:6px;padding:9px 16px;cursor:pointer}
-#page-battlesim .bstatBtnGold{background:rgba(217,166,72,.15);color:var(--gold);border:1px solid rgba(217,166,72,.35);font-family:var(--head);font-weight:600;font-size:11px;border-radius:6px;padding:6px 14px;cursor:pointer}
-#page-battlesim .bstatDrop{border:1.5px dashed var(--border2);border-radius:10px;padding:34px 20px;text-align:center;background:rgba(47,36,26,.35);cursor:pointer}
-#page-battlesim .bstatDrop:hover{border-color:var(--gold);background:rgba(217,166,72,.06)}
-#page-battlesim .bstatDropIcon{font-size:32px;margin-bottom:9px;opacity:.55}
-#page-battlesim .bstatDropT{font-family:var(--head);font-size:14px;color:var(--text);margin-bottom:5px}
-#page-battlesim .bstatDropS{font-size:12px;color:var(--text3)}
-#page-battlesim .bstatFlag{width:5px;height:5px;border-radius:50%;background:var(--gold);box-shadow:0 0 5px var(--gold);flex-shrink:0;display:inline-block}
-#page-battlesim .bstatTT{border:1px solid var(--border);border-radius:9px;margin-bottom:12px;overflow:hidden}
-#page-battlesim .bstatTTHead{display:flex;align-items:center;gap:9px;padding:10px 14px;background:var(--bg4);border-bottom:1px solid var(--border)}
-#page-battlesim .bstatDot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
-#page-battlesim .bstatTTName{font-family:var(--head);font-size:12.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
-#page-battlesim .bstatT11{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text2)}
-#page-battlesim .bstatTTBody{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border)}
-#page-battlesim .bstatStat{background:var(--bg3);padding:11px 13px}
-#page-battlesim .bstatStatL{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:5px;display:flex;align-items:center;gap:5px}
-#page-battlesim .bstatStat input{border:none;background:transparent;font-family:var(--mono);font-size:15px;font-weight:600;color:var(--text);padding:0}
-#page-battlesim .bstatStat input:focus{color:var(--gold)}
-#page-battlesim .bstatSw{position:relative;width:36px;height:19px;background:var(--bg);border:1px solid var(--border2);border-radius:10px;cursor:pointer;flex-shrink:0;transition:all .2s}
-#page-battlesim .bstatSw::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--text3);transition:all .2s}
-#page-battlesim .bstatSw.on{background:rgba(46,204,113,.2);border-color:var(--green)}
-#page-battlesim .bstatSw.on::after{left:18px;background:var(--green)}
-#page-battlesim .bstatGrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
-#page-battlesim .bstatHeroHead{display:grid;grid-template-columns:44px 1.7fr .9fr;gap:10px;margin-bottom:6px;font-size:12px;color:var(--text2)}
-#page-battlesim .bstatHeroRow{display:grid;grid-template-columns:44px 1.7fr .9fr;gap:10px;align-items:center;margin-bottom:9px}
-#page-battlesim .bstatSlot{font-family:var(--mono);font-size:11px;text-align:center}
-#page-battlesim .bstatSlot.inf{color:var(--accent2)}
-#page-battlesim .bstatSlot.cav{color:#6ab0ff}
-#page-battlesim .bstatSlot.arc{color:var(--green)}
-#page-battlesim .bstatDual{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
-#page-battlesim .bstatBig{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden}
-#page-battlesim .bstatBig::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
-#page-battlesim .bstatBig.atk::before{background:var(--accent)}
-#page-battlesim .bstatBig.def::before{background:#6ab0ff}
-#page-battlesim .bstatBigL{font-family:var(--head);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
-#page-battlesim .bstatBigV{font-family:var(--mono);font-size:38px;font-weight:600;line-height:1}
-#page-battlesim .bstatBig.atk .bstatBigV{color:var(--accent2)}
-#page-battlesim .bstatBig.def .bstatBigV{color:#6ab0ff}
-#page-battlesim .bstatFoot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px;padding-top:16px;border-top:1px solid var(--border);flex-wrap:wrap}
-#page-battlesim .bstatShare{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--text2)}
-#page-battlesim .bstatFootNote{font-size:11.5px;color:var(--text3);margin-top:10px;text-align:right}
-#page-battlesim .bstatNote{background:rgba(106,176,255,.07);border:1px solid rgba(106,176,255,.22);border-left:3px solid #6ab0ff;border-radius:6px;padding:11px 14px;font-size:12.5px;color:var(--text2)}
-#page-battlesim .bstatNote b{color:#6ab0ff;font-weight:600}
-#page-battlesim .bstatWarn{background:rgba(217,166,72,.07);border:1px solid rgba(217,166,72,.22);border-left:3px solid var(--gold);border-radius:6px;padding:11px 14px;font-size:12.5px;color:var(--text2)}
-#page-battlesim .bstatWarn b{color:var(--gold);font-weight:600}
-#page-battlesim .bstatTblWrap{overflow-x:auto}
-#page-battlesim .bstatTbl{width:100%;border-collapse:collapse}
-#page-battlesim .bstatTbl th{font-family:var(--head);font-size:10.5px;letter-spacing:.08em;color:var(--text3);text-transform:uppercase;padding:9px 11px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
-#page-battlesim .bstatTbl td{padding:10px 11px;border-bottom:1px solid var(--border);font-size:13px;white-space:nowrap}
-#page-battlesim .bstatTbl tbody tr:hover{background:rgba(217,166,72,.04)}
-#page-battlesim .bstatRk{font-family:var(--mono);font-size:12px;color:var(--text3)}
-#page-battlesim .bstatRk.top{color:var(--gold);font-weight:600}
-#page-battlesim .bstatNum{font-family:var(--mono);font-size:13px;font-weight:600}
-#page-battlesim .bstatNum.atk{color:var(--accent2)}
-#page-battlesim .bstatNum.def{color:#6ab0ff}
-#page-battlesim .bstatChip{font-family:var(--mono);font-size:9.5px;font-weight:600;padding:2px 5px;border-radius:3px;border:1px solid var(--border);color:var(--text3);background:var(--bg4)}
-#page-battlesim .bstatChip.on{color:var(--gold);border-color:rgba(217,166,72,.4);background:rgba(217,166,72,.12)}
-#page-battlesim .bstatFresh{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--text3)}
-#page-battlesim .bstatFDot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
-#page-battlesim .bstatWtRow{display:grid;grid-template-columns:1.3fr 90px 2fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px}
-#page-battlesim .bstatWtRow .bstatWtL{color:var(--text2)}
-#page-battlesim .bstatWtRow .bstatWtD{font-size:11.5px;color:var(--text3)}
-#page-battlesim .bstatWtRow input{font-family:var(--mono);text-align:right}
-#page-battlesim .bstatSecT{font-family:var(--head);font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);margin:18px 0 8px;border-left:3px solid var(--gold);padding-left:10px}
-#page-battlesim .bstatFormula{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:13px 15px;font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.9;white-space:pre-wrap;overflow-x:auto}
-#page-battlesim .bstatFormula .bstatK{color:var(--gold)}
-#page-battlesim .bstatFormula .bstatA{color:var(--accent2)}
-#page-battlesim .bstatFormula .bstatD{color:#6ab0ff}
-@media(max-width:860px){
-  #page-battlesim .bstatDual{grid-template-columns:1fr}
-  #page-battlesim .bstatTTBody{grid-template-columns:repeat(2,1fr)}
-  #page-battlesim .bstatGrid3{grid-template-columns:1fr}
-}
-
-#page-battlesim .bsimGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-@media(max-width:860px){#page-battlesim .bsimGrid{grid-template-columns:1fr}}
-#page-battlesim .bsimTile{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px}
-#page-battlesim .bsimTileT{font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--gold);margin-bottom:7px}
-#page-battlesim .bsimTileB{font-size:12.5px;line-height:1.6;color:var(--text2)}
-#page-battlesim .bsimProse{font-size:13px;line-height:1.7;color:var(--text2);max-width:780px}
-#page-battlesim .bsimProse h4{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--gold);margin:20px 0 7px}
-#page-battlesim .bsimProse h4:first-child{margin-top:0}
-#page-battlesim .bsimProse p{margin:0 0 10px}
-#page-battlesim .bsimProse ul{margin:0 0 10px;padding-left:18px}
-#page-battlesim .bsimProse li{margin-bottom:7px}
-#page-battlesim .bsimTable{width:100%;border-collapse:collapse;font-size:12.5px}
-#page-battlesim .bsimTable th{font-family:var(--head);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text3);text-align:left;padding:7px 10px;border-bottom:1px solid var(--border)}
-#page-battlesim .bsimTable td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text2)}
-
-/* ── Battle Sim card layout ── */
-#page-battlesim .bsimCard{border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px;background:var(--bg2)}
-#page-battlesim .bsimCardH{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.05em;padding:9px 13px;color:#fff}
-#page-battlesim .bsimH-stats{background:#1d2a52}
-#page-battlesim .bsimH-troops{background:#4a1c1c}
-#page-battlesim .bsimH-heroes{background:#123320}
-#page-battlesim .bsimH-join{background:#5a4310}
-#page-battlesim .bsimCardB{padding:12px 13px}
-#page-battlesim .bsimBar{display:flex;align-items:center;gap:9px;margin-bottom:10px;flex-wrap:wrap}
-#page-battlesim .bsimRoleBar{font-family:var(--head);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)}
-#page-battlesim .bsimRoleBar select{flex:1;max-width:260px}
-#page-battlesim .bsimHint{font-size:11px;color:var(--text3);line-height:1.5;max-width:60%}
-#page-battlesim .bsimToggle{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text2);cursor:pointer}
-#page-battlesim .bsimToggle input{appearance:none;width:34px;height:18px;border-radius:10px;background:var(--bg3);border:1px solid var(--border);position:relative;cursor:pointer;flex-shrink:0}
-#page-battlesim .bsimToggle input:checked{background:var(--gold)}
-#page-battlesim .bsimToggle input::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .12s}
-#page-battlesim .bsimToggle input:checked::after{left:18px}
-#page-battlesim .bsimQ{width:16px;height:16px;border-radius:50%;border:1px solid var(--border);color:var(--text3);font-size:10px;display:inline-flex;align-items:center;justify-content:center;cursor:help;flex-shrink:0}
-#page-battlesim .bsimBtnBlue,#page-battlesim .bsimBtnRed,#page-battlesim .bsimBtnGreen,#page-battlesim .bsimBtnGold{font-family:var(--head);font-size:11px;font-weight:600;letter-spacing:.03em;padding:7px 13px;border-radius:6px;border:0;cursor:pointer;white-space:nowrap}
-#page-battlesim .bsimBtnBlue{background:#bcd8f7;color:#12233d}
-#page-battlesim .bsimBtnRed{background:#f6c9c9;color:#4a1414}
-#page-battlesim .bsimBtnGreen{background:#bfeccf;color:#123320}
-#page-battlesim .bsimBtnGold{background:#f2d98a;color:#402f06}
-#page-battlesim .bsimStatus{font-size:11.5px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:7px 10px;margin-bottom:10px}
-#page-battlesim .bsimTbl{width:100%;border-collapse:collapse;font-size:12.5px}
-#page-battlesim .bsimTbl th{font-family:var(--head);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);padding:7px 8px;border-bottom:1px solid var(--border);text-align:center}
-#page-battlesim .bsimTbl th:first-child{text-align:left}
-#page-battlesim .bsimTbl td{padding:5px 6px;border-bottom:1px solid var(--border);color:var(--text2)}
-#page-battlesim .bsimTd-infantry{color:var(--accent2)}
-#page-battlesim .bsimTd-cavalry{color:#6ab0ff}
-#page-battlesim .bsimTd-archer{color:var(--green)}
-#page-battlesim .bsimPct{display:flex;align-items:center;gap:4px}
-#page-battlesim .bsimPct input{width:100%;text-align:right}
-#page-battlesim .bsimPct span{font-size:11px;color:var(--text3)}
-#page-battlesim .bsimRow{display:grid;gap:7px;align-items:center;margin-bottom:7px}
-#page-battlesim .bsimRow-troop{grid-template-columns:1.4fr 1fr 1fr 1.2fr 34px}
-#page-battlesim .bsimRow-hero{grid-template-columns:1.8fr 1fr 1fr 34px}
-#page-battlesim .bsimRow-join{grid-template-columns:1fr 34px}
-#page-battlesim .bsimRowHead{font-family:var(--head);font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
-#page-battlesim .bsimDel{background:#8d2020;border:0;border-radius:5px;color:#fff;height:30px;cursor:pointer;font-size:12px}
-#page-battlesim .bsimEmpty{font-size:12px;color:var(--text3);text-align:center;padding:12px 0}
-#page-battlesim .bsimHeroNote{font-size:11px;color:var(--text3)}
-</style>
 
 <script>
-// ══════════════════ BATTLE STATS (bstat*) client ══════════════════
-// Battle Stats data is NOT in the shared snapshot, so it has its own load/save path.
-// bstatLoad() → GET /battle-stats ; bstatSave() → PUT /state with only a bstatByPlayer patch.
-// The preview score here mirrors the server's bstatScore so the number the user sees before
-// saving matches what the server stamps. The server is authoritative — this is a preview only.
+// ═══════════════════════════════════════
+// ENEMY SCOUT (sc2*) — any kingdom, read from MightPulse. One upstream call per
+// scout (server caches 6 h); alliance rosters and player cards cost 1 call each.
+// Our own side comes from the nightly cache, so comparing costs nothing.
+// ═══════════════════════════════════════
+var SC2 = { kid: '', view: 'overview', board: 'personal_power', sel: null, open: '', all: false,
+  data: null, ours: null, recent: [], allies: {}, cards: {}, brief: {}, busy: false };
+var SC2_WHALE = 700e6;   // governor power that counts as a whale
+var SC2_RALLY = 2700;    // Mystic Trial score that marks a rally-capable governor
+var SC2_BOARDS = [['personal_power', 'Governor power'], ['kills', 'Kills'], ['mystic_trial', 'Mystic Trial'],
+  ['single_hero', 'Single hero'], ['hero_total', 'Hero total'], ['pet_power', 'Pet power'], ['troop_power', 'Troop power'], ['town_center', 'Town Center']];
+var SC2_VIEWS = [['overview', 'Threat overview', 'verdict · pulse · brief'], ['alliances', 'Alliances', 'blocs · rosters'],
+  ['players', 'Players', 'top 100 · re-rank'], ['h2h', 'Head-to-head', 'them vs 1057']];
 
-var BSTAT = { weights:null, rows:{}, mine:null, rankMode:'atk', wtEditing:false, loaded:false };
+function sc2Esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function sc2Fmt(v){ v = Number(v) || 0; if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B'; if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'; return Math.round(v).toLocaleString('en-US'); }
+function sc2B(v){ return v ? (Number(v) / 1e9).toFixed(1) : '-'; }
+function sc2F(v, pre){ return Number(v) ? (pre || '') + sc2Fmt(v) : '-'; }
+function sc2Time(ts){ if (!ts) return '-'; var d = new Date(ts); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC'; }
+function sc2Get(path, opt){ return fetch(path, Object.assign({ headers: stateHeaders({ 'Content-Type': 'application/json' }) }, opt || {})).then(function(r){ return r.json(); }); }
+function sc2El(id){ return document.getElementById(id); }
 
-// Base URL for API calls. Strips one trailing slash WITHOUT a regex — a regex literal inside
-// this template-literal page is a known escaping trap (it rendered to a // comment and broke
-// the whole script). Plain string ops have no such pitfall.
-function bstatApiBase(){
-  var u = (typeof SYNC_API_URL!=='undefined' && SYNC_API_URL) ? String(SYNC_API_URL) : '';
-  if(u.charAt(u.length-1)==='/') u=u.slice(0,-1);
-  return u;
+function sc2Board(side, key){ var bs = (side && side.boards) || []; for (var i = 0; i < bs.length; i++) if (bs[i].key === key) return bs[i]; return null; }
+function sc2Rows(side, key){ var b = sc2Board(side, key); return b ? b.rows : []; }
+function sc2Avg(rows, n){ var r = rows.slice(0, n); return r.length ? r.reduce(function(s, x){ return s + x.s; }, 0) / r.length : 0; }
+
+// Numbers we compare on, computed from one side's boards + overview.
+function sc2Analyze(side){
+  if (!side) return null;
+  var pw = sc2Rows(side, 'personal_power'), my = sc2Rows(side, 'mystic_trial'), sh = sc2Rows(side, 'single_hero'), ov = side.overview || {};
+  return { ov: ov, top: pw.length ? pw[0].s : 0, topName: pw.length ? pw[0].n : '-', top10: sc2Avg(pw, 10),
+    whales: pw.filter(function(r){ return r.s >= SC2_WHALE; }).length,
+    rally: my.filter(function(r){ return r.s >= SC2_RALLY; }).length,
+    hero: sc2Avg(sh, 20), power: Number(ov.power) || 0, active: Number(ov.active_7d) || 0 };
+}
+function sc2Verdict(E, O){
+  if (!O || !O.top || !O.power) return { label: 'NO BASELINE', col: 'var(--text3)', gap: 0, tot: 0 };
+  var gap = E.top / O.top, tot = E.power / O.power, s = Math.max(gap, tot);
+  var v = s >= 1.5 ? ['DANGEROUS', '#ff7a6b'] : s >= 1.1 ? ['STRONGER', '#e08d5e'] : s >= 0.9 ? ['EVEN', 'var(--gold)'] : ['WEAKER', '#6fe0a5'];
+  return { label: v[0], col: v[1], gap: gap, tot: tot };
+}
+function sc2Allies(side){
+  var my = sc2Rows(side, 'mystic_trial'), rally = {};
+  my.forEach(function(r){ if (r.s >= SC2_RALLY && r.t) rally[r.t] = (rally[r.t] || 0) + 1; });
+  return sc2Rows(side, 'alliance_power').slice(0, 10).map(function(a){ return { tag: a.t, name: a.n, power: a.s, members: a.m, rally: rally[a.t] || 0 }; });
+}
+function sc2Call(V, allies){
+  var a1 = allies[0] ? allies[0].tag : 'their top alliance';
+  var soft = allies.slice(1, 5).filter(function(a){ return !a.rally; }).map(function(a){ return a.tag; }).slice(0, 2).join(' and ');
+  if (V.label === 'DANGEROUS') return 'Their top end outweighs ours. Hold the castle, avoid open-field trades with ' + a1 + ', and counter-rally when their top 3 are committed.';
+  if (V.label === 'STRONGER') return 'They are heavier overall. Avoid ' + a1 + (soft ? ' and pressure ' + soft + ', who have no rally-capable leaders' : '') + '.';
+  if (V.label === 'EVEN') return 'Close match. Rally discipline decides it; watch ' + a1 + (soft ? ' and farm ' + soft : '') + '.';
+  if (V.label === 'WEAKER') return 'We outweigh them. Press early and keep rallies on ' + a1 + '.';
+  return 'Our own kingdom has no synced data yet. Run Admin, Sync now, to compare.';
 }
 
-// The player id for Battle Stats. AUTH.pid is only set during a fresh /auth login; on a
-// restored session (token loaded from storage) it can be null even though the user is fully
-// verified. So fall back to verifiedPlayer.id, which is the app's real identity object.
-function bstatPid(){
-  if(typeof AUTH!=='undefined' && AUTH.pid) return String(AUTH.pid);
-  if(typeof verifiedPlayer!=='undefined' && verifiedPlayer && verifiedPlayer.id) return String(verifiedPlayer.id);
-  return null;
+// ── load ──
+function sc2Init(){ sc2Wire(); if (SC2.data) return sc2Render(); sc2Get('/scout/recent').then(function(d){ SC2.recent = (d && d.recent) || []; sc2Render(); }).catch(function(){ sc2Render(); }); }
+function sc2Run(kid, fresh){
+  kid = String(kid || '').replace(/[^0-9]/g, '');
+  if (!kid) { toast('Enter a kingdom number.'); return; }
+  if (SC2.busy) return;
+  SC2.busy = true; SC2.kid = kid; SC2.sel = null; SC2.open = ''; SC2.all = false;
+  sc2El('sc2Head').innerHTML = ''; sc2El('sc2Tabs').innerHTML = '';
+  sc2El('sc2Body').innerHTML = '<div class="bstatCard"><div class="lkEmpty"><div class="sc2Spin"></div>Scouting Kingdom ' + sc2Esc(kid) + ' on MightPulse...</div></div>';
+  sc2Get('/scout/kingdom?kid=' + kid + (fresh ? '&fresh=1' : '')).then(function(d){
+    SC2.busy = false;
+    if (!d || !d.ok) { sc2El('sc2Body').innerHTML = '<div class="bstatCard"><div class="lkEmpty">Could not scout Kingdom ' + sc2Esc(kid) + ': ' + sc2Esc(sc2Err(d && d.error)) + '</div></div>'; return; }
+    SC2.data = d.enemy; SC2.ours = d.ours; SC2.recent = d.recent || SC2.recent; SC2.meta = { cached: d.cached, calls: d.calls };
+    sc2Render();
+  }).catch(function(e){ SC2.busy = false; sc2El('sc2Body').innerHTML = '<div class="bstatCard"><div class="lkEmpty">Scout failed: ' + sc2Esc(e.message) + '</div></div>'; });
+}
+function sc2Err(e){
+  if (e === 'http-404') return 'MightPulse does not know that kingdom.';
+  if (e === 'rate-limited') return 'MightPulse rate limit hit. Try again in a minute.';
+  return e || 'unknown error';
 }
 
-var BSTAT_BASE={infantry:{'1.0':[63,189],'1.1':[66,197],'1.2':[69,206],'1.3':[72,217],'1.4':[76,228],'1.5':[80,239],'2.0':[94,283],'2.1':[98,294],'2.2':[103,309],'2.3':[108,324],'2.4':[113,341],'2.5':[119,358],'3.0':[132,397],'3.1':[137,413],'3.2':[144,434],'3.3':[151,455],'3.4':[159,478],'3.5':[167,502],'4.0':[172,516],'4.1':[179,537],'4.2':[188,563],'4.3':[197,592],'4.4':[207,621],'4.5':[217,652],'5.0':[206,619],'5.1':[214,644],'5.2':[225,676],'5.3':[236,710],'5.4':[248,745],'5.5':[260,782],'6.0':[243,730],'6.1':[253,759],'6.2':[265,797],'6.3':[279,837],'6.4':[293,879],'6.5':[307,923],'7.0':[287,862],'7.1':[298,896],'7.2':[313,941],'7.3':[329,988],'7.4':[346,1038],'7.5':[363,1090],'8.0':[339,1017],'8.1':[353,1058],'8.2':[370,1111],'8.3':[389,1166],'8.4':[408,1224],'8.5':[429,1286],'9.0':[400,1200],'9.1':[416,1248],'9.2':[437,1310],'9.3':[459,1376],'9.4':[482,1445],'9.5':[506,1517],'10.0':[472,1416],'10.1':[491,1473],'10.2':[515,1546],'10.3':[541,1624],'10.4':[568,1705],'10.5':[597,1790],'11.0':[566,1699],'11.1':[589,1767],'11.2':[618,1855],'11.3':[649,1948],'11.4':[681,2045],'11.5':[716,2148]},cavalry:{'1.0':[189,63],'1.1':[197,66],'1.2':[206,69],'1.3':[217,72],'1.4':[228,76],'1.5':[239,80],'2.0':[283,94],'2.1':[294,98],'2.2':[309,103],'2.3':[324,108],'2.4':[341,113],'2.5':[358,119],'3.0':[397,132],'3.1':[413,137],'3.2':[434,144],'3.3':[455,151],'3.4':[478,159],'3.5':[502,167],'4.0':[516,172],'4.1':[537,179],'4.2':[563,188],'4.3':[592,197],'4.4':[621,207],'4.5':[652,217],'5.0':[619,206],'5.1':[644,214],'5.2':[676,225],'5.3':[710,236],'5.4':[745,248],'5.5':[782,260],'6.0':[730,243],'6.1':[759,253],'6.2':[797,265],'6.3':[837,279],'6.4':[879,293],'6.5':[923,307],'7.0':[862,287],'7.1':[896,298],'7.2':[941,313],'7.3':[988,329],'7.4':[1038,346],'7.5':[1090,363],'8.0':[1017,339],'8.1':[1058,353],'8.2':[1111,370],'8.3':[1166,389],'8.4':[1224,408],'8.5':[1286,429],'9.0':[1200,400],'9.1':[1248,416],'9.2':[1310,437],'9.3':[1376,459],'9.4':[1445,482],'9.5':[1517,506],'10.0':[1416,472],'10.1':[1473,491],'10.2':[1546,515],'10.3':[1624,541],'10.4':[1705,568],'10.5':[1790,597],'11.0':[1699,566],'11.1':[1767,589],'11.2':[1855,618],'11.3':[1948,649],'11.4':[2045,681],'11.5':[2148,716]},archer:{'1.0':[252,47],'1.1':[262,49],'1.2':[275,51],'1.3':[289,54],'1.4':[303,57],'1.5':[319,59],'2.0':[378,71],'2.1':[393,74],'2.2':[413,78],'2.3':[433,81],'2.4':[455,85],'2.5':[478,90],'3.0':[529,99],'3.1':[550,103],'3.2':[578,108],'3.3':[607,114],'3.4':[637,119],'3.5':[669,125],'4.0':[688,129],'4.1':[716,134],'4.2':[751,141],'4.3':[789,148],'4.4':[828,155],'4.5':[870,163],'5.0':[825,155],'5.1':[858,161],'5.2':[901,169],'5.3':[946,178],'5.4':[993,187],'5.5':[1043,196],'6.0':[974,183],'6.1':[1013,190],'6.2':[1064,200],'6.3':[1117,210],'6.4':[1173,220],'6.5':[1231,231],'7.0':[1149,215],'7.1':[1195,224],'7.2':[1255,235],'7.3':[1317,247],'7.4':[1383,259],'7.5':[1452,272],'8.0':[1356,254],'8.1':[1410,264],'8.2':[1481,277],'8.3':[1555,291],'8.4':[1633,306],'8.5':[1714,321],'9.0':[1600,300],'9.1':[1664,312],'9.2':[1747,328],'9.3':[1835,344],'9.4':[1926,361],'9.5':[2023,379],'10.0':[1888,354],'10.1':[1964,368],'10.2':[2062,387],'10.3':[2165,406],'10.4':[2273,426],'10.5':[2387,448],'11.0':[2266,390],'11.1':[2357,406],'11.2':[2474,426],'11.3':[2598,447],'11.4':[2728,470],'11.5':[2868,494]}};
-
-// Widget level 1-10 -> bonus %, confirmed in-game table.
-var BSTAT_WIDGET_PCT = {1:0,2:5,3:5,4:7.5,5:7.5,6:10,7:10,8:12.5,9:12.5,10:15};
-
-// Hero roster for the pickers: troop type, which SET (off/def), and the stat its widget boosts.
-// off = offensive widget (boosts atk or leth, feeds attack factor A);
-// def = defensive widget (boosts def or hea, feeds defense factor D).
-var BSTAT_HEROES = {
-  'Amadeus':{type:'infantry',set:'off',stat:'atk'}, 'Helga':{type:'infantry',set:'off',stat:'leth'},
-  'Petra':{type:'cavalry',set:'off',stat:'atk'}, 'Thrud':{type:'cavalry',set:'off',stat:'leth'},
-  'Ava':{type:'cavalry',set:'off',stat:'leth'}, 'Marlin':{type:'archer',set:'off',stat:'leth'},
-  'Rosa':{type:'archer',set:'off',stat:'leth'}, 'Yang':{type:'archer',set:'off',stat:'leth'},
-  'Alcar':{type:'infantry',set:'def',stat:'hea'}, 'Charles':{type:'infantry',set:'def',stat:'hea'},
-  'Triton':{type:'infantry',set:'def',stat:'def'}, 'Hilde':{type:'cavalry',set:'def',stat:'hea'},
-  'Margot':{type:'cavalry',set:'def',stat:'leth'}, 'Jabel':{type:'cavalry',set:'def',stat:'leth'},
-  'Vivian':{type:'archer',set:'def',stat:'def'}, 'Jaeger':{type:'archer',set:'def',stat:'hea'}
-};
-var BSTAT_HERO_WIDGET = BSTAT_HEROES; // same map; stat field drives widget maths
-var BSTAT_TYPES = ['infantry','cavalry','archer'];
-
-var BSTAT_SIDE = {
-  leth:'atk', atk:'atk', dmgDealt:'atk', skillDmg:'atk', enDefDown:'atk', enDmgTakenUp:'atk',
-  dmgTakenDown:'def', def:'def', hp:'def', enAtkDown:'def', enDmgDown:'def', enLethDown:'def'
-};
-function bstatMkStatic(name, op, vals, extra){ return Object.assign({ name:name, op:op, kind:'static', vals:vals,
-  chance:null, period:null, active:null, dot:null, restrict:null, cond:null }, extra||{}); }
-function bstatMkProc(name, op, vals, chance, extra){ return Object.assign(bstatMkStatic(name,op,vals,extra), { kind:'proc', chance:chance }); }
-
-// widget helper: role 'off'|'def', stat 'atk'|'leth'|'def'|'hea'
-function bstatMkWidget(role, stat){ return { role:role, stat:stat, vals:[5,7.5,10,12.5,15] }; }
-
-var BSTAT_REGISTRY = {
-  // ========================= GENERATION 7 (Mythic) =========================
-  'Ava': { gen:7, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkStatic('Dissolution','enDefDown',[5,10,15,20,25]),                                   // enemy total Defense down (static)
-    bstatMkStatic('Chiaroscuro','enDmgTakenUp',[10,20,30,40,50],{kind:'periodic',period:4,active:2}), // enemy +dmg-taken 2 of every 4 turns
-    bstatMkStatic('Light and Cold','leth',[5,10,15,20,25])
-  ]},
-  'Charles': { gen:7, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','hea'), exp:[
-    bstatMkStatic('Intimidation','enLethDown',[4,8,12,16,20]),   // enemy Lethality down (reduces enemy damage)
-    bstatMkStatic('Iron Bodies','dmgTakenDown',[4,8,12,16,20]),
-    bstatMkStatic('Great Justice','hp',[5,10,15,20,25])
-  ]},
-  'Wee & Woo': { gen:7, type:'archer', rarity:'mythic', widget:bstatMkWidget('def','atk'), exp:[
-    bstatMkStatic('Artillerymen','atk',[3,6,9,12,15],{pair:{op:'leth',vals:[2,4,6,8,10]}}),     // dual: +15 Atk & +10 Leth
-    bstatMkStatic('Chain Shelling','dmgDealt',[6,12,18,24,30],{cond:'enemyType',note:'vs Archer +30 / vs Infantry +25'}),
-    bstatMkProc('Boom Boom','dmgDealt',[50,50,50,50,50],0.50)
-  ]},
-
-  // ========================= GENERATION 6 (Mythic) =========================
-  'Sophia': { gen:6, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('def','leth'), exp:[
-    bstatMkProc('Arcane Pact','dmgTakenDown',[50,50,50,50,50],0.40),  // 40% chance -50% dmg taken (chance scales 8..40; magnitude 50)
-    bstatMkStatic('Terror - Deathblow','enDmgTakenUp',[40,80,120,160,200],{kind:'periodic',period:2,active:1,restrict:['cavalry'],cond:'terror'}),
-    bstatMkStatic('Terror - Annihilation','dmgDealt',[15,30,45,60,75],{cond:'terror'})
-  ]},
-  'Triton': { gen:6, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','def'), exp:[
-    bstatMkStatic('Command of Power','def',[5,10,15,20,25]),
-    bstatMkStatic('Warfare of Power','skillDmg',[6,12,18,24,30]),
-    bstatMkStatic('Oath of Power','hp',[4,8,12,16,20],{note:'Inf +20 / Cav+Arc +30 — per-type'})
-  ]},
-  'Yang': { gen:6, type:'archer', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkStatic('Avalanche','dmgDealt',[20,40,60,80,100],{kind:'periodic',period:4,active:1}), // extra strike every 4 turns
-    bstatMkProc('Ice Zone','dmgDealt',[20,40,60,80,100],0.40,{restrict:['archer']}),
-    bstatMkProc('Ambush','dmgDealt',[0,0,0,0,0],0.40,{note:'magnitude NOT on page — needs value'})
-  ]},
-
-  // ========================= GENERATION 5 (Mythic) =========================
-  'Thrud': { gen:5, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkStatic('Battle Hunger','dmgDealt',[3,6,9,12,15],{restrict:['infantry','archer'],pair:{op:'dmgTakenDown',vals:[3,6,9,12,15]}}),
-    bstatMkProc('Reckless Charge','dmgDealt',[20,40,60,80,100],0.20,{restrict:['cavalry']}),
-    bstatMkStatic('Ancestral Guidance','dmgDealt',[5,10,15,20,25],{kind:'periodic',period:4,active:2,note:'also -25% dmg-taken'})
-  ]},
-  'Long Fei': { gen:5, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','atk'), exp:[
-    bstatMkProc('Mighty Paragon','dmgTakenDown',[10,20,30,40,50],0.40),
-    bstatMkStatic('Celestial Sustenance','def',[5,10,15,20,25]),
-    bstatMkProc('Art of War','dmgDealt',[120,140,160,180,200],0.25)
-  ]},
-  'Vivian': { gen:5, type:'archer', rarity:'mythic', widget:bstatMkWidget('def','def'), exp:[
-    bstatMkStatic('Crouching Tiger','enDmgTakenUp',[5,10,15,20,25]),                             // static, global — strong
-    bstatMkStatic('Focus Fire','dmgDealt',[20,40,60,80,100],{kind:'periodic',period:4,active:1,note:'+15% enemy dmg-taken next hit'}),
-    bstatMkStatic('Trap of Greed','dmgDealt',[12,24,36,48,60],{kind:'periodic',period:4,active:1,restrict:['archer']})
-  ]},
-
-  // ========================= GENERATION 4 (Mythic) =========================
-  'Margot': { gen:4, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('def','leth'), exp:[
-    bstatMkStatic('Warbringer','atk',[5,10,15,20,25]),
-    bstatMkStatic('Subterfuge','dmgTakenDown',[4,8,12,16,20],{note:'dodge — MEASURED static (1,1,1), not 20% proc [HANDOVER fix]'}),
-    bstatMkProc('Sleight Hand','dmgDealt',[120,140,160,180,200],0.25,{restrict:['cavalry']})
-  ]},
-  'Alcar': { gen:4, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','hea'), exp:[
-    bstatMkStatic('Rescuing Hands','dmgTakenDown',[14,28,42,56,70],{kind:'periodic',period:5,active:2,restrict:['infantry','archer']}),
-    bstatMkStatic('Praetorian Will','dmgDealt',[20,40,60,80,100],{restrict:['infantry'],note:'Cav+Arc only +10'}),
-    bstatMkStatic('Capre Diem','dmgDealt',[12,24,36,48,60],{restrict:['infantry'],note:'also +25% enemy dmg-taken 1 turn'})
-  ]},
-  'Rosa': { gen:4, type:'archer', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkProc('Chaos Gambit','dmgDealt',[10,20,30,40,50],0.40),
-    bstatMkStatic('Rose of War','enDmgDown',[4,8,12,16,20]),
-    bstatMkStatic('Golden Rhythm','atk',[6,12,18,24,30],{restrict:['archer']})
-  ]},
-
-  // ========================= GENERATION 3 (Mythic) =========================
-  'Jaeger': { gen:3, type:'archer', rarity:'mythic', widget:bstatMkWidget('def','hea'), exp:[
-    bstatMkProc('The Tempest','dmgDealt',[8,16,24,32,40],0.20,{active:3}),
-    bstatMkProc('The Resistance','enLethDown',[10,20,30,40,50],0.20,{active:2}),
-    bstatMkStatic('The Celebration','hp',[5,10,15,20,25])
-  ]},
-  'Eric': { gen:3, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','def'), exp:[
-    bstatMkStatic('Holy Warrior','enAtkDown',[4,8,12,16,20]),
-    bstatMkStatic('Conviction','dmgTakenDown',[4,8,12,16,20]),
-    bstatMkStatic('Exhortation','hp',[5,10,15,20,25])
-  ]},
-  'Petra': { gen:3, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('off','atk'), exp:[
-    bstatMkProc('Evil Eye','enDmgTakenUp',[10,20,30,40,50],0.50),
-    bstatMkProc('The Favor','atk',[10,20,30,40,50],0.50),
-    bstatMkProc('The Shield','dmgTakenDown',[10,20,30,40,50],0.40,{note:'desc says 40% chance / 50% reduce'})
-  ]},
-
-  // ========================= GENERATION 2 (Mythic) =========================
-  'Hilde': { gen:2, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('def','hea'), exp:[
-    bstatMkStatic('Noble Path','atk',[3,6,9,12,15],{pair:{op:'def',vals:[2,4,6,8,10]}}),
-    bstatMkProc('Elixir of Strength','dmgDealt',[120,140,160,180,200],0.25),
-    bstatMkProc('Trial by Fire','dmgTakenDown',[50,50,50,50,50],0.40)
-  ]},
-  'Zoe': { gen:2, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','atk'), exp:[
-    bstatMkProc('Sundering Wound','dmgDealt',[8,16,24,32,40],0.20,{kind:'dot',dot:3}),
-    bstatMkStatic('Stoic','atk',[5,10,15,20,25]),
-    bstatMkProc('Infinite Arsenal','enDmgTakenUp',[10,20,30,40,50],0.50)
-  ]},
-  'Marlin': { gen:2, type:'archer', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkProc('Wild Card','dmgDealt',[50,50,50,50,50],0.40),
-    bstatMkProc('Rumhead','enLethDown',[10,20,30,40,50],0.20,{active:2}),
-    bstatMkProc('Dynamo','dmgDealt',[10,20,30,40,50],0.50)
-  ]},
-
-  // ========================= GENERATION 1 (Mythic) =========================
-  'Jabel': { gen:1, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('def','leth'), exp:[
-    bstatMkProc('Rally Flag','dmgTakenDown',[50,50,50,50,50],0.40),   // CORRECTED: defensive proc (doc4 was wrong)
-    bstatMkProc("Hero's Domain",'dmgDealt',[10,20,30,40,50],0.50),
-    bstatMkStatic('Youthful Rage','leth',[5,10,15,20,25])
-  ]},
-  'Amadeus': { gen:1, type:'infantry', rarity:'mythic', widget:bstatMkWidget('off','atk'), exp:[
-    bstatMkStatic('Battle Ready','leth',[5,10,15,20,25]),
-    bstatMkStatic('Way of the Blade','atk',[5,10,15,20,25]),
-    bstatMkProc('Unrighteous Strike','dmgDealt',[50,50,50,50,50],0.40)
-  ]},
-  'Helga': { gen:1, type:'infantry', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkProc('Oath of Guardian','dmgTakenDown',[50,50,50,50,50],0.40),
-    bstatMkStatic('Echoes of Valhalla','atk',[5,10,15,20,25]),
-    bstatMkStatic("Nature's Balance",'leth',[5,10,15,20,25])
-  ]},
-  'Saul': { gen:1, type:'archer', rarity:'mythic', widget:bstatMkWidget('def','atk'), exp:[
-    bstatMkStatic('Taskforce Training','def',[2,4,6,8,10],{pair:{op:'hp',vals:[3,6,9,12,15]}}),
-    bstatMkStatic('Resourceful','noncombat',[0,0,0,0,0]),
-    bstatMkStatic('Positional Batter','leth',[5,10,15,20,25])
-  ]},
-
-  // ============================ EPIC (no widget) ===========================
-  'Chenko': { gen:1, type:'cavalry', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('Stand of Arms','leth',[5,10,15,20,25]),
-    bstatMkStatic('Shield Wall','dmgTakenDown',[4,8,12,16,20])
-  ]},
-  'Yeonwoo': { gen:1, type:'archer', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('On Guard','leth',[5,10,15,20,25]),
-    bstatMkStatic('Well-Traveled','noncombat',[0,0,0,0,0])
-  ]},
-  'Amane': { gen:1, type:'archer', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('Tri-Phalanx','atk',[5,10,15,20,25]),
-    bstatMkStatic('Exorcism','noncombat',[0,0,0,0,0])
-  ]},
-  'Gordon': { gen:1, type:'cavalry', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('Super Nutrients','hp',[5,10,15,20,25]),
-    bstatMkStatic('Trash Talk','atk',[5,10,15,20,25])
-  ]},
-  'Howard': { gen:1, type:'infantry', rarity:'epic', widget:null, exp:[
-    bstatMkStatic("Defenders' Edge",'dmgTakenDown',[4,8,12,16,20]),
-    bstatMkStatic('Weaken','enAtkDown',[4,8,12,16,20])
-  ]},
-  'Quinn': { gen:1, type:'archer', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('Sixth Sense','dmgTakenDown',[4,8,12,16,20]),
-    bstatMkProc('Precision Shot','dmgDealt',[50,50,50,50,50],0.50)
-  ]},
-  'Fahd': { gen:1, type:'cavalry', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('Desert Eclipse','enDmgDown',[4,8,12,16,20]),
-    bstatMkStatic('Pathfinder','noncombat',[0,0,0,0,0])
-  ]}
-};
-
-// ---------------------------------------------------------------------------
-// EV contribution of one skill (for the deterministic Ranking tab).
-//   static  -> magnitude
-//   proc    -> magnitude × chance
-//   periodic-> magnitude × (active/period)
-//   dot     -> magnitude × chance × dot   (avg per-turn × turns, rough)
-// Returns { op, side, value, applies(troopType) }.
-// ---------------------------------------------------------------------------
-function bstatSkillEVs(skill, level){
-  if(skill.op === 'noncombat') return [];
-  if(skill.cond) return [];   // conditional (terror/lowHealth/enemyType): sim-only, excluded from EV
-  var lv = Math.max(1, Math.min(5, level||5));
-  function ev(op, vals){
-    var mag = (vals && vals[lv-1]) || 0, v = mag;
-    if(skill.kind === 'proc')     v = mag * (skill.chance||0);
-    if(skill.kind === 'periodic') v = mag * ((skill.active||1) / (skill.period||1));
-    if(skill.kind === 'dot')      v = mag * (skill.chance||1) * (skill.dot||1);
-    return { op:op, side:BSTAT_SIDE[op], value:v, restrict:skill.restrict };
-  }
-  var out = [ ev(skill.op, skill.vals) ];
-  if(skill.pair) out.push(ev(skill.pair.op, skill.pair.vals));
-  return out;
+// ── render ──
+function sc2Render(){
+  var rc = sc2El('sc2Recent');
+  if (rc) rc.innerHTML = SC2.recent.length ? '<span class="sc2Lbl">RECENT</span>' + SC2.recent.map(function(r){
+    return '<button class="sc2Chip" data-sc="recent" data-kid="' + sc2Esc(r.kid) + '">' + sc2Esc(r.kid) + (r.name ? ' · ' + sc2Esc(r.name) : '') + '</button>'; }).join('') : '';
+  var tabs = sc2El('sc2Tabs'), body = sc2El('sc2Body'), head = sc2El('sc2Head');
+  if (!SC2.data) { if (tabs) tabs.innerHTML = ''; head.innerHTML = ''; body.innerHTML = '<div class="bstatCard"><div class="lkEmpty">Enter a kingdom number and press Scout. One scout costs 1 MightPulse call and is kept for 6 hours.</div></div>'; return; }
+  var E = sc2Analyze(SC2.data), O = sc2Analyze(SC2.ours), V = sc2Verdict(E, O);
+  tabs.innerHTML = SC2_VIEWS.map(function(v){ return '<div class="bstatSubtab' + (SC2.view === v[0] ? ' active' : '') + '" data-sc="view" data-v="' + v[0] + '">' + v[1] + '<i>' + v[2] + '</i></div>'; }).join('');
+  var view = SC2.view === 'alliances' ? sc2ViewAllies(E, O) : SC2.view === 'players' ? sc2ViewPlayers(E, O) : SC2.view === 'h2h' ? sc2ViewH2H(E, O) : sc2ViewOverview(E, O, V);
+  head.innerHTML = sc2Status() + sc2Head(E, V);
+  body.innerHTML = view;
+}
+function sc2Status(){
+  var at = SC2.data.at || 0;
+  return '<div class="sc2Status"><span><i class="sc2Live"></i>Fetched ' + sc2Time(at) + ' from MightPulse' + (SC2.meta && SC2.meta.cached ? ' (cached)' : '') + '</span>'
+    + '<span>Kept until ' + sc2Time(at + 6 * 3600000) + '</span><span>This scout: <b>' + (SC2.meta && SC2.meta.cached ? '0 calls' : '1 call') + '</b> · alliance roster +1 · player card +1</span>'
+    + '<button class="bstatBtnGhost" data-sc="fresh">Re-scout now</button></div>';
+}
+function sc2Head(E, V){
+  var ov = E.ov, chips = [];
+  if (ov.player_count) chips.push(Number(ov.player_count).toLocaleString('en-US') + ' players');
+  if (ov.alliance_count) chips.push(ov.alliance_count + ' alliances');
+  if (ov.age_days) chips.push(ov.age_days + ' days old');
+  return '<div class="sc2Hero"><div class="sc2HeroL"><div class="sc2Shield">' + sc2Esc(SC2.kid) + '</div><div><div class="sc2Name">' + sc2Esc(ov.name || ('Kingdom ' + SC2.kid)) + '</div><div class="sc2Chips">'
+    + chips.map(function(c){ return '<span>' + sc2Esc(c) + '</span>'; }).join('') + (ov.health ? '<span class="h">Health ' + sc2Esc(ov.health) + '</span>' : '') + '</div></div></div>'
+    + '<div class="sc2HeroR"><div><div class="sc2K">THREAT</div><div class="sc2Verdict" style="color:' + V.col + '">' + V.label + '</div></div>'
+    + (V.gap ? '<div><div class="sc2Big" style="color:' + V.col + '">' + V.gap.toFixed(1) + 'x</div><div class="sc2Sub">their #1 vs our #1</div></div>'
+      + '<div><div class="sc2Big" style="color:' + V.col + '">' + V.tot.toFixed(2) + 'x</div><div class="sc2Sub">total power vs 1057</div></div>' : '') + '</div></div>';
+}
+function sc2ViewOverview(E, O, V){
+  var allies = sc2Allies(SC2.data), o = O || {};
+  var grades = [['WHALES', E.whales, o.whales, 'governors over 700M'], ['RALLY-CAPABLE', E.rally, o.rally, 'Mystic Trial ' + SC2_RALLY.toLocaleString('en-US') + '+'],
+    ['HERO DEPTH', sc2Fmt(E.hero), O ? sc2Fmt(o.hero) : '-', 'avg single hero, top 20'], ['ACTIVE 7 DAYS', E.active, O ? o.active : '-', 'players seen this week']];
+  var g = '<div class="bstatCard"><div class="bstatCardT">Threat read <span class="bstatHint">computed from their boards · enemy vs 1057</span></div><div class="sc2Grades">'
+    + grades.map(function(x){ return '<div class="sc2Grade"><div class="sc2K">' + x[0] + '</div><div><b class="e">' + x[1] + '</b> <span>vs</span> <b class="o">' + (x[2] == null ? '-' : x[2]) + '</b></div><div class="sc2Sub">' + x[3] + '</div></div>'; }).join('')
+    + '</div><div class="sc2Call"><span>CALL</span>' + sc2Esc(sc2Call(V, allies)) + '</div></div>';
+  var P = [['Troops', 'troop_power'], ['Hero total', 'hero_total'], ['Research', 'research_power'], ['Masters', 'master_power'], ['Pets', 'pet_power'], ['Gov. gear', 'governor_gear_power']];
+  var eo = E.ov, oo = o.ov || {}, max = 1;
+  P.forEach(function(p){ max = Math.max(max, Number(eo[p[1]]) || 0, Number(oo[p[1]]) || 0); });
+  var parts = '<div class="bstatCard"><div class="bstatCardT">Where their power sits <span class="bstatHint">billions · enemy / ours</span></div>'
+    + P.filter(function(p){ return Number(eo[p[1]]) || Number(oo[p[1]]); }).map(function(p){ var e = Number(eo[p[1]]) || 0, w = Number(oo[p[1]]) || 0;
+      return '<div class="sc2Part"><span>' + p[0] + '</span><div><i class="e" style="width:' + (e / max * 100).toFixed(1) + '%"></i><i class="o" style="width:' + (w / max * 100).toFixed(1) + '%"></i></div><b><em class="e">' + sc2B(e) + '</em> / <em class="o">' + sc2B(w) + '</em></b></div>'; }).join('') + '</div>';
+  var K = [['TOTAL POWER', sc2F(eo.power), sc2F(oo.power)], ['POWER GAIN 7D', sc2F(eo.power_gain_7d, '+'), sc2F(oo.power_gain_7d, '+')], ['KILLS', sc2F(eo.kills), sc2F(oo.kills)],
+    ['TC PUSHERS 7D', eo.tc_pushers_7d || '-', oo.tc_pushers_7d || '-'], ['ACTIVE 30D', eo.active_30d || '-', oo.active_30d || '-'], ['HEALTH', eo.health || '-', oo.health || '-']];
+  var pulse = '<div class="bstatCard"><div class="bstatCardT">Kingdom pulse <span class="bstatHint">enemy / ours</span></div><div class="sc2Pulse">'
+    + K.map(function(k){ return '<div><div class="sc2K">' + k[0] + '</div><b class="e">' + sc2Esc(k[1]) + '</b> <b class="o sm">/ ' + sc2Esc(k[2]) + '</b></div>'; }).join('') + '</div></div>';
+  var br = SC2.brief[SC2.kid];
+  var brief = '<div class="bstatCard"><div class="bstatCardT">Tactical brief</div>' + (br && br.text ? '<div class="sc2Brief">' + sc2Esc(br.text) + '</div>'
+    : '<div class="sc2Row"><button class="bstatBtnGold" data-sc="brief"' + (br && br.busy ? ' disabled' : '') + '>' + (br && br.busy ? 'Writing...' : 'Generate brief') + '</button><span class="sc2Sub">' + sc2Esc((br && br.err) || 'Writes a short war plan from the numbers above.') + '</span></div>') + '</div>';
+  return g + '<div class="sc2Two">' + parts + pulse + '</div>' + brief;
+}
+function sc2ViewAllies(){
+  var allies = sc2Allies(SC2.data), max = allies.length ? allies[0].power : 1;
+  if (!allies.length) return '<div class="bstatCard"><div class="lkEmpty">No alliance board in this scout.</div></div>';
+  return '<div class="bstatCard"><div class="bstatCardT">Alliance blocs <span class="bstatHint">alliance power board · open one to load its roster (+1 call, kept 6 h)</span></div>'
+    + allies.map(function(a, i){ var open = SC2.open === a.tag, r = SC2.allies[a.tag];
+      var inner = !open ? '' : !r ? '<div class="sc2Roster"><div class="sc2Sub">Loading roster...</div></div>' : r.error ? '<div class="sc2Roster"><div class="sc2Sub">Roster unavailable: ' + sc2Esc(sc2Err(r.error)) + '</div></div>'
+        : '<div class="sc2Roster"><div class="sc2K">ROSTER · TOP 8 OF ' + (r.count || r.members.length) + ' · LOADED ' + sc2Time(r.at) + '</div>' + r.members.slice(0, 8).map(function(m){
+          return '<div class="sc2RosterRow"><span>' + sc2Esc(m.name) + '</span><b>' + sc2Fmt(m.power) + '</b><i>' + sc2Esc(m.igRank || '') + '</i></div>'; }).join('') + '</div>';
+      return '<button class="sc2Ally' + (open ? ' on' : '') + '" data-sc="ally" data-tag="' + sc2Esc(a.tag) + '"><span class="r">' + (i + 1) + '</span><span class="t">' + sc2Esc(a.tag) + '</span>'
+        + '<span class="mxScoreBar' + (i ? ' dim' : '') + '"><i style="width:' + (a.power / max * 100).toFixed(1) + '%"></i></span><b>' + sc2Fmt(a.power) + '</b><span>' + (a.members || '-') + ' mem</span><span class="rl">' + a.rally + ' leaders</span><span>' + (open ? '-' : '+') + '</span></button>' + inner; }).join('')
+    + '<div class="sc2Sub" style="margin-top:8px">Leaders = governors with Mystic Trial ' + SC2_RALLY.toLocaleString('en-US') + '+ on the board.</div></div>';
+}
+function sc2PlayerMap(){
+  var m = {};
+  SC2_BOARDS.forEach(function(b){ sc2Rows(SC2.data, b[0]).forEach(function(r){ var k = r.g || r.n; (m[k] = m[k] || { n: r.n, t: r.t, g: r.g })[b[0]] = r.s; }); });
+  return m;
+}
+function sc2ViewPlayers(E, O){
+  var map = sc2PlayerMap(), rows = sc2Rows(SC2.data, SC2.board), ourTop = O ? O.top : 0;
+  var chips = SC2_BOARDS.filter(function(b){ return sc2Board(SC2.data, b[0]); }).map(function(b){ return '<button class="lkChip' + (SC2.board === b[0] ? ' on' : '') + '" data-sc="board" data-b="' + b[0] + '">' + b[1] + '</button>'; }).join('');
+  var lim = SC2.all ? rows.length : Math.min(25, rows.length), label = (SC2_BOARDS.filter(function(b){ return b[0] === SC2.board; })[0] || [0, 'Score'])[1];
+  var tr = rows.slice(0, lim).map(function(r){ var p = map[r.g || r.n] || {}, pw = p.personal_power || 0, ratio = ourTop && pw ? pw / ourTop : 0;
+    return '<tr class="sc2Tr' + (SC2.sel === String(r.g || r.n) ? ' on' : '') + '" data-sc="player" data-id="' + sc2Esc(r.g || r.n) + '"><td class="mono">' + r.r + '</td><td><b>' + sc2Esc(r.n) + '</b></td><td class="t">' + sc2Esc(r.t) + '</td>'
+      + '<td class="num g">' + (SC2.board === 'mystic_trial' || SC2.board === 'town_center' ? Number(r.s).toLocaleString('en-US') : sc2Fmt(r.s)) + '</td><td class="num">' + (pw ? sc2Fmt(pw) : '-') + '</td>'
+      + '<td class="num">' + (ratio ? '<span class="sc2Ratio ' + (ratio >= 1 ? 'hi' : 'lo') + '">' + ratio.toFixed(ratio >= 1 ? 1 : 2) + 'x</span>' : '-') + '</td></tr>'; }).join('');
+  var table = '<div class="bstatCard lkList"><div class="lkChips" style="margin-bottom:12px">' + chips + '</div><div class="sc2TblWrap"><table class="sc2Tbl"><thead><tr><th>#</th><th>PLAYER</th><th>ALLY</th><th class="num">' + sc2Esc(label.toUpperCase()) + '</th><th class="num">POWER</th><th class="num">VS OUR #1</th></tr></thead><tbody>' + tr + '</tbody></table></div>'
+    + (rows.length > 25 ? '<button class="bstatBtnGhost" data-sc="all" style="margin-top:10px">' + (SC2.all ? 'Top 25 only' : 'Show all ' + rows.length) + '</button>' : '') + '</div>';
+  return '<div class="lkWrap">' + table + '<div class="bstatCard lkSide sc2Card">' + sc2PlayerCard(map) + '</div></div>';
+}
+function sc2PlayerCard(map){
+  var p = SC2.sel && map[SC2.sel];
+  if (!p) return '<div class="lkEmpty">Click a player for their card.</div>';
+  var c = p.g && SC2.cards[p.g], stat = function(l, v){ return '<div class="lkStat"><div class="lkStatL">' + l + '</div><div class="lkStatV">' + v + '</div></div>'; };
+  var h = '<div class="sc2K">PLAYER CARD</div><div class="lkDName">' + sc2Esc(p.n) + '</div><div class="lkDSub">[' + sc2Esc(p.t || '-') + '] · K' + sc2Esc(SC2.kid) + (p.g ? ' · ID ' + sc2Esc(p.g) : '') + '</div>'
+    + '<div class="lkGrid">' + stat('POWER', p.personal_power ? sc2Fmt(p.personal_power) : '-') + stat('KILLS', p.kills ? sc2Fmt(p.kills) : '-')
+    + stat('MYSTIC TRIAL', p.mystic_trial ? Number(p.mystic_trial).toLocaleString('en-US') : '-') + stat('PET POWER', p.pet_power ? sc2Fmt(p.pet_power) : '-') + '</div>';
+  if (!p.g) return h;
+  if (!c) return h + '<button class="sc2Load" data-sc="card" data-id="' + sc2Esc(p.g) + '">Load heroes and gear · 1 call</button>';
+  if (c.busy) return h + '<div class="sc2Sub" style="margin-top:12px">Loading card...</div>';
+  if (c.error) return h + '<div class="sc2Sub" style="margin-top:12px">Card unavailable: ' + sc2Esc(sc2Err(c.error)) + '</div>';
+  var heroes = (c.heroes || []).slice(0, 5);
+  return h + '<div class="sc2K" style="margin-top:14px">HEROES</div>' + heroes.map(function(x){ var g = x.gear || [], red = g.filter(function(i){ return i.red; }).length;
+    return '<div class="kdHero"><b>' + sc2Esc(x.name) + '</b> <span class="sc2Sub">lv ' + (x.level || '-') + (x.stars != null ? ' · ' + x.stars + ' stars' : '') + (g.length ? ' · gear ' + red + '/' + g.length + ' red' : '') + '</span></div>'; }).join('')
+    + (c.base && c.base.tc ? '<div class="sc2Sub" style="margin-top:8px">Town Center ' + c.base.tc + '</div>' : '') + '<div class="sc2Sub" style="margin-top:8px">Loaded ' + sc2Time(c.at) + ' · kept 2 h</div>';
+}
+function sc2ViewH2H(E, O){
+  if (!O) return '<div class="bstatCard"><div class="lkEmpty">Our own kingdom has no synced data yet. Run Admin, Sync now, then scout again.</div></div>';
+  var eo = E.ov, oo = O.ov;
+  var H = [['TOTAL POWER', E.power, O.power, 1], ['#1 GOVERNOR', E.top, O.top, 1], ['TOP 10 AVG', E.top10, O.top10, 1], ['KILLS', eo.kills, oo.kills, 1], ['TROOPS', eo.troop_power, oo.troop_power, 1],
+    ['HERO TOTAL', eo.hero_total, oo.hero_total, 1], ['PETS', eo.pet_power, oo.pet_power, 1], ['WHALES', E.whales, O.whales, 0], ['RALLY-CAPABLE', E.rally, O.rally, 0], ['ACTIVE 7D', E.active, O.active, 0]];
+  return '<div class="bstatCard"><div class="sc2H2HTop"><div><b class="e">K' + sc2Esc(SC2.kid) + ' ' + sc2Esc(eo.name || '') + '</b><div class="sc2Sub">scouted ' + sc2Time(SC2.data.at) + '</div></div><div class="sc2Vs">VS</div>'
+    + '<div class="r"><b class="o">K1057 ' + sc2Esc(oo.name || '') + '</b><div class="sc2Sub">nightly copy · ' + sc2Time(SC2.ours.at) + '</div></div></div>'
+    + H.map(function(r){ var e = Number(r[1]) || 0, o = Number(r[2]) || 0, m = Math.max(e, o, 1), ew = e > o, f = function(v){ return r[3] ? sc2Fmt(v) : String(v); };
+      return '<div class="sc2H2H"><div class="l"><b class="' + (ew ? 'e' : 'n') + '">' + f(e) + '</b><span class="bar rtl"><i class="' + (ew ? 'e' : 'n') + '" style="width:' + (e / m * 100).toFixed(1) + '%"></i></span></div><div class="m">' + r[0] + '</div>'
+        + '<div class="l"><span class="bar"><i class="' + (!ew ? 'o' : 'n') + '" style="width:' + (o / m * 100).toFixed(1) + '%"></i></span><b class="' + (!ew ? 'o' : 'n') + '">' + f(o) + '</b></div></div>'; }).join('') + '</div>';
 }
 
-// Resolve a LEADER's SkillMod for one troop type + side ('atk'|'def').
-// Leader fires ALL expedition skills of ALL heroes in the trio (+ any 'extra' paired ops).
-// Rule: sum within an op, multiply across distinct ops.
-function bstatLeaderMod(heroNames, troopType, side, levels){
-  var byOp = {};
-  (heroNames||[]).forEach(function(name){
-    var h = BSTAT_REGISTRY[name]; if(!h) return;
-    (h.exp||[]).forEach(function(sk){
-      bstatSkillEVs(sk, (levels && levels[name]) || 5).forEach(function(ev){
-        if(ev.side !== side) return;
-        if(ev.restrict && ev.restrict.indexOf(troopType) === -1) return; // restricted, wrong type
-        byOp[ev.op] = (byOp[ev.op] || 0) + ev.value;
-      });
-    });
+// ── actions ──
+function sc2LoadAlly(tag){
+  if (SC2.allies[tag]) return;
+  sc2Get('/scout/alliance?kid=' + SC2.kid + '&tag=' + encodeURIComponent(tag)).then(function(d){ SC2.allies[tag] = d && d.ok ? d.alliance : { error: (d && d.error) || 'error' }; sc2Render(); })
+    .catch(function(e){ SC2.allies[tag] = { error: e.message }; sc2Render(); });
+}
+function sc2LoadCard(id){
+  SC2.cards[id] = { busy: true }; sc2Render();
+  sc2Get('/scout/player?id=' + encodeURIComponent(id)).then(function(d){ SC2.cards[id] = d && d.ok ? d.card : { error: (d && d.error) || 'error' }; sc2Render(); })
+    .catch(function(e){ SC2.cards[id] = { error: e.message }; sc2Render(); });
+}
+function sc2Brief(){
+  var E = sc2Analyze(SC2.data), O = sc2Analyze(SC2.ours), V = sc2Verdict(E, O), kid = SC2.kid;
+  SC2.brief[kid] = { busy: true }; sc2Render();
+  var payload = { kingdom: kid, name: E.ov.name || '', snapshot: SC2.data.at, threat: V.label, topGap: V.gap ? V.gap.toFixed(2) + 'x' : 'n/a', totalGap: V.tot ? V.tot.toFixed(2) + 'x' : 'n/a',
+    enemy: { power: sc2Fmt(E.power), top: E.topName + ' ' + sc2Fmt(E.top), whales: E.whales, rallyCapable: E.rally, active7d: E.active, health: E.ov.health || '' },
+    ours: O ? { power: sc2Fmt(O.power), top: O.topName + ' ' + sc2Fmt(O.top), whales: O.whales, rallyCapable: O.rally, active7d: O.active, health: O.ov.health || '' } : null,
+    alliances: sc2Allies(SC2.data).slice(0, 6).map(function(a){ return { tag: a.tag, power: sc2Fmt(a.power), members: a.members, rallyCapable: a.rally }; }) };
+  sc2Get('/scout/brief', { method: 'POST', body: JSON.stringify({ payload: payload }) }).then(function(d){
+    SC2.brief[kid] = d && d.ok ? { text: d.brief } : { err: 'Brief unavailable: ' + ((d && d.error) || 'error') }; sc2Render();
+  }).catch(function(e){ SC2.brief[kid] = { err: 'Brief failed: ' + e.message }; sc2Render(); });
+}
+function sc2Wire(){
+  var pg = sc2El('page-scout'); if (!pg || pg._wired) return; pg._wired = true;
+  var form = sc2El('sc2Form');
+  if (form) form.addEventListener('submit', function(e){ e.preventDefault(); sc2Run(sc2El('sc2Kid').value); });
+  pg.addEventListener('click', function(e){
+    var b = e.target.closest('[data-sc]'); if (!b) return;
+    var a = b.getAttribute('data-sc');
+    if (a === 'recent') { sc2El('sc2Kid').value = b.getAttribute('data-kid'); return sc2Run(b.getAttribute('data-kid')); }
+    if (a === 'fresh') return sc2Run(SC2.kid, true);
+    if (a === 'view') { SC2.view = b.getAttribute('data-v'); return sc2Render(); }
+    if (a === 'board') { SC2.board = b.getAttribute('data-b'); return sc2Render(); }
+    if (a === 'all') { SC2.all = !SC2.all; return sc2Render(); }
+    if (a === 'player') { SC2.sel = b.getAttribute('data-id'); return sc2Render(); }
+    if (a === 'card') return sc2LoadCard(b.getAttribute('data-id'));
+    if (a === 'brief') return sc2Brief();
+    if (a === 'ally') { var t = b.getAttribute('data-tag'); SC2.open = SC2.open === t ? '' : t; sc2Render(); if (SC2.open) sc2LoadAlly(t); }
   });
-  var mult = 1;
-  Object.keys(byOp).forEach(function(op){ mult *= (1 + byOp[op] / 100); });
-  return mult;
-}
-
-// Resolve JOINERS' SkillMod. Each joiner = FIRST expedition skill only.
-// Proc first-skills DO NOT stack across identical copies (4 Marlin = 1 roll);
-// static first-skills DO stack additively within their op.
-function bstatJoinerMod(joinerNames, troopType, side){
-  var byOp = {}, seenProc = {};
-  (joinerNames||[]).forEach(function(name){
-    var h = BSTAT_REGISTRY[name]; if(!h || !h.exp || !h.exp[0]) return;
-    var sk = h.exp[0];
-    if(sk.kind === 'proc' || sk.kind === 'dot'){
-      var key = name + ':' + sk.name;
-      if(seenProc[key]) return;            // identical proc copy -> count once
-      seenProc[key] = true;
-    }
-    bstatSkillEVs(sk, 5).forEach(function(ev){
-      if(ev.side !== side) return;
-      if(ev.restrict && ev.restrict.indexOf(troopType) === -1) return;
-      byOp[ev.op] = (byOp[ev.op] || 0) + ev.value;
-    });
-  });
-  var mult = 1;
-  Object.keys(byOp).forEach(function(op){ mult *= (1 + byOp[op] / 100); });
-  return mult;
-}
-
-// [names] from a hero set { infantry:{hero}, cavalry:{hero}, archer:{hero} }
-function bstatHeroNames(set){ return ["infantry","cavalry","archer"].map(function(t){ return set&&set[t]&&set[t].hero; }).filter(Boolean); }
-
-function bstatN(v){ var n=Number(v); return isFinite(n)?n:0; }
-
-function bstatBase(type, tierStr){
-  var tbl=BSTAT_BASE[type]||{};
-  if(tbl[tierStr]) return tbl[tierStr];
-  var t=String(tierStr||'10.0').split('.')[0]+'.0';
-  return tbl[t]||tbl['10.0']||[472,1416];
-}
-function bstatWidgetMult(heroSet, stat){
-  var mult=1;
-  BSTAT_TYPES.forEach(function(t){
-    var h=heroSet&&heroSet[t]; if(!h||!h.hero) return;
-    var meta=BSTAT_HERO_WIDGET[h.hero]; if(!meta||meta.stat!==stat) return;
-    var pct=BSTAT_WIDGET_PCT[Math.max(1,Math.min(10,bstatN(h.widgetLv)))]||0;
-    mult*=(1+pct/100);
-  });
-  return mult;
-}
-// Client mirror of server bstatScore — MUST match exactly.
-function bstatScoreLocal(row,w){
-  var rAtk=w.ratioAtk||{infantry:50,cavalry:20,archer:30};
-  var rDef=w.ratioDef||{infantry:60,cavalry:40,archer:0};
-  var sumA=(rAtk.infantry+rAtk.cavalry+rAtk.archer)||1;
-  var sumD=(rDef.infantry+rDef.cavalry+rDef.archer)||1;
-  var wAtk=bstatWidgetMult(row.heroesOff,'atk'), wLeth=bstatWidgetMult(row.heroesOff,'leth');
-  var wDef=bstatWidgetMult(row.heroesDef,'def'), wHea=bstatWidgetMult(row.heroesDef,'hea');
-  var offNames=bstatHeroNames(row.heroesOff), defNames=bstatHeroNames(row.heroesDef);
-  var perType={}, blendA=0, blendD=0;
-  BSTAT_TYPES.forEach(function(t){
-    var s=(row.troops&&row.troops[t])||{};
-    var base=bstatBase(t,(row.tiers&&row.tiers[t])||'10.0');
-    var skA=bstatLeaderMod(offNames,t,'atk'), skD=bstatLeaderMod(defNames,t,'def');
-    var A=(1+bstatN(s.atk)/100)*wAtk*(1+bstatN(s.leth)/100)*wLeth*skA;
-    var D=(1+bstatN(s.def)/100)*wDef*(1+bstatN(s.hp)/100)*wHea*skD;
-    perType[t]={A:Math.round(A*1000)/1000, D:Math.round(D*1000)/1000, skillA:Math.round(skA*1000)/1000, skillD:Math.round(skD*1000)/1000, atkPower:base[0]*A, defPower:base[1]*D};
-    blendA+=(bstatN(rAtk[t])/sumA)*base[0]*A;
-    blendD+=(bstatN(rDef[t])/sumD)*base[1]*D;
-  });
-  var cap=Math.max(1,bstatN(row.rallyCap));
-  var capTerm=Math.sqrt(cap/(w.capMedian||1100000));
-  var scale=w.scale||0.0008;
-  return { perType:perType, atk:Math.round(blendA*capTerm*scale), def:Math.round(blendD*capTerm*scale) };
-}
-
-var TYPES = ['infantry','cavalry','archer'];
-var COUNTER = { infantry:'cavalry', cavalry:'archer', archer:'infantry' }; // A counters COUNTER[A]
-
-// seeded PRNG (mulberry32) so a run is reproducible
-function bstatRng(seed){ var a = seed>>>0; return function(){
-  a |= 0; a = (a + 0x6D2B79F5) | 0;
-  var t = Math.imul(a ^ (a>>>15), 1 | a);
-  t = (t + Math.imul(t ^ (t>>>7), 61 | t)) ^ t;
-  return ((t ^ (t>>>14)) >>> 0) / 4294967296;
-}; }
-
-// Flatten a trio's Expedition skills into per-op contributors, tagged with the
-// side they act on ('atk' = outgoing, 'def' = incoming mitigation).
-function bstatSideEntries(heroNames, levels){
-  var ents = [];
-  (heroNames||[]).forEach(function(name){
-    var h = REG[name]; if(!h) return;
-    var lv = (levels && levels[name]) || 5;
-    (h.exp||[]).forEach(function(sk){
-      if(sk.op === 'noncombat') return;
-      function push(op, vals){ ents.push({ op:op, side:SIDE[op], vals:vals, lv:lv,
-        kind:sk.kind, chance:sk.chance, period:sk.period, active:sk.active||1,
-        dot:sk.dot, restrict:sk.restrict, cond:sk.cond }); }
-      push(sk.op, sk.vals);
-      if(sk.pair) push(sk.pair.op, sk.pair.vals);
-    });
-  });
-  return ents;
-}
-
-// Instantaneous multiplier for one side+direction, rolling procs/periodics this attack.
-//   want='atk' (outgoing) or 'def' (incoming mitigation); terrorActive/hpFrac gate conditionals.
-function bstatRollMult(ents, want, turn, rng, myType, enemyType, terrorActive, hpFrac){
-  var byOp = {};
-  for(var i=0;i<ents.length;i++){
-    var e = ents[i]; if(e.side !== want) continue;
-    if(e.kind === 'dot') continue;                            // DoT handled as over-time damage
-    if(e.restrict && e.restrict.indexOf(myType) === -1) continue;
-    if(e.cond === 'terror' && !terrorActive) continue;        // terror gate
-    if(e.cond === 'lowHealth' && !(hpFrac < 0.5)) continue;   // low-health gate (hook)
-    var mag = e.vals[Math.max(1,Math.min(5,e.lv))-1] || 0;
-    var on = true;
-    if(e.kind === 'proc') on = rng() < (e.chance||0);
-    else if(e.kind === 'periodic') on = (turn % (e.period||1)) === 0;
-    if(e.cond === 'enemyType'){                               // Chain Shelling vs target type
-      if(enemyType === 'infantry') mag = mag * (25/30);
-      else if(enemyType !== 'archer') on = false;
-    }
-    if(on) byOp[e.op] = (byOp[e.op]||0) + mag;
-  }
-  var mult = 1; for(var kk in byOp) mult *= (1 + byOp[kk]/100);
-  return mult;
-}
-
-function bstatTotal(sq){ return sq.infantry.n + sq.cavalry.n + sq.archer.n; }
-function bstatFront(sq, ambushArcher){
-  if(ambushArcher && sq.archer.n > 0) return 'archer';
-  if(sq.infantry.n > 0) return 'infantry';
-  if(sq.cavalry.n > 0) return 'cavalry';
-  if(sq.archer.n > 0) return 'archer';
-  return null;
-}
-
-// One battle. Fully models Terror (self-enabling from round 2 when a terror hero is deployed)
-// and DoT (proc registers an over-time damage stream on the target). Returns result.
-function bstatOneBattle(A, B, rng, fatigue, k){
-  fatigue = fatigue || 1; k = k || 0.05;
-  function cp(s){ var o={}; TYPES.forEach(function(t){ o[t]={n:s[t].n, n0:s[t].n||1, atk:s[t].atk, hp:s[t].hp, def:s[t].def, dots:[]}; }); return o; }
-  var a = cp(A.squads), b = cp(B.squads);
-  var armyMin = Math.min(bstatTotal(a), bstatTotal(b)) || 1;
-  function has(ents,f){ for(var i=0;i<ents.length;i++) if(f(ents[i])) return true; return false; }
-  var aTerror = has(A.ents,function(e){return e.cond==='terror';});
-  var bTerror = has(B.ents,function(e){return e.cond==='terror';});
-  var aDots = A.ents.filter(function(e){return e.kind==='dot' && e.side==='atk';});
-  var bDots = B.ents.filter(function(e){return e.kind==='dot' && e.side==='atk';});
-
-  function sideAttack(att, attEnts, attTerror, attDots, def, defEnts, turn, dmgOut){
-    TYPES.forEach(function(mt){
-      var sq = att[mt]; if(sq.n <= 0) return;
-      var ambush = (mt === 'cavalry' && rng() < 0.20);
-      var tt = bstatFront(def, ambush); if(!tt) return;
-      var hits = (mt === 'archer' && rng() < 0.10) ? 2 : 1;
-      for(var h=0; h<hits; h++){
-        var target = def[tt]; if(target.n <= 0){ tt = bstatFront(def,false); if(!tt) break; target = def[tt]; }
-        var af = Math.sqrt(sq.n * armyMin);
-        var typeBonus = (COUNTER[mt] === tt) ? 1.10 : 1.0;
-        var terrorOn = attTerror && turn >= 2;
-        var off   = bstatRollMult(attEnts, 'atk', turn, rng, mt, tt, terrorOn, sq.n/sq.n0);
-        var mitig = bstatRollMult(defEnts, 'def', turn, rng, tt, mt, false, target.n/target.n0);
-        var dmg = k * af * (sq.atk / target.def) * typeBonus * (off / mitig) * fatigue;
-        dmgOut[tt] = (dmgOut[tt]||0) + dmg;
-        for(var d=0; d<attDots.length; d++){                 // register DoTs on the target
-          var ds = attDots[d];
-          if(ds.restrict && ds.restrict.indexOf(mt) === -1) continue;
-          if(rng() < (ds.chance||0)){
-            var dm = ds.vals[Math.max(1,Math.min(5,ds.lv))-1] || 0;
-            target.dots.push({ dpt: dmg * (dm/100), left: ds.dot||1 });
-          }
-        }
-      }
-    });
-  }
-  function applyDots(sq, dmgOut){
-    TYPES.forEach(function(t){
-      var s = sq[t]; if(!s.dots.length) return;
-      var sum = 0, keep = [];
-      for(var i=0;i<s.dots.length;i++){ sum += s.dots[i].dpt; s.dots[i].left--; if(s.dots[i].left>0) keep.push(s.dots[i]); }
-      s.dots = keep; dmgOut[t] = (dmgOut[t]||0) + sum;
-    });
-  }
-
-  var maxRounds = 60, turn = 0, winner = null;
-  for(turn = 1; turn <= maxRounds; turn++){
-    var dmgToB = {}, dmgToA = {};
-    sideAttack(a, A.ents, aTerror, aDots, b, B.ents, turn, dmgToB);
-    sideAttack(b, B.ents, bTerror, bDots, a, A.ents, turn, dmgToA);
-    applyDots(b, dmgToB); applyDots(a, dmgToA);
-    TYPES.forEach(function(t){
-      if(dmgToB[t]) b[t].n = Math.max(0, b[t].n - dmgToB[t]/b[t].hp);
-      if(dmgToA[t]) a[t].n = Math.max(0, a[t].n - dmgToA[t]/a[t].hp);
-    });
-    var ta = bstatTotal(a), tb = bstatTotal(b);
-    if(ta <= 0 || tb <= 0){ winner = (ta>tb)?'A':(tb>ta)?'B':'draw'; break; }
-  }
-  if(!winner){ var ta2=bstatTotal(a), tb2=bstatTotal(b); winner = (ta2>tb2)?'A':(tb2>ta2)?'B':'draw'; }
-  return { winner:winner, survA:Math.round(bstatTotal(a)), survB:Math.round(bstatTotal(b)), rounds:turn };
-}
-
-// Monte-Carlo: run N battles, aggregate win-rate + survivor distribution.
-function bstatMonteCarlo(A, B, opts){
-  opts = opts || {}; var N = opts.iters || 1000, fatigue = opts.fatigue || 1;
-  var rng = bstatRng(opts.seed || 12345);
-  var winA=0, winB=0, draw=0, sA=[], sB=[], rnds=0;
-  for(var i=0;i<N;i++){
-    var r = bstatOneBattle(A, B, rng, fatigue, opts.k);
-    if(r.winner==='A') winA++; else if(r.winner==='B') winB++; else draw++;
-    sA.push(r.survA); sB.push(r.survB); rnds += r.rounds;
-  }
-  function stats(arr){ var s=arr.slice().sort(function(x,y){return x-y;});
-    var sum=arr.reduce(function(p,c){return p+c;},0);
-    return { mean:Math.round(sum/arr.length), p10:s[Math.floor(N*0.10)], p50:s[Math.floor(N*0.5)], p90:s[Math.floor(N*0.90)], min:s[0], max:s[N-1] }; }
-  // histogram of A's survivors (10 bins) for the distribution chart
-  function hist(arr, bins){ var mx=Math.max.apply(null,arr)||1, h=new Array(bins).fill(0);
-    arr.forEach(function(v){ var b=Math.min(bins-1, Math.floor(v/mx*bins)); h[b]++; }); return {max:mx,bins:h}; }
-  return {
-    iters:N, winRateA:winA/N, winRateB:winB/N, drawRate:draw/N, avgRounds:Math.round(rnds/N),
-    survA:stats(sA), survB:stats(sB), histA:hist(sA,10), histB:hist(sB,10)
-  };
-}
-
-// ── KSD: Deterministic battle engine (Laurent sos.battle port) ─────────────
-// ADMIN-ONLY PREVIEW. Validated 31/31 winner calls on the PvP Tile dataset
-// (26 train + 5 blind); blind residents within ±7%. Port fidelity flags
-// F1-F7 and adapter notes: see HANDOVER_v2.md. Escaping-safe block (no template-literal tokens).
-var KSD_TYPES = ['infantry','cavalry','ranged'];
-var KSD_DFAMS = ['leth','atk','dmg','edt','edf'];   // damage families (multiplicative across, additive within)
-var KSD_FFAMS = ['def','hp','dtd'];                  // defense families [(1+v) multiplier on defense]
-var KSD_CFAMS = ['edd','ela','ell'];                 // defender's enemy-debuffs (divide attacker damage)
-var KSD_OP2FAM = { atk:'atk', leth:'leth', dmgDealt:'dmg', skillDmg:'dmg',
-  enDmgTakenUp:'edt', enDefDown:'edf', def:'def', hp:'hp', dmgTakenDown:'dtd',
-  enDmgDown:'edd', enAtkDown:'ela', enLethDown:'ell' };
-
-function ksdMkSkill(s){
-  return { unitType:(s.unitType==='archer'?'ranged':s.unitType), roundFreq:s.roundFreq||1,
-    roundLag:s.roundLag||0, value:s.value||0, effect:s.effect, effectTarget:s.effectTarget||0,
-    target:null, trigger:null, effectRelation:s.effectRelation||1,
-    rate:(s.rate==null?1:s.rate), lastRound:-1, protect:0, name:s.name||'' };
-}
-function ksdSkillFires(sk, fighter, unitType, vs, round){
-  if(sk.effectTarget===31 && sk.unitType===unitType) return false;
-  var prev=fighter.round[round-1];
-  if(sk.effectRelation===2 && prev[sk.unitType].nbUnit<=0) return false;
-  if((round-sk.roundLag)>0 && (round-sk.roundLag)%sk.roundFreq===0){
-    if(sk.target===null || sk.target===(sk.effectTarget===20?vs:unitType)){
-      if(sk.trigger===null || sk.trigger===vs){ if(prev[unitType].nbUnit>0) return true; }
-    }
-  }
-  return false;
-}
-function ksdSkillDamage(f, unitType, vs, round){
-  var coef=1;
-  f.skills.forEach(function(sk){
-    if(!ksdSkillFires(sk,f,unitType,vs,round)) return;
-    var v=sk.value*sk.rate;
-    switch(sk.effect){
-      case 101: if(unitType===sk.unitType){ if(sk.lastRound===round) coef=coef-1;
-        coef=coef*(1+v/100); sk.lastRound=round; } break;
-      case 201: case 301: coef=coef+v/100; break;
-      case 221: coef=coef+(v/3)/100; break;
-      case 211: if(unitType===sk.unitType) coef=coef+v*1.4/100; break;
-    }
-  });
-  return coef;
-}
-function ksdSkillDefense(f, unitType, vs, round){
-  var coef=0;
-  f.skills.forEach(function(sk){
-    if(!ksdSkillFires(sk,f,unitType,vs,round)) return;
-    if(sk.effect===202||sk.effect===302) coef=coef+(sk.value*sk.rate)/100;
-  });
-  return Math.min(coef,0.99);
-}
-function ksdHeroActive(sk, squadType, round){
-  if(sk.only && squadType!==null){
-    var alias=(squadType==='ranged')?'archer':squadType;
-    if(sk.only.indexOf(alias)<0 && sk.only.indexOf(squadType)<0) return false;
-  }
-  var freq=sk.freq||1;
-  if(freq>1 && round%freq!==0) return false;
-  return true;
-}
-function ksdFamProduct(skills, fams, squadType, round){
-  var sums={};
-  (skills||[]).forEach(function(sk){
-    if(fams.indexOf(sk.fam)<0) return;
-    if(!ksdHeroActive(sk,squadType,round)) return;
-    sums[sk.fam]=(sums[sk.fam]||0)+sk.value*(sk.rate==null?1:sk.rate);
-  });
-  var p=1;
-  fams.forEach(function(fm){ if(sums[fm]) p*=(1+sums[fm]/100); });
-  return p;
-}
-function ksdBuildFighter(stats, counts, opts){
-  opts=opts||{};
-  var f={ attackByType:{}, defenseByType:{}, troopsByType:{}, round:[],
-    skills:(opts.skills||[]).map(ksdMkSkill), heroSkills:opts.heroSkills||[],
-    hasBikers:opts.hasBikers!==false, hasSnipers:!!opts.hasSnipers };
-  KSD_TYPES.forEach(function(t){
-    var kt=(t==='ranged')?'archer':t;
-    var s=stats[kt]||stats[t]||{atk:0,def:0,leth:0,hp:0};
-    var b=(opts.base&&(opts.base[t]||opts.base[kt]))||[0,0];
-    f.attackByType[t]=b[0]*(1+s.atk/100)*10*(1+s.leth/100)/100;
-    f.defenseByType[t]=b[1]*(1+s.hp/100)*10*(1+s.def/100)/100;
-    f.troopsByType[t]=(counts[kt]!=null?counts[kt]:counts[t])||0;
-  });
-  return f;
-}
-function ksdSum(f){ return KSD_TYPES.reduce(function(s,t){ return s+f.troopsByType[t]; },0); }
-function ksdCalcDead(round, army, attack, defense){
-  var d=army*attack/defense/100.0; d=d-d*0.0001*round; return Math.ceil(d);
-}
-function ksdUnitRound(unitType, fighter, opponent, armyMin, round, roundUnit){
-  if(round===0){ roundUnit.nbUnit=fighter.troopsByType[unitType]; return; }
-  var prev=fighter.round[round-1][unitType];
-  roundUnit.nbUnit=prev.nbUnit;
-  var cont=true, types=KSD_TYPES;
-  if(round%20===0){ // periodic bypass (Laurent) — see HANDOVER Ambusher flag
-    if(unitType==='cavalry'&&fighter.hasBikers) types=['ranged','infantry','cavalry'];
-    if(unitType==='ranged'&&fighter.hasSnipers) types=['cavalry','infantry','ranged'];
-  }
-  types.forEach(function(vs){
-    var det=roundUnit.details[vs];
-    var army=Math.sqrt(prev.nbUnit)*Math.sqrt(armyMin);
-    if(cont && opponent.defenseByType[vs]>0 && army>0 && opponent.round[round-1][vs].nbUnit>0){
-      var attack=fighter.attackByType[unitType]*ksdSkillDamage(fighter,unitType,vs,round)
-        *ksdFamProduct(fighter.heroSkills,KSD_DFAMS,unitType,round)
-        /ksdFamProduct(opponent.heroSkills,KSD_CFAMS,null,round);
-      var defense=opponent.defenseByType[vs]/(1-ksdSkillDefense(opponent,vs,unitType,round))
-        *ksdFamProduct(opponent.heroSkills,KSD_FFAMS,vs,round);
-      det.dead=ksdCalcDead(round,army,attack,defense);
-      det.damage=army*attack;
-      cont=false; // needContinue: no Kingshot skills use it yet
-    }
-  });
-}
-function ksdNewLine(f){
-  var line={};
-  KSD_TYPES.forEach(function(t){
-    var d={}; KSD_TYPES.forEach(function(vs){ d[vs]={dead:0,damage:0}; });
-    line[t]={nbUnit:0,details:d};
-  });
-  f.round.push(line); return line;
-}
-function ksdApplyDeaths(fighter, opponent, round){
-  var total=0;
-  KSD_TYPES.forEach(function(t1){
-    var unit=fighter.round[round][t1].nbUnit;
-    KSD_TYPES.forEach(function(t2){
-      var det=opponent.round[round][t2].details[t1], dead=det.dead;
-      if(unit<dead){ dead=unit; det.dead=dead; if(dead===0) det.damage=0; }
-      unit-=dead;
-    });
-    total+=unit; fighter.round[round][t1].nbUnit=unit;
-  });
-  return total===0;
-}
-function ksdFight(attacker, attacked, maxRound){
-  maxRound=maxRound||2000;
-  var armyMin=Math.min(ksdSum(attacker),ksdSum(attacked));
-  var end=false, round=0;
-  while(!end){
-    [attacker,attacked].forEach(function(f){
-      var opp=(f===attacker)?attacked:attacker;
-      var line=ksdNewLine(f);
-      KSD_TYPES.forEach(function(t){ ksdUnitRound(t,f,opp,armyMin,round,line[t]); });
-    });
-    var e1=ksdApplyDeaths(attacker,attacked,round);
-    var e2=ksdApplyDeaths(attacked,attacker,round);
-    end=e1||e2; round++;
-    if(round>maxRound) end=true;
-  }
-  function res(f){
-    var last=f.round.length-1, start=0, endN=0, bt={start:{},end:{}};
-    KSD_TYPES.forEach(function(t){ bt.start[t]=f.round[0][t].nbUnit; bt.end[t]=f.round[last][t].nbUnit;
-      start+=bt.start[t]; endN+=bt.end[t]; });
-    var tot=start-endN, minor=Math.round(0.65*tot), wound=tot-minor; // confirmed 35:65
-    return { start:start, end:endN, total:tot, wound:wound, minorWound:minor, byType:bt };
-  }
-  return { rounds:round, attacker:res(attacker), attacked:res(attacked) };
-}
-// registry entry -> family specs (lv 1-5; widgets handled separately)
-function ksdEntryToFam(sk, lv){
-  var out=[];
-  function one(op, vals){
-    var fam=KSD_OP2FAM[op]; if(!fam) return;
-    var v=vals[Math.max(0,Math.min(4,(lv||5)-1))];
-    var spec={fam:fam,value:v,name:sk.name};
-    if(sk.kind==='proc'&&sk.chance) spec.rate=sk.chance;
-    if(sk.kind==='periodic'&&sk.period){ spec.freq=sk.period; spec.rate=sk.active||1; }
-    if(sk.restrict) spec.only=sk.restrict;
-    out.push(spec);
-  }
-  one(sk.op, sk.vals);
-  if(sk.pair) one(sk.pair.op, sk.pair.vals);
-  return out;
-}
-function ksdHeroFamSkills(names, lv){
-  var out=[];
-  (names||[]).forEach(function(n){
-    var h=n&&REG[n]; if(!h||!h.exp) return;
-    h.exp.forEach(function(sk){ ksdEntryToFam(sk,lv).forEach(function(s){ out.push(s); }); });
-  });
-  return out;
-}
-function ksdJoinerFamSkills(names, lv){
-  var out=[], seen={};
-  (names||[]).forEach(function(n){
-    var h=n&&REG[n]; if(!h||!h.exp||!h.exp[0]) return;
-    var sk=h.exp[0]; if(sk.op==='noncombat') return;
-    if(sk.kind==='proc'||sk.kind==='dot'){ var k=n+':'+sk.name; if(seen[k]) return; seen[k]=true; }
-    ksdEntryToFam(sk,lv).forEach(function(s){ out.push(s); });
-  });
-  return out;
-}
-function ksdWidgetFamSkills(typesInput, role){
-  var out=[];
-  BSTAT_TYPES.forEach(function(t){
-    var q=typesInput[t]||{}; var h=q.hero&&REG[q.hero];
-    if(!h||!h.widget) return;
-    var want=(role==='defend')?'def':'off';
-    if(h.widget.role!==want) return;
-    var lvW=Math.max(1,Math.min(10,bstatN(q.widgetLv))); if(!bstatN(q.widgetLv)) return;
-    var pct=BSTAT_WIDGET_PCT[lvW]||0; if(!pct) return;
-    var fam={atk:'atk',leth:'leth',def:'def',hea:'hp'}[h.widget.stat];
-    if(fam) out.push({fam:fam,value:pct,name:q.hero+' widget'});
-  });
-  return out;
-}
-// TG troop skills: EVs use TG5-CONFIRMED rates; applied when TG>=3
-// (TG3-4 true values UNVERIFIED — flagged in the result note).
-function ksdTroopSkills(typesInput){
-  var out=[];
-  function tg(t){ var p=String((typesInput[t]||{}).tier||'10.0').split('.'); return +p[1]||0; }
-  if(tg('cavalry')>=3) out.push({name:'AssaultLance',unitType:'cavalry',effect:201,value:100,rate:0.15});
-  if(tg('archer')>=3){
-    out.push({name:'HowlingWind',unitType:'archer',effect:201,value:50,rate:0.30});
-    out.push({name:'Volley',unitType:'archer',effect:201,value:100,rate:0.10});
-  }
-  if(tg('infantry')>=3) out.push({name:'UnyieldShield',unitType:'infantry',effect:302,value:36,rate:0.375});
-  return out;
-}
-function ksdSideFighter(inp){
-  var stats={}, counts={}, base={};
-  BSTAT_TYPES.forEach(function(t){
-    var q=inp.types[t]||{};
-    stats[t]={atk:bstatN(q.atk),def:bstatN(q.def),leth:bstatN(q.leth),hp:bstatN(q.hp)};
-    counts[t]=Math.max(0,bstatN(q.n));
-    base[t]=bstatBase(t,q.tier||'10.0');
-  });
-  var names=[]; BSTAT_TYPES.forEach(function(t){ var q=inp.types[t]||{}; if(q.hero) names.push(q.hero); });
-  var heroSkills=ksdHeroFamSkills(names,5)
-    .concat(inp.widgetsIncluded ? [] : ksdWidgetFamSkills(inp.types, inp.role))
-    .concat(ksdJoinerFamSkills(inp.joiners,5));
-  var cavT=+String((inp.types.cavalry||{}).tier||'10.0').split('.')[0];
-  return ksdBuildFighter(stats,counts,{ base:base, skills:ksdTroopSkills(inp.types),
-    heroSkills:heroSkills, hasBikers:cavT>=7 });
-}
-// ── end KSD ────────────────────────────────────────────────────────────────
-
-// ── Battle Simulator (client) ──────────────────────────────────────────────
-var REG = BSTAT_REGISTRY, SIDE = BSTAT_SIDE;   // engine hooks to the embedded registry
-
-function bstatBattleSide(inp){
-  var names=[], wExtra=[];
-  BSTAT_TYPES.forEach(function(ht){
-    var hq=inp.types[ht]||{}; if(hq.hero) names.push(hq.hero);
-    var h=hq.hero && REG[hq.hero]; if(!h||!h.widget) return;
-    // Scouted PvP report %s already include the widget STAT block; the widget's
-    // EXPEDITION skill (the +15% line) is hidden SkillMod, fed in here.
-    var op={atk:'atk',leth:'leth',def:'def',hea:'hp'}[h.widget.stat];
-    var pct=BSTAT_WIDGET_PCT[Math.max(1,Math.min(10,bstatN(hq.widgetLv)||10))]||0;
-    wExtra.push({op:op, side:BSTAT_SIDE[op], vals:[pct,pct,pct,pct,pct], lv:5,
-      kind:'static', chance:null, period:null, active:1, dot:null, restrict:null, cond:null});
-  });
-  var squads={};
-  BSTAT_TYPES.forEach(function(t){
-    var q=inp.types[t]||{}, base=bstatBase(t, q.tier||'10.0');
-    squads[t]={ n:Math.max(0,bstatN(q.n)),
-      atk: base[0]*(1+bstatN(q.atk)/100)*(1+bstatN(q.leth)/100),
-      hp:  base[1]*(1+bstatN(q.hp)/100),
-      def: 10*(1+bstatN(q.def)/100) };
-  });
-  var ents = bstatSideEntries(names, {}).concat(wExtra).concat(bstatJoinerEntries(inp.joiners));
-  return { squads:squads, ents: ents };
-}
-
-// tier <option>s built from the base table keys (same set for every type)
-function bstatTierOpts(sel){
-  var keys=Object.keys(BSTAT_BASE.infantry), out='';
-  keys.forEach(function(k){
-    var p=k.split('.'), lab='T'+p[0]+(p[1]==='0'?'':' TG'+p[1]);
-    out+='<option value="'+k+'"'+(k===sel?' selected':'')+'>'+lab+'</option>';
-  });
-  return out;
-}
-function bstatHeroOpts(type, sel){
-  var out='<option value="">\u2014</option>';
-  Object.keys(REG).forEach(function(n){ if(REG[n].type!==type) return;
-    out+='<option value="'+n+'"'+(n===sel?' selected':'')+'>'+n+'</option>'; });
-  return out;
-}
-function bstatWlvOpts(sel){
-  var out='<option value="0">\u2014</option>';
-  for(var i=1;i<=10;i++) out+='<option value="'+i+'"'+(i===sel?' selected':'')+'>lv'+i+'</option>';
-  return out;
-}
-function bstatAllHeroOpts(sel){
-  var out='<option value="">\u2014</option>';
-  Object.keys(REG).forEach(function(n){ if(REG[n].exp && REG[n].exp.length===0) return;
-    out+='<option value="'+n+'"'+(n===sel?' selected':'')+'>'+n+' ('+REG[n].type.slice(0,3)+')</option>'; });
-  return out;
-}
-// Joiner entries: first Expedition skill only; identical proc/dot copies count once.
-function bstatJoinerEntries(names){
-  var ents=[], seen={};
-  (names||[]).forEach(function(n){ var h=REG[n]; if(!h||!h.exp||!h.exp[0]) return;
-    var sk=h.exp[0]; if(sk.op==='noncombat') return;
-    if(sk.kind==='proc'||sk.kind==='dot'){ var key=n+':'+sk.name; if(seen[key]) return; seen[key]=true; }
-    function push(op,vals){ ents.push({op:op,side:SIDE[op],vals:vals,lv:5,kind:sk.kind,chance:sk.chance,period:sk.period,active:sk.active||1,dot:sk.dot,restrict:sk.restrict,cond:sk.cond}); }
-    push(sk.op, sk.vals); if(sk.pair) push(sk.pair.op, sk.pair.vals);
-  });
-  return ents;
-}
-
-// ── Battle Sim side form: four cards (Stats / Troops / Heroes / Joiners) ──
-// side = 'you' | 'enemy'. Rows are dynamic; state lives in the DOM and is read
-// back by bstatReadSide(). Tier and TG are separate pickers and recombined into
-// the "tier.tg" key the engine looks up.
-var BSIM_TYPE_LABEL={infantry:'Infantry',cavalry:'Cavalry',archer:'Archer'};
-
-function bsimTypeOpts(sel){
-  return BSTAT_TYPES.map(function(t){
-    return '<option value="'+t+'"'+(t===sel?' selected':'')+'>'+BSIM_TYPE_LABEL[t]+'</option>';
-  }).join('');
-}
-function bsimTierOnlyOpts(sel){
-  var o='';
-  for(var i=1;i<=11;i++){ o+='<option value="'+i+'"'+(String(i)===String(sel)?' selected':'')+'>T'+i+'</option>'; }
-  return o;
-}
-function bsimTgOpts(sel){
-  var o='';
-  for(var i=0;i<=5;i++){ o+='<option value="'+i+'"'+(String(i)===String(sel)?' selected':'')+'>'+(i?'TG'+i:'—')+'</option>'; }
-  return o;
-}
-
-// ── card 1: stats ──
-function bsimStatsCard(side){
-  var h='<div class="bsimCard"><div class="bsimCardH bsimH-stats">Stats</div><div class="bsimCardB">';
-  h+='<div class="bsimBar">'
-    +'<label class="bsimToggle"><input type="checkbox" id="'+side+'_winc" checked><span></span>'
-    +'Hero &amp; widget stats already included</label>'
-    +'<span class="bsimQ" title="Scouted and Battle Report percentages already contain hero base stats, hero gear and widget stat lines. Leave this ON when you paste those numbers, or they get counted twice. Turn it OFF only for raw research-only stats.">?</span>'
-    +'<span style="flex:1"></span>'
-    +'<label class="bsimBtnBlue" for="'+side+'_ocrFile">Import from Screenshot</label>'
-    +'<input type="file" id="'+side+'_ocrFile" accept="image/*" style="display:none">'
-    +'</div>';
-  h+='<div class="bsimStatus" id="'+side+'_ocrStatus" style="display:none"></div>';
-  h+='<table class="bsimTbl"><tr><th>Type</th><th>Attack</th><th>Defense</th><th>Lethality</th><th>Health</th></tr>';
-  BSTAT_TYPES.forEach(function(t){
-    h+='<tr><td class="bsimTd-'+t+'">'+BSIM_TYPE_LABEL[t]+'</td>';
-    ['atk','def','leth','hp'].forEach(function(k){
-      h+='<td><div class="bsimPct"><input type="number" id="'+side+'_'+t+'_'+k+'" value="0"><span>%</span></div></td>';
-    });
-    h+='</tr>';
-  });
-  h+='</table></div></div>';
-  return h;
-}
-
-// ── card 2: troops ──
-function bsimTroopRow(side,type,tier,tg,qty){
-  return '<div class="bsimRow bsimRow-troop">'
-    +'<select class="'+side+'_tType">'+bsimTypeOpts(type)+'</select>'
-    +'<select class="'+side+'_tTier">'+bsimTierOnlyOpts(tier)+'</select>'
-    +'<select class="'+side+'_tTg">'+bsimTgOpts(tg)+'</select>'
-    +'<input type="number" class="'+side+'_tQty" value="'+qty+'">'
-    +'<button class="bsimDel" onclick="bsimDelRow(this)" title="Remove">&#128465;</button>'
-    +'</div>';
-}
-function bsimTroopsCard(side){
-  var d=[['infantry',10,5,20000],['cavalry',10,5,8000],['archer',10,5,12000]];
-  var h='<div class="bsimCard"><div class="bsimCardH bsimH-troops">Troops</div><div class="bsimCardB">';
-  h+='<div class="bsimBar"><span style="flex:1"></span><button class="bsimBtnRed" onclick="bsimAddTroop(\\''+side+'\\')">Add Unit</button></div>';
-  h+='<div class="bsimRow bsimRowHead bsimRow-troop"><span>Type</span><span>Tier</span><span>TG level</span><span>Quantity</span><span></span></div>';
-  h+='<div id="'+side+'_troopList">';
-  d.forEach(function(r){ h+=bsimTroopRow(side,r[0],r[1],r[2],r[3]); });
-  h+='</div></div></div>';
-  return h;
-}
-function bsimAddTroop(side){
-  var el=document.getElementById(side+'_troopList'); if(!el) return;
-  el.insertAdjacentHTML('beforeend', bsimTroopRow(side,'infantry',10,5,0));
-}
-function bsimDelRow(btn){ var r=btn.closest('.bsimRow'); if(r) r.remove(); }
-
-// ── card 3: leader heroes (one per troop type; widget level per hero) ──
-function bsimHeroRow(side,hero,wlv){
-  return '<div class="bsimRow bsimRow-hero">'
-    +'<select class="'+side+'_hName">'+bstatAllHeroOpts(hero||'')+'</select>'
-    +'<select class="'+side+'_hWlv">'+bstatWlvOpts(wlv||10)+'</select>'
-    +'<span class="bsimHeroNote"></span>'
-    +'<button class="bsimDel" onclick="bsimDelRow(this)" title="Remove">&#128465;</button>'
-    +'</div>';
-}
-function bsimHeroesCard(side){
-  var h='<div class="bsimCard"><div class="bsimCardH bsimH-heroes">Heroes</div><div class="bsimCardB">';
-  h+='<div class="bsimBar"><span class="bsimHint">Leader trio &mdash; one per troop type. All three Expedition skills fire, plus the widget.</span>'
-    +'<span style="flex:1"></span><button class="bsimBtnGreen" onclick="bsimAddHero(\\''+side+'\\')">Add Hero</button></div>';
-  h+='<div class="bsimRow bsimRowHead bsimRow-hero"><span>Hero</span><span>Widget lv</span><span></span><span></span></div>';
-  h+='<div id="'+side+'_heroList"></div>';
-  h+='<div class="bsimEmpty" id="'+side+'_heroEmpty">No heroes selected</div>';
-  h+='</div></div>';
-  return h;
-}
-function bsimAddHero(side){
-  var el=document.getElementById(side+'_heroList'); if(!el) return;
-  if(el.children.length>=3){ if(typeof toast==='function') toast('Three leader heroes maximum.'); return; }
-  el.insertAdjacentHTML('beforeend', bsimHeroRow(side,'',10));
-  var e=document.getElementById(side+'_heroEmpty'); if(e) e.style.display='none';
-}
-
-// ── card 4: joiner heroes (first Expedition skill only, up to 4) ──
-function bsimJoinRow(side,hero){
-  return '<div class="bsimRow bsimRow-join">'
-    +'<select class="'+side+'_jName">'+bstatAllHeroOpts(hero||'')+'</select>'
-    +'<button class="bsimDel" onclick="bsimDelRow(this)" title="Remove">&#128465;</button>'
-    +'</div>';
-}
-function bsimJoinersCard(side){
-  var h='<div class="bsimCard"><div class="bsimCardH bsimH-join">Joiner Heroes</div><div class="bsimCardB">';
-  h+='<div class="bsimBar"><span class="bsimHint">First Expedition skill only, up to 4. Identical proc skills count once.</span>'
-    +'<span style="flex:1"></span><button class="bsimBtnGold" onclick="bsimAddJoin(\\''+side+'\\')">Add Hero</button></div>';
-  h+='<div id="'+side+'_joinList"></div>';
-  h+='<div class="bsimEmpty" id="'+side+'_joinEmpty">No joiner heroes selected</div>';
-  h+='</div></div>';
-  return h;
-}
-function bsimAddJoin(side){
-  var el=document.getElementById(side+'_joinList'); if(!el) return;
-  if(el.children.length>=4){ if(typeof toast==='function') toast('Four joiner skills maximum.'); return; }
-  el.insertAdjacentHTML('beforeend', bsimJoinRow(side,''));
-  var e=document.getElementById(side+'_joinEmpty'); if(e) e.style.display='none';
-}
-
-// Role picker — plain wording. Which widgets fire is decided by each hero's own
-// widget (offensive vs defensive), not by this control.
-function bstatBattleForm(side, role){
-  var h='<div class="bsimBar bsimRoleBar">Role '
-    +'<select id="'+side+'_role">'
-    +'<option value="attack"'+(role==='attack'?' selected':'')+'>Attacking</option>'
-    +'<option value="defend"'+(role==='defend'?' selected':'')+'>Defending</option>'
-    +'</select></div>';
-  return h+bsimStatsCard(side)+bsimTroopsCard(side)+bsimHeroesCard(side)+bsimJoinersCard(side);
-}
-
-// ── build both sides once, on first visit to the Simulator pane ──
-function bstatRenderBattle(){
-  var you=document.getElementById('bstatBattleYou'), en=document.getElementById('bstatBattleEnemy');
-  if(you && !you.getAttribute('data-built')){ you.innerHTML=bstatBattleForm('you','attack'); you.setAttribute('data-built','1'); }
-  if(en && !en.getAttribute('data-built')){ en.innerHTML=bstatBattleForm('enemy','defend'); en.setAttribute('data-built','1'); }
-}
-
-// ── read one side back out of the DOM ──
-function bstatReadSide(side){
-  function el(id){ return document.getElementById(side+'_'+id); }
-  function val(id){ var e=el(id); return e?e.value:''; }
-  function all(cls){ return Array.prototype.slice.call(document.querySelectorAll('.'+side+'_'+cls)); }
-
-  // troops: aggregate rows by type; first row of a type sets its tier/TG
-  var types={};
-  BSTAT_TYPES.forEach(function(t){
-    types[t]={ n:0, tier:'10.0', atk:val(t+'_atk'), leth:val(t+'_leth'),
-               def:val(t+'_def'), hp:val(t+'_hp'), hero:'', widgetLv:0 };
-  });
-  var tT=all('tType'), tR=all('tTier'), tG=all('tTg'), tQ=all('tQty'), seenT={};
-  for(var i=0;i<tT.length;i++){
-    var ty=tT[i].value; if(!types[ty]) continue;
-    types[ty].n = bstatN(types[ty].n) + bstatN(tQ[i]?tQ[i].value:0);
-    if(!seenT[ty]){ types[ty].tier=(tR[i]?tR[i].value:'10')+'.'+(tG[i]?tG[i].value:'0'); seenT[ty]=1; }
-  }
-  // leader heroes: each hero maps onto its own troop type
-  var hN=all('hName'), hW=all('hWlv');
-  for(var j=0;j<hN.length;j++){
-    var nm=hN[j].value; if(!nm||!REG[nm]) continue;
-    var ht=REG[nm].type; if(!types[ht]) continue;
-    types[ht].hero=nm; types[ht].widgetLv=hW[j]?hW[j].value:10;
-  }
-  var joiners=all('jName').map(function(e){ return e.value; }).filter(Boolean).slice(0,4);
-  var wincEl=el('winc');
-  return { role:val('role')||'attack', types:types, joiners:joiners,
-           widgetsIncluded: wincEl ? !!wincEl.checked : true };
-}
-
-function bstatBattleHisto(bins, max, color){
-  var w=280,hh=70,n=bins.length,bw=w/n, mx=Math.max.apply(null,bins)||1, out='';
-  for(var i=0;i<n;i++){ var bh=Math.round(bins[i]/mx*hh);
-    out+='<rect x="'+(i*bw+1).toFixed(1)+'" y="'+(hh-bh)+'" width="'+(bw-2).toFixed(1)+'" height="'+bh+'" fill="'+color+'" opacity="0.85"></rect>'; }
-  return '<svg viewBox="0 0 '+w+' '+hh+'" width="100%" height="70" preserveAspectRatio="none">'+out+'</svg>'
-    +'<div class="bstatBhistax"><span>0 residents</span><span>'+Math.round(max).toLocaleString()+'</span></div>';
-}
-
-function bstatRunBattle(){
-  // PRIMARY: deterministic Laurent-port engine (admin preview).
-  if(!(typeof isAdmin==='function'&&isAdmin())){ if(typeof toast==='function') toast('Admin only.'); return; }
-  var inA=bstatReadSide('you'), inB=bstatReadSide('enemy');
-  var fA=ksdSideFighter(inA), fB=ksdSideFighter(inB);
-  var r=ksdFight(fA,fB,2000);
-  var card=document.getElementById('bstatBattleResultCard'); if(card) card.style.display='block';
-  var youWin=r.attacker.end>0&&r.attacked.end===0, enWin=r.attacked.end>0&&r.attacker.end===0;
-  var verdict=youWin?'You win':(enWin?'Enemy wins':(r.attacker.end>r.attacked.end?'You win (attrition)':'Enemy wins (attrition)'));
-  function sideHtml(tt,res){
-    return '<div><div class="bstatBcolT '+(tt==='you'?'atk':'def')+'">'+(tt==='you'?'Your side':'Enemy side')+'</div>'
-      +'<div class="bstatBstat">residents <b>'+res.end.toLocaleString()+'</b> of '+res.start.toLocaleString()+'</div>'
-      +'<div class="bstatHint">injured '+res.wound.toLocaleString()+' \u00b7 lightly '+res.minorWound.toLocaleString()
-      +' \u00b7 inf/cav/arc left '+res.byType.end.infantry.toLocaleString()+'/'+res.byType.end.cavalry.toLocaleString()+'/'+res.byType.end.ranged.toLocaleString()+'</div></div>';
-  }
-  var html='<div class="bstatBverdict">'+verdict+' <span class="bstatHint">deterministic \u00b7 '+r.rounds+' rounds</span></div>'
-    +'<div class="bstatBcols">'+sideHtml('you',r.attacker)+sideHtml('enemy',r.attacked)+'</div>'
-    +'<div class="bstatNote" style="margin:14px 0 0"><b>Admin preview \u2014 read the flags.</b> '
-    +'Winner calls validated 31/31 on tile battles (26 train + 5 blind); blind residents within \u00b17%. '
-    +'Casualty counts have a hard floor: identical real battles vary \u00b122%. '
-    +'UNVERIFIED here: rally widgets (tile data cannot test them), Gen 6\u20137 hero values, TG3\u20134 troop-skill rates (TG5 rates applied), '
-    +'small armies (&lt;5k residents drift), and the Ambusher bypass model (periodic vs per-round \u2014 unresolved). '
-    +'Validated vs ONE NPC target + 3 KvK reports; player-vs-player accuracy is not yet established.</div>';
-  var out=document.getElementById('bstatBattleResult'); if(out) out.innerHTML=html;
-}
-
-function bstatRunBattleMC(){
-  var A=bstatBattleSide(bstatReadSide('you')), B=bstatBattleSide(bstatReadSide('enemy'));
-  var r=bstatMonteCarlo(A,B,{iters:1000, k:0.1});
-  var card=document.getElementById('bstatBattleResultCard'); if(card) card.style.display='block';
-  var startA=A.squads.infantry.n+A.squads.cavalry.n+A.squads.archer.n;
-  var startB=B.squads.infantry.n+B.squads.cavalry.n+B.squads.archer.n;
-  function bstatInj(sv,start){ var res=Math.round(sv.mean), dmg=Math.max(0,start-res);
-    return { res:res, inj:Math.round(dmg*0.35), lig:Math.round(dmg*0.65), p10:sv.p10, p90:sv.p90 }; }
-  var sA=bstatInj(r.survA,startA), sB=bstatInj(r.survB,startB);
-  var pa=(r.winRateA*100), pb=(r.winRateB*100), pd=(r.drawRate*100);
-  var verdict = pa>=65?'Favoured':(pa>=45?'Coin-flip':(pa>=20?'Underdog':'Unfavoured'));
-  var html=''
-    +'<div class="bstatBverdict">'+verdict+' \u2014 you win <b>'+pa.toFixed(1)+'%</b> of 1000 battles'
-    +' <span class="bstatHint">enemy '+pb.toFixed(1)+'% \u00b7 draw '+pd.toFixed(1)+'% \u00b7 ~'+r.avgRounds+' rounds</span></div>'
-    +'<div class="bstatBbar"><div class="bstatBbarY" style="width:'+pa.toFixed(1)+'%"></div>'
-      +'<div class="bstatBbarD" style="width:'+pd.toFixed(1)+'%"></div>'
-      +'<div class="bstatBbarE" style="width:'+pb.toFixed(1)+'%"></div></div>'
-    +'<div class="bstatBcols">'
-    +'<div><div class="bstatBcolT atk">Your side residents</div>'
-      +'<div class="bstatBstat">residents <b>'+sA.res.toLocaleString()+'</b> <span class="bstatHint">(p10\u2013p90 '+sA.p10.toLocaleString()+'\u2013'+sA.p90.toLocaleString()+')</span></div>'
-      +'<div class="bstatHint">injured '+sA.inj.toLocaleString()+' \u00b7 lightly '+sA.lig.toLocaleString()+'</div>'
-      +bstatBattleHisto(r.histA.bins, r.histA.max, 'var(--gold)')+'</div>'
-    +'<div><div class="bstatBcolT def">Enemy side residents</div>'
-      +'<div class="bstatBstat">residents <b>'+sB.res.toLocaleString()+'</b> <span class="bstatHint">(p10\u2013p90 '+sB.p10.toLocaleString()+'\u2013'+sB.p90.toLocaleString()+')</span></div>'
-      +'<div class="bstatHint">injured '+sB.inj.toLocaleString()+' \u00b7 lightly '+sB.lig.toLocaleString()+'</div>'
-      +bstatBattleHisto(r.histB.bins, r.histB.max, '#c65')+'</div>'
-    +'</div>'
-    +'<div class="bstatNote" style="margin:14px 0 0"><b>Reading it.</b> Winner keeps <b>residents</b> (intact troops); injured need healing, lightly injured return home free (35/65 of the damaged). Winner prediction is validated against real battle reports; absolute resident counts are a ballpark \u2014 composition and counter effects make close fights swingier than the exact numbers imply.</div>';
-  var out=document.getElementById('bstatBattleResult'); if(out) out.innerHTML=html;
-}
-
-// ── sub-tab switching ──
-// Battle Sim lives on its own top-level page now; see bsimTab below.
-function bstatTab(p){
-  var subs=document.querySelectorAll('#page-battlestats .bstatSubtab');
-  for(var i=0;i<subs.length;i++){ subs[i].classList.toggle('active', subs[i].getAttribute('data-p')===p); }
-  var panes=document.querySelectorAll('#page-battlestats .bstatPane');
-  for(var j=0;j<panes.length;j++){ panes[j].classList.remove('active'); }
-  var pane=document.getElementById('bstatPane-'+p); if(pane) pane.classList.add('active');
-  if(p==='rank') bstatRenderRank();
-  if(p==='prog') bstatRenderProg();
-  if(p==='wt') bstatRenderWeights();
-}
-
-// ── Battle Sim page router (ADMIN ONLY) ──
-function bsimTab(p){
-  var subs=document.querySelectorAll('#page-battlesim .bstatSubtab');
-  for(var i=0;i<subs.length;i++){ subs[i].classList.toggle('active', subs[i].getAttribute('data-p')===p); }
-  var panes=document.querySelectorAll('#page-battlesim .bstatPane');
-  for(var j=0;j<panes.length;j++){ panes[j].classList.remove('active'); }
-  var pane=document.getElementById('bsimPane-'+p); if(pane) pane.classList.add('active');
-  if(p==='sim') bstatRenderBattle();
-}
-
-// ── hero pickers ──
-function bstatFillHeroes(){
-  // Two sets: offensive (set==='off') and defensive (set==='def'), one hero per troop type.
-  ['off','def'].forEach(function(setKey){
-    BSTAT_TYPES.forEach(function(t){
-      var list=[]; Object.keys(BSTAT_HEROES).forEach(function(name){
-        var m=BSTAT_HEROES[name]; if(m.type===t && m.set===setKey) list.push(name);
-      });
-      var sfx=t.charAt(0).toUpperCase()+t.slice(1,3);
-      var id='bstat'+(setKey==='off'?'Off':'Def')+sfx;
-      var sel=document.getElementById(id); if(!sel) return;
-      var statTag={atk:'⚔ atk',leth:'⚔ leth',def:'🛡 def',hea:'🛡 hp'};
-      sel.innerHTML='<option value="">— none —</option>'+list.map(function(n){
-        return '<option value="'+n+'">'+n+' ('+(statTag[BSTAT_HEROES[n].stat]||'')+')</option>';
-      }).join('');
-      // widget level dropdown for this slot
-      var wid=document.getElementById('bstat'+(setKey==='off'?'Off':'Def')+'W'+sfx);
-      if(wid) wid.innerHTML=bstatLevelOpts();
-    });
-  });
-  ['Roar','Antler'].forEach(function(p){
-    var el=document.getElementById('bstatPet'+p); if(el) el.innerHTML=bstatLevelOptsN(10, 0);
-  });
-}
-// Reusable 1–10 option list (widgets share it), default selected = 10.
-function bstatLevelOpts(){
-  var o=''; for(var i=1;i<=10;i++){ o+='<option value="'+i+'"'+(i===10?' selected':'')+'>'+i+'</option>'; }
-  return o;
-}
-// Option list 0..max, default 0 shown as "—", for optional capacity skills.
-function bstatLevelOptsN(max, def){
-  var o='<option value="0"'+(def===0?' selected':'')+'>—</option>';
-  for(var i=1;i<=max;i++){ o+='<option value="'+i+'"'+(i===def?' selected':'')+'>Lv '+i+'</option>'; }
-  return o;
-}
-// Capacity contributions from rally-boosting pet skills, by level.
-// Great Moose "Antler Impact": +150,000 RALLY cap at max (whole rally). Per-level curve
-//   unconfirmed — treated as level/10 × 150,000 pro-rata until we have the table.
-// Mighty Bison "Fearless Roar": +15,000 to your OWN march/squad at max (same pro-rata caveat).
-function bstatAntlerCap(lv){ return Math.round(Math.max(0,Math.min(10,bstatN(lv)))/10*150000); }
-function bstatRoarCap(lv){ return Math.round(Math.max(0,Math.min(10,bstatN(lv)))/10*15000); }
-// Effective RALLY capacity = base rally + Antler (this feeds the √ term in the score).
-function bstatEffectiveCap(){
-  var base=bstatN((document.getElementById('bstatRallyCap')||{}).value);
-  var a=bstatAntlerCap((document.getElementById('bstatPetAntler')||{}).value);
-  return base+a;
-}
-// Effective MARCH size = base march + Fearless Roar (your own march, tracked separately).
-function bstatEffectiveMarch(){
-  var base=bstatN((document.getElementById('bstatMarchCap')||{}).value);
-  var r=bstatRoarCap((document.getElementById('bstatPetRoar')||{}).value);
-  return base+r;
-}
-
-// ── init (called by showPageDirect) ──
-function bstatInit(){
-  bstatFillHeroes();
-  if(!BSTAT.loaded) bstatLoad();
-}
-
-// ── load rows + weights from the server ──
-function bstatLoad(){
-  fetch(bstatApiBase()+'/battle-stats', {
-    headers: stateHeaders()
-  }).then(function(r){ return r.json(); }).then(function(d){
-    if(!d || d.ok===false){ return; }
-    BSTAT.weights = d.weights || null;
-    BSTAT.rows = d.bstatByPlayer || {};
-    BSTAT.mine = (bstatPid() && BSTAT.rows[bstatPid()]) ? BSTAT.rows[bstatPid()] : null;
-    BSTAT.loaded = true;
-    bstatHydrateMine();
-    bstatRenderRank();
-  }).catch(function(){ /* leave empty; the user can still enter fresh stats */ });
-}
-
-// If I already have a saved row, fill My Stats from it.
-function bstatHydrateMine(){
-  if(!BSTAT.mine){ bstatRenderReview(null); return; }
-  var m=BSTAT.mine;
-  bstatRenderReview(m.troops||null, m.tiers||{});
-  if(m.rallyCapBase) document.getElementById('bstatRallyCap').value=m.rallyCapBase;
-  else if(m.rallyCap) document.getElementById('bstatRallyCap').value=m.rallyCap;
-  if(m.marchCapBase) document.getElementById('bstatMarchCap').value=m.marchCapBase;
-  else if(m.marchCap) document.getElementById('bstatMarchCap').value=m.marchCap;
-  if(m.pets){
-    if(m.pets.fearlessRoar && document.getElementById('bstatPetRoar')) document.getElementById('bstatPetRoar').value=String(m.pets.fearlessRoar);
-    if(m.pets.antlerImpact && document.getElementById('bstatPetAntler')) document.getElementById('bstatPetAntler').value=String(m.pets.antlerImpact);
-  }
-  function fillSet(setObj, pfx){
-    if(!setObj) return;
-    BSTAT_TYPES.forEach(function(t){ var h=setObj[t]; if(!h) return;
-      var sfx=t.charAt(0).toUpperCase()+t.slice(1,3);
-      var hs=document.getElementById(pfx+sfx); if(hs && h.hero) hs.value=h.hero;
-      var ws=document.getElementById(pfx+'W'+sfx); if(ws && h.widgetLv!==undefined) ws.value=String(h.widgetLv);
-    });
-  }
-  fillSet(m.heroesOff, 'bstatOff');
-  fillSet(m.heroesDef, 'bstatDef');
-  if(m.shared===false) document.getElementById('bstatShareSw').classList.remove('on');
-  bstatRecalcPreview();
-}
-
-// ── OCR upload ──
-// File upload is wired the same way the (working) Minister Spots upload is: a native
-// <label for="bstatFile"> opens the picker, and a DELEGATED change listener catches the
-// file. This avoids the hidden-input .click() trick, which mobile browsers often ignore —
-// which is exactly why an inline onclick/onchange version "did nothing" after selecting a file.
-document.addEventListener('change', function(e){
-  if(e.target && e.target.id==='bstatFile'){
-    var f=e.target.files && e.target.files[0]; if(!f) return;
-    var reader=new FileReader();
-    reader.onload=function(ev){ bstatScan(ev.target.result); };
-    reader.readAsDataURL(f);
-  }
-});
-
-// Battle Sim per-side screenshot import — reuses /ocr-battlestats.
-document.addEventListener('change', function(e){
-  var id=e.target && e.target.id;
-  if(id!=='you_ocrFile' && id!=='enemy_ocrFile') return;
-  var side=id.split('_')[0];
-  var f=e.target.files && e.target.files[0]; if(!f) return;
-  var st=document.getElementById(side+'_ocrStatus');
-  if(st){ st.style.display='block'; st.textContent='Reading the screenshot…'; }
-  var reader=new FileReader();
-  reader.onload=function(ev){
-    fetch(bstatApiBase()+'/ocr-battlestats', {
-      method:'POST', headers: stateHeaders({'Content-Type':'application/json'}),
-      body: JSON.stringify({ image: String(ev.target.result).split(',')[1] })
-    }).then(function(r){ return r.json(); }).then(function(d){
-      if(d && d.ok && d.values){
-        BSTAT_TYPES.forEach(function(t){
-          var v=d.values[t]||{};
-          ['atk','def','leth','hp'].forEach(function(k){
-            var inp=document.getElementById(side+'_'+t+'_'+k);
-            if(inp && v[k]!==undefined && v[k]!=='') inp.value=v[k];
-          });
-        });
-        if(st) st.textContent='Scan complete — check every value, OCR misreads are common.';
-      } else if(st){ st.textContent='Could not read that screenshot — enter the values by hand.'; }
-    }).catch(function(){ if(st) st.textContent='Scan failed — enter the values by hand.'; });
-  };
-  reader.readAsDataURL(f);
-  e.target.value='';
-});
-
-function bstatScan(dataUrl){
-  var st=document.getElementById('bstatScanStatus');
-  st.style.display='block'; st.textContent='🤖 Reading the report with AI…';
-  var base64=dataUrl.split(',')[1];
-  fetch(bstatApiBase()+'/ocr-battlestats', {
-    method:'POST', headers: stateHeaders({'Content-Type':'application/json'}), body: JSON.stringify({ image: base64 })
-  }).then(function(r){ return r.json(); }).then(function(d){
-    if(d && d.ok && d.values){
-      st.textContent='✅ Scan complete — check every value below before saving';
-      bstatRenderReview(d.values, (BSTAT.mine&&BSTAT.mine.tiers)||{}, true);
-      bstatRecalcPreview();
-    } else {
-      st.textContent='⚠️ Could not read that screenshot — enter the values by hand below.';
-      bstatRenderReview(null);
-    }
-  }).catch(function(){ st.textContent='⚠️ Scan failed — enter the values by hand below.'; bstatRenderReview(null); });
-}
-
-// ── review grid ──
-function bstatRenderReview(troops, tiers, fromScan){
-  tiers=tiers||{};
-  var colors={infantry:'var(--accent2)',cavalry:'#6ab0ff',archer:'var(--green)'};
-  var html='';
-  BSTAT_TYPES.forEach(function(t){
-    var s=(troops&&troops[t])||{atk:'',def:'',leth:'',hp:''};
-    var flag=fromScan?'<span class="bstatFlag"></span>':'';
-    html+='<div class="bstatTT"><div class="bstatTTHead">'
-      +'<span class="bstatDot" style="background:'+colors[t]+'"></span>'
-      +'<span class="bstatTTName" style="color:'+colors[t]+'">'+t+'</span>'
-      +'<span class="bstatT11">Tier '+bstatTierSelect(t, tiers[t]||'10.0')+'</span>'
-      +'</div><div class="bstatTTBody">'
-      +bstatStatCell(t,'atk','Attack',s.atk,flag)
-      +bstatStatCell(t,'def','Defense',s.def,flag)
-      +bstatStatCell(t,'leth','Lethality',s.leth,flag)
-      +bstatStatCell(t,'hp','Health',s.hp,flag)
-      +'</div></div>';
-  });
-  document.getElementById('bstatReview').innerHTML=html;
-}
-// Per-type tier picker: T9 up to T11.5. Value is the "tier.tg" key the engine looks up.
-function bstatTierSelect(t, val){
-  var opts=[['9.0','T9']];
-  [10,11].forEach(function(tier){
-    for(var tg=0;tg<=5;tg++){ var k=tier+'.'+tg; opts.push([k, 'T'+tier+(tg?(' TG'+tg):'')]); }
-  });
-  var o=opts.map(function(p){ return '<option value="'+p[0]+'"'+(p[0]===val?' selected':'')+'>'+p[1]+'</option>'; }).join('');
-  return '<select data-tier="'+t+'" onchange="bstatRecalcPreview()" style="font-family:var(--body);font-size:11px;padding:3px 6px;width:auto">'+o+'</select>';
-}
-function bstatStatCell(t,key,label,val,flag){
-  return '<div class="bstatStat"><div class="bstatStatL">'+flag+label+'</div>'
-    +'<div style="display:flex;align-items:baseline;gap:3px">'
-    +'<input data-stat="'+t+'.'+key+'" value="'+(val===undefined||val===null?'':val)+'" oninput="bstatRecalcPreview()">'
-    +'<span style="font-family:var(--mono);font-size:12px;color:var(--text3)">%</span></div></div>';
-}
-
-// ── gather the current form into a row object (new A/D-engine shape) ──
-function bstatGatherRow(){
-  var troops={}, tiers={};
-  BSTAT_TYPES.forEach(function(t){ troops[t]={}; });
-  var cells=document.querySelectorAll('#bstatReview input[data-stat]');
-  for(var i=0;i<cells.length;i++){ var parts=cells[i].getAttribute('data-stat').split('.'); troops[parts[0]][parts[1]]=bstatN(cells[i].value); }
-  var tsel=document.querySelectorAll('#bstatReview select[data-tier]');
-  for(var j=0;j<tsel.length;j++){ tiers[tsel[j].getAttribute('data-tier')]=tsel[j].value; }
-  // two hero sets, each 3 heroes with a widget level
-  var heroesOff={}, heroesDef={};
-  BSTAT_TYPES.forEach(function(t){ var sfx=t.charAt(0).toUpperCase()+t.slice(1,3);
-    heroesOff[t]={ hero:(document.getElementById('bstatOff'+sfx)||{}).value||'',
-                   widgetLv:bstatN((document.getElementById('bstatOffW'+sfx)||{}).value) };
-    heroesDef[t]={ hero:(document.getElementById('bstatDef'+sfx)||{}).value||'',
-                   widgetLv:bstatN((document.getElementById('bstatDefW'+sfx)||{}).value) };
-  });
-  return {
-    pid: bstatPid() || null,
-    ign: (verifiedPlayer&&verifiedPlayer.name)||AUTH.role||'',
-    troops: troops, tiers: tiers,
-    rallyCapBase: bstatN(document.getElementById('bstatRallyCap').value),
-    rallyCap: bstatEffectiveCap(),   // base rally + Antler → feeds the √ term
-    marchCap: bstatEffectiveMarch(), // base march + Roar (your own march)
-    marchCapBase: bstatN(document.getElementById('bstatMarchCap').value),
-    heroesOff: heroesOff, heroesDef: heroesDef,
-    pets: { antlerImpact: bstatN((document.getElementById('bstatPetAntler')||{}).value),
-            fearlessRoar: bstatN((document.getElementById('bstatPetRoar')||{}).value) },
-    shared: document.getElementById('bstatShareSw').classList.contains('on')
-  };
-}
-
-// ── preview score (mirrors server) ──
-function bstatRecalcPreview(){
-  var w=BSTAT.weights; if(!w){ return; }
-  var ec=document.getElementById('bstatEffCap');
-  if(ec){ var eff=bstatEffectiveCap(); ec.value=eff?eff.toLocaleString():'—'; }
-  var em=document.getElementById('bstatEffMarch');
-  if(em){ var effM=bstatEffectiveMarch(); em.value=effM?effM.toLocaleString():'—'; }
-  var row=bstatGatherRow();
-  var sc=bstatScoreLocal(row,w);
-  document.getElementById('bstatPreviewAtk').textContent=sc.atk;
-  document.getElementById('bstatPreviewDef').textContent=sc.def;
-  // per-type A/D detail
-  var det=document.getElementById('bstatPreviewDetail');
-  if(det && sc.perType){
-    var names={infantry:'INF',cavalry:'CAV',archer:'ARC'};
-    var rows=BSTAT_TYPES.map(function(t){
-      var p=sc.perType[t]||{A:0,D:0};
-      return '<div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;padding:2px 0">'
-        +'<span style="color:var(--text3)">'+names[t]+'</span>'
-        +'<span style="color:var(--accent2)">A '+p.A+'</span>'
-        +'<span style="color:#6ab0ff">D '+p.D+'</span></div>';
-    }).join('');
-    det.innerHTML='<div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:4px">Per-type factors</div>'+rows;
-  }
-}
-
-// ── save: PUT /state with only a bstatByPlayer patch (own row) ──
-function bstatSave(){
-  if(!bstatPid()){ if(typeof toast==='function') toast('You need a verified Player ID to save Battle Stats.'); return; }
-  var row=bstatGatherRow();
-  var patch={}; patch.bstatByPlayer={}; patch.bstatByPlayer[bstatPid()]=row;
-  var btn=document.getElementById('bstatSaveBtn'); btn.disabled=true; btn.textContent='Saving…';
-  fetch(bstatApiBase()+'/state', {
-    method:'PUT', headers: stateHeaders({'Content-Type':'application/json'}),
-    body: JSON.stringify({ _baseRev: (typeof syncRev!=='undefined'?syncRev:0), patch: patch, _client: (typeof SYNC_CLIENT_ID!=='undefined'?SYNC_CLIENT_ID:null) })
-  }).then(function(r){ return r.json(); }).then(function(d){
-    btn.disabled=false; btn.textContent='Save stats';
-    if(d && d.ok!==false){ if(typeof toast==='function') toast('Battle Stats saved.'); BSTAT.loaded=false; bstatLoad(); }
-    else { if(typeof toast==='function') toast('Save failed'+(d&&d.error?': '+d.error:'')); }
-  }).catch(function(){ btn.disabled=false; btn.textContent='Save stats'; if(typeof toast==='function') toast('Save failed.'); });
-}
-
-// ══════════════════ RANKINGS ══════════════════
-function bstatRankMode(m){
-  BSTAT.rankMode=m;
-  document.getElementById('bstatRankAtk').className=(m==='atk')?'bstatBtnGold':'bstatBtnGhost';
-  document.getElementById('bstatRankDef').className=(m==='def')?'bstatBtnGold':'bstatBtnGhost';
-  bstatRenderRank();
-}
-function bstatFreshDot(updatedAt){
-  var days = updatedAt ? (Date.now()-updatedAt)/86400000 : 999;
-  if(days<=3) return ['#2ecc71', (days<1?'today':(Math.round(days)+'d'))];
-  if(days<=10) return ['#d9a648', Math.round(days)+'d'];
-  return ['#e04545', Math.round(days)+'d'];
-}
-function bstatRenderRank(){
-  var body=document.getElementById('bstatRankRows'); if(!body) return;
-  var mode=BSTAT.rankMode||'atk';
-  var scoreKey = (mode==='atk')?'scoreAtk':'scoreDef';
-  document.getElementById('bstatRankScoreH').textContent = (mode==='atk'?'Attack':'Defense')+' ↓';
-  var rows=[];
-  Object.keys(BSTAT.rows||{}).forEach(function(k){ var r=BSTAT.rows[k]; if(r) rows.push(r); });
-  rows.sort(function(a,b){ return (bstatN(b[scoreKey])) - (bstatN(a[scoreKey])); });
-  // meta line: how many shared vs hidden (admin sees all; the hidden count is informational)
-  var meta=document.getElementById('bstatRankMeta');
-  if(meta){ var shared=rows.filter(function(r){return r.shared!==false;}).length;
-    var hidden=rows.length-shared;
-    meta.textContent = rows.length+' leader'+(rows.length===1?'':'s')+(hidden?(' · '+hidden+' opted out'):''); }
-  if(!rows.length){ body.innerHTML='<tr><td colspan="8" style="color:var(--text3);padding:18px;text-align:center">No stats saved yet.</td></tr>'; return; }
-  body.innerHTML = rows.map(function(r,i){
-    var leadGear = bstatLeadHero(r, mode);
-    var fd = bstatFreshDot(r.updatedAt);
-    var tiers=r.tiers||{};
-    var chip=function(on,ltr){ return '<span class="bstatChip'+(on?' on':'')+'">'+ltr+'</span>'; };
-    return '<tr>'
-      +'<td class="bstatRk'+(i<3?' top':'')+'">'+(i+1<10?'0':'')+(i+1)+'</td>'
-      +'<td><div style="font-weight:600;color:var(--text)">'+bstatEsc(r.ign||r.pid||'')+'</div>'
-        +'<div style="font-size:11px;color:var(--text3)">'+bstatEsc(r.alliance||'')+'</div></td>'
-      +'<td class="bstatNum '+mode+'">'+bstatN(r[scoreKey])+'</td>'
-      +'<td>'+leadGear+'</td>'
-      +'<td class="bstatNum" style="font-size:11px">'+bstatTierSummary(tiers)+'</td>'
-      +'<td class="bstatNum">'+bstatCap(r.rallyCap)+'</td>'
-      +'<td><span class="bstatFresh"><span class="bstatFDot" style="background:'+fd[0]+'"></span>'+fd[1]+'</span></td>'
-      +'</tr>';
-  }).join('');
-}
-// The lead whose gear matches the current mode (offensive gear for attack, defensive for
-// defense). This is informational — it shows WHY a leader ranks where they do on this side.
-function bstatLeadHero(r, mode){
-  var setObj = (mode==='def') ? r.heroesDef : r.heroesOff;
-  var found=null;
-  BSTAT_TYPES.forEach(function(t){
-    var h=setObj&&setObj[t]; if(!h||!h.hero||found) return;
-    if(bstatN(h.widgetLv)>1) found={name:h.hero};
-  });
-  if(!found) return '<span style="font-size:11px;color:var(--text3)">—</span>';
-  var col = (mode==='def')?'#6ab0ff':'var(--accent2)';
-  return '<span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text2)">'
-    +'<span style="width:7px;height:7px;border-radius:50%;background:'+col+';flex-shrink:0"></span>'+bstatEsc(found.name)+'</span>';
-}
-// Compact tier readout for the rankings row, e.g. "11.3/11.3/11.0".
-function bstatTierSummary(tiers){
-  return BSTAT_TYPES.map(function(t){ return (tiers&&tiers[t])?String(tiers[t]).replace(/\.0$/,''):'—'; }).join('/');
-}
-function bstatCap(v){ v=bstatN(v); if(!v) return '—'; if(v>=1000000) return (v/1000000).toFixed(2)+'M'; if(v>=1000) return Math.round(v/1000)+'K'; return String(v); }
-function bstatEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-
-// ══════════════════ MY PROGRESS ══════════════════
-// Re-score every saved snapshot under CURRENT weights, so the trend is like-for-like even
-// after the weights change. The stored per-snapshot score is what it was scored at the time;
-// the "now" column re-runs it under today's weights.
-function bstatRenderProg(){
-  var host=document.getElementById('bstatProg'); if(!host) return;
-  var mine=BSTAT.mine;
-  if(!mine || !Array.isArray(mine.history) || !mine.history.length){
-    host.innerHTML='<div style="color:var(--text3);padding:8px 0">No saved uploads yet. Save your stats and your progress trend will appear here.</div>';
-    return;
-  }
-  var w=BSTAT.weights||null;
-  var hist=mine.history.slice();
-  // re-score each snapshot under current weights
-  var reAtk=[], reDef=[];
-  hist.forEach(function(h){
-    if(w){ var sc=bstatScoreLocal({troops:h.troops,tiers:h.tiers,rallyCap:h.rallyCap,heroesOff:h.heroesOff,heroesDef:h.heroesDef}, w); reAtk.push(sc.atk); reDef.push(sc.def); }
-    else { reAtk.push(bstatN(h.scoreAtk)); reDef.push(bstatN(h.scoreDef)); }
-  });
-  var html='';
-  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px">';
-  html+=bstatSpark('Attack score', reAtk);
-  html+=bstatSpark('Defense score', reDef);
-  html+='</div>';
-  // table
-  html+='<div class="bstatTblWrap"><table class="bstatTbl"><thead><tr>'
-    +'<th>Saved</th><th>Attack (now)</th><th>Defense (now)</th><th>Rally cap</th><th>Tiers</th><th>Weights then</th></tr></thead><tbody>';
-  for(var i=hist.length-1;i>=0;i--){ var h=hist[i];
-    html+='<tr><td class="bstatNum">'+bstatDate(h.savedAt)+'</td>'
-      +'<td class="bstatNum atk">'+reAtk[i]+'</td>'
-      +'<td class="bstatNum def">'+reDef[i]+'</td>'
-      +'<td class="bstatNum">'+bstatCap(h.rallyCap)+'</td>'
-      +'<td class="bstatNum" style="font-size:11px">'+bstatTierSummary(h.tiers)+'</td>'
-      +'<td><span class="bstatChip'+((BSTAT.weights&&h.weightsVer===BSTAT.weights.ver)?' on':'')+'">v'+bstatN(h.weightsVer)+'</span></td></tr>';
-  }
-  html+='</tbody></table></div>';
-  host.innerHTML=html;
-}
-function bstatSpark(label, arr){
-  var max=Math.max.apply(null, arr.concat([1]));
-  var bars=arr.map(function(v,i){ var h=Math.max(3,Math.round(v/max*100)); var last=(i===arr.length-1);
-    return '<div style="flex:1;border-radius:2px 2px 0 0;min-height:3px;height:'+h+'%;background:'+(last?'linear-gradient(180deg,var(--gold),rgba(217,166,72,.25))':'linear-gradient(180deg,var(--accent2),rgba(224,141,94,.2))')+'"></div>';
-  }).join('');
-  var first=arr.length?arr[0]:0, now=arr.length?arr[arr.length-1]:0;
-  return '<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:15px">'
-    +'<div class="bstatBigL" style="margin-bottom:9px">'+label+' — last '+arr.length+'</div>'
-    +'<div style="display:flex;align-items:flex-end;gap:3px;height:34px">'+bars+'</div>'
-    +'<div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:7px"><span>'+first+'</span><span style="color:var(--gold)">'+now+' now</span></div></div>';
-}
-function bstatDate(ms){ if(!ms) return '—'; var d=new Date(ms); var mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return d.getUTCDate()+' '+mo[d.getUTCMonth()]; }
-
-// ══════════════════ WEIGHTS ══════════════════
-function bstatRenderWeights(){
-  var host=document.getElementById('bstatWtBody'); if(!host) return;
-  var w=BSTAT.weights;
-  if(!w){ host.innerHTML='<div style="color:var(--text3);padding:8px 0">Weights not loaded.</div>'; return; }
-  document.getElementById('bstatWtVer').textContent='v'+bstatN(w.ver);
-  var ed=BSTAT.wtEditing;
-  var isAdm=(typeof isAdmin==='function'&&isAdmin());
-  var editBtn=document.getElementById('bstatWtEditBtn');
-  if(editBtn){ editBtn.style.display=isAdm?'':'none'; editBtn.textContent=ed?'💾 Save weights':'🔓 Unlock to edit'; }
-  var ro = ed ? '' : ' readonly style="opacity:.65;pointer-events:none"';
-  function row(path,label,val,desc){
-    return '<div class="bstatWtRow"><span class="bstatWtL">'+label+'</span>'
-      +'<input data-wt="'+path+'" value="'+val+'"'+ro+'>'
-      +'<span class="bstatWtD">'+desc+'</span></div>';
-  }
-  var h='';
-  var rA = w.ratioAtk || w.ratio || {infantry:50,cavalry:20,archer:30};
-  var rD = w.ratioDef || {infantry:60,cavalry:40,archer:0};
-  function ratioBar(r){
-    return '<div style="display:flex;height:32px;border-radius:6px;overflow:hidden;border:1px solid var(--border);margin-bottom:8px">'
-      +'<div style="display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;background:rgba(224,141,94,.75);width:'+r.infantry+'%">'+r.infantry+'% INF</div>'
-      +(r.cavalry>0?'<div style="display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;background:rgba(106,176,255,.6);width:'+r.cavalry+'%">'+r.cavalry+'%</div>':'')
-      +(r.archer>0?'<div style="display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:600;color:#fff;background:rgba(46,204,113,.6);width:'+r.archer+'%">'+r.archer+'% ARC</div>':'')
-      +'</div>';
-  }
-  h+='<div class="bstatSecT">Attack march ratio</div>';
-  h+='<div style="font-size:11.5px;color:var(--text3);margin-bottom:6px">The mix your rallies march. Drives the <span style="color:var(--accent2)">attack</span> score.</div>';
-  h+=ratioBar(rA);
-  h+=row('ratioAtk.infantry','Infantry %',rA.infantry,'Share of every rally')
-    + row('ratioAtk.cavalry','Cavalry %',rA.cavalry,'')
-    + row('ratioAtk.archer','Archer %',rA.archer,'Should sum to ~100');
-  h+='<div class="bstatSecT" style="margin-top:18px">Defense wall ratio</div>';
-  h+='<div style="font-size:11.5px;color:var(--text3);margin-bottom:6px">The mix you garrison/wall with — usually no archers. Drives the <span style="color:#6ab0ff">defense</span> score.</div>';
-  h+=ratioBar(rD);
-  h+=row('ratioDef.infantry','Infantry %',rD.infantry,'Share of the wall')
-    + row('ratioDef.cavalry','Cavalry %',rD.cavalry,'')
-    + row('ratioDef.archer','Archer %',rD.archer,'Usually 0 on defense');
-  h+='<div class="bstatSecT">Base stats &amp; widgets</div>';
-  h+='<div style="font-size:11.5px;color:var(--text3);margin-bottom:8px;line-height:1.6">'
-    +'Tier base stats come straight from the authoritative table (T9\u2013T11 \u00d7 TG0\u20135) and are not tunable \u2014 they are game data. '
-    +'Widget bonuses use the confirmed 1\u201310 curve (lv1=0 \u2026 lv10=15%). These are baked into the engine, not weights.</div>';
-  h+='<div class="bstatSecT">Capacity</div>';
-  h+=row('capMedian','Median rally size',w.capMedian,'The \u221a-capacity baseline \u2014 a typical rally sits at \u00d71.00');
-  h+='<div class="bstatSecT">Display</div>';
-  h+=row('scale','Score scale',w.scale,'Cosmetic \u2014 shrinks the headline so a strong leader reads ~100\u2013200');
-  h+='<div class="bstatWarn" style="margin-top:16px"><b>Now backed by the real formula.</b> The engine uses the documented kill-formula factors (A = attack\u00d7lethality, D = defense\u00d7health) weighted by authoritative base stats. What is left to tune here is just the march ratios and the display scale \u2014 the heavy maths is no longer guesswork.</div>';
-  host.innerHTML=h;
-}
-function bstatWtToggleEdit(){
-  if(!(typeof isAdmin==='function'&&isAdmin())){ if(typeof toast==='function') toast('Only admin can edit weights.'); return; }
-  if(!BSTAT.wtEditing){ BSTAT.wtEditing=true; bstatRenderWeights(); return; }
-  // Saving: gather inputs into a fresh weights object, bump ver, PUT it.
-  var w=JSON.parse(JSON.stringify(BSTAT.weights));
-  var inputs=document.querySelectorAll('#bstatWtBody input[data-wt]');
-  for(var i=0;i<inputs.length;i++){
-    var path=inputs[i].getAttribute('data-wt').split('.');
-    var val=Number(inputs[i].value); if(!isFinite(val)) continue;
-    if(path.length===2){ if(!w[path[0]]) w[path[0]]={}; w[path[0]][path[1]]=val; }
-    else { w[path[0]]=val; }
-  }
-  w.ver = bstatN(BSTAT.weights.ver)+1;
-  var btn=document.getElementById('bstatWtEditBtn'); btn.disabled=true; btn.textContent='Saving…';
-  fetch(bstatApiBase()+'/state', {
-    method:'PUT', headers: stateHeaders({'Content-Type':'application/json'}),
-    body: JSON.stringify({ _baseRev:(typeof syncRev!=='undefined'?syncRev:0), patch:{ bstatWeights:w }, _client:(typeof SYNC_CLIENT_ID!=='undefined'?SYNC_CLIENT_ID:null) })
-  }).then(function(r){ return r.json(); }).then(function(d){
-    btn.disabled=false;
-    if(d && d.ok!==false){ BSTAT.wtEditing=false; if(typeof toast==='function') toast('Weights saved. All scores re-calculated.'); BSTAT.loaded=false; bstatLoad(); bstatRenderWeights(); }
-    else { btn.textContent='💾 Save weights'; if(typeof toast==='function') toast('Save failed'+(d&&d.error?': '+d.error:'')); }
-  }).catch(function(){ btn.disabled=false; btn.textContent='💾 Save weights'; if(typeof toast==='function') toast('Save failed.'); });
-}
-
-// ══════════════════════════════════════════════════════════
-// ENEMY SCOUT  (front-end; mock data — live jeabslist proxy is Phase 2)
-// ══════════════════════════════════════════════════════════
-var SCOUT = { kid:"924", view:"overview", board:"power", showAll:false, expanded:{} };
-
-var SCOUT_TCTOTG = function(tc){ return Math.max(1, Math.min(9, 4 + Math.floor((tc-50)/5))); };
-var SCOUT_WHALE = 700e6;      // >= this power = whale
-var SCOUT_RALLY = 2700;       // >= this mystic = potential rally leader
-var SCOUT_BOARDS = [
- {key:"power",t:3,label:"Personal Power"},{key:"kills",t:4,label:"Kill Count"},{key:"tc",t:5,label:"Town Center"},
- {key:"heroPower",t:7,label:"Hero Power"},{key:"heroTotal",t:8,label:"Hero Total"},{key:"petPower",t:16,label:"Pet Power"},
- {key:"mystic",t:20,label:"Mystic Trial"},{key:"coliseum",t:21,label:"Coliseum"},{key:"forest",t:22,label:"Forest of Life"},
- {key:"crystal",t:23,label:"Crystal Cave"},{key:"nexus",t:24,label:"Knowledge Nexus"},{key:"molten",t:25,label:"Molten Fort"},
- {key:"radiant",t:26,label:"Radiant Spire"},{key:"masterTotal",t:29,label:"Master Total"}
-];
-var SCOUT_BIGNUM = {power:1,kills:1,heroPower:1,heroTotal:1,petPower:1,masterTotal:1};
-
-var SCOUT_DATA = {
- "924":{name:"Jenkins",snapshot:"2h ago",grade:"A",grades:{Whales:"A",Spending:"A+",Lethality:"A",Activity:"A"},tracked:172,
-   kvk:{prep_wins:1,prep_losses:7,castles_taken:0,castles_lost:4,king:"Massa Disasta",reigns:19,sovereign:true,
-     matchups:[{kid:"812",name:"Ironhold",grade:"A",power:1.71e9,result:"loss",note:"crushed in battle phase"},
-       {kid:"1190",name:"Larkspur",grade:"C",power:0.62e9,result:"win",note:"rolled a weak kingdom"},
-       {kid:"655",name:"Verdance",grade:"B",power:0.98e9,result:"loss",note:"lost sovereign mid-season"},
-       {kid:"1402",name:"Ashfall",grade:"D",power:0.41e9,result:"win",note:"stomped, no contest"},
-       {kid:"903",name:"Stormgate",grade:"A",power:1.55e9,result:"loss",note:"wiped, worst result"}]},
-   players:[
-     {n:"Massa Disasta",a:"ACE",fid:"116917976",power:1604481767,kills:413967990,tc:70,heroPower:19200000,heroTotal:126900000,petPower:38700000,mystic:3181,coliseum:769,forest:333,crystal:449,nexus:314,molten:480,radiant:794,masterTotal:21200000,vip:12},
-     {n:"Tom & Jerry",a:"SUN",fid:"130928577",power:761800000,kills:301200000,tc:67,heroPower:19000000,heroTotal:97000000,petPower:32800000,mystic:2939,coliseum:745,forest:302,crystal:381,nexus:310,molten:433,radiant:730,masterTotal:14300000,vip:12},
-     {n:"Sadden",a:"OLS",fid:"115239504",power:753500000,kills:288400000,tc:65,heroPower:17000000,heroTotal:94200000,petPower:30300000,mystic:2788,coliseum:678,forest:283,crystal:385,nexus:307,molten:425,radiant:710,masterTotal:12900000,vip:11},
-     {n:"Rick",a:"ACE",fid:"136599431",power:684300000,kills:150900000,tc:67,heroPower:18800000,heroTotal:94600000,petPower:32700000,mystic:2885,coliseum:721,forest:307,crystal:367,nexus:316,molten:433,radiant:736,masterTotal:15200000,vip:11},
-     {n:"SuperMario",a:"ACE",fid:"128328080",power:682200000,kills:142800000,tc:66,heroPower:19200000,heroTotal:100600000,petPower:32900000,mystic:2781,coliseum:702,forest:247,crystal:394,nexus:310,molten:434,radiant:694,masterTotal:18800000,vip:12},
-     {n:"Smurfy",a:"ACE",fid:"134223697",power:676900000,kills:198300000,tc:70,heroPower:18600000,heroTotal:96100000,petPower:34300000,mystic:2922,coliseum:713,forest:304,crystal:407,nexus:310,molten:439,radiant:739,masterTotal:18300000,vip:12},
-     {n:"Aura",a:"ACE",fid:"138008721",power:650700000,kills:121400000,tc:65,heroPower:18000000,heroTotal:92200000,petPower:28000000,mystic:2812,coliseum:717,forest:270,crystal:365,nexus:304,molten:403,radiant:681,masterTotal:13500000,vip:11},
-     {n:"Bye Mate",a:"ACE",fid:"138320052",power:570300000,kills:95400000,tc:68,heroPower:17800000,heroTotal:80500000,petPower:30000000,mystic:2700,coliseum:654,forest:269,crystal:378,nexus:308,molten:404,radiant:685,masterTotal:15800000,vip:10},
-     {n:"Astronaut Zed",a:"ACE",fid:"136534279",power:569800000,kills:88100000,tc:66,heroPower:14200000,heroTotal:69800000,petPower:21400000,mystic:2560,coliseum:601,forest:215,crystal:311,nexus:281,molten:372,radiant:598,masterTotal:11400000,vip:11},
-     {n:"SteveWeinberg",a:"OLS",fid:"137533305",power:569600000,kills:130200000,tc:70,heroPower:14100000,heroTotal:81000000,petPower:24700000,mystic:2572,coliseum:609,forest:239,crystal:334,nexus:297,molten:391,radiant:625,masterTotal:11900000,vip:10},
-     {n:"Gollum",a:"ACE",fid:"122790571",power:540200000,kills:76400000,tc:64,heroPower:17700000,heroTotal:83100000,petPower:21900000,mystic:2630,coliseum:638,forest:214,crystal:388,nexus:302,molten:408,radiant:642,masterTotal:13100000,vip:10},
-     {n:"Mustachio",a:"ACE",fid:"137573332",power:512800000,kills:69200000,tc:65,heroPower:15100000,heroTotal:77200000,petPower:24900000,mystic:2617,coliseum:652,forest:233,crystal:356,nexus:288,molten:386,radiant:645,masterTotal:13500000,vip:10},
-     {n:"Uhtred",a:"ACE",fid:"138336358",power:520400000,kills:71300000,tc:69,heroPower:13900000,heroTotal:71400000,petPower:23500000,mystic:2552,coliseum:608,forest:228,crystal:338,nexus:313,molten:384,radiant:629,masterTotal:12600000,vip:10},
-     {n:"Nollo",a:"ACE",fid:"138418386",power:472900000,kills:64100000,tc:66,heroPower:16400000,heroTotal:80700000,petPower:26300000,mystic:2578,coliseum:668,forest:242,crystal:302,nexus:287,molten:381,radiant:639,masterTotal:14700000,vip:10}
-   ]},
- "936":{name:"Doom Zebra",snapshot:"5h ago",grade:"F",grades:{Whales:"F",Spending:"F",Lethality:"F",Activity:"F"},tracked:172,
-   kvk:{prep_wins:3,prep_losses:5,castles_taken:1,castles_lost:3,king:"nightmare",reigns:6,sovereign:false,
-     matchups:[{kid:"1201",name:"Frostvale",grade:"D",power:0.34e9,result:"win",note:"close"},{kid:"770",name:"Emberfall",grade:"B",power:0.91e9,result:"loss",note:"outmatched"}]},
-   players:[
-     {n:"nightmare",a:"CRW",fid:"135671969",power:310042636,kills:120400000,tc:55,heroPower:9200000,heroTotal:48000000,petPower:14100000,mystic:2210,coliseum:540,forest:180,crystal:260,nexus:190,molten:280,radiant:430,masterTotal:9100000,vip:10},
-     {n:"AZA",a:"CRW",fid:"134426917",power:291243993,kills:98200000,tc:55,heroPower:8800000,heroTotal:46000000,petPower:13600000,mystic:2180,coliseum:512,forest:172,crystal:250,nexus:185,molten:270,radiant:410,masterTotal:8700000,vip:9},
-     {n:"Mini Killa",a:"CRW",fid:"141204426",power:253945718,kills:110300000,tc:50,heroPower:8200000,heroTotal:42000000,petPower:12100000,mystic:2010,coliseum:498,forest:160,crystal:230,nexus:170,molten:250,radiant:390,masterTotal:7800000,vip:10}
-   ]},
- "1057":{name:"your kingdom",snapshot:"today",grade:"B",own:true,grades:{Whales:"B",Spending:"B",Lethality:"B",Activity:"A"},tracked:50,
-   kvk:{prep_wins:4,prep_losses:4,castles_taken:2,castles_lost:2,king:"Olaf",reigns:5,sovereign:true,matchups:[]},
-   players:[
-     {n:"Olaf",a:"FIR",fid:"158134757",power:470400000,kills:171100000,tc:55,heroPower:14000000,heroTotal:70000000,petPower:20000000,mystic:2518,coliseum:620,forest:210,crystal:300,nexus:220,molten:320,radiant:470,masterTotal:11000000,vip:12},
-     {n:"Ragnar",a:"FIR",fid:"151002211",power:445200000,kills:158300000,tc:55,heroPower:13500000,heroTotal:67000000,petPower:19000000,mystic:2470,coliseum:598,forest:200,crystal:290,nexus:215,molten:310,radiant:450,masterTotal:10500000,vip:11},
-     {n:"Freya",a:"FIR",fid:"152880044",power:421900000,kills:142100000,tc:55,heroPower:13000000,heroTotal:64000000,petPower:18000000,mystic:2440,coliseum:572,forest:190,crystal:280,nexus:210,molten:300,radiant:430,masterTotal:10000000,vip:11},
-     {n:"Bjorn",a:"FIR",fid:"153771290",power:398600000,kills:133700000,tc:54,heroPower:12500000,heroTotal:61000000,petPower:17000000,mystic:2390,coliseum:551,forest:180,crystal:270,nexus:205,molten:290,radiant:410,masterTotal:9500000,vip:10},
-     {n:"Sigrid",a:"FIR",fid:"154662108",power:376400000,kills:120900000,tc:54,heroPower:12000000,heroTotal:58000000,petPower:16000000,mystic:2350,coliseum:530,forest:170,crystal:260,nexus:200,molten:280,radiant:390,masterTotal:9000000,vip:10},
-     {n:"Ivar",a:"FIR",fid:"155553017",power:352800000,kills:108400000,tc:54,heroPower:11500000,heroTotal:55000000,petPower:15000000,mystic:2300,coliseum:508,forest:160,crystal:250,nexus:195,molten:270,radiant:370,masterTotal:8500000,vip:10}
-   ]}
-};
-
-function scoutFmt(v,key){
-  if(v===undefined||v===null)return "-";
-  if(key==="mystic")return (v/1000).toFixed(3);
-  if(!SCOUT_BIGNUM[key])return String(v);
-  if(v>=1e9)return (v/1e9).toFixed(2)+"B";
-  if(v>=1e6){var m=v/1e6;return (m>=100?Math.round(m):Math.round(m*10)/10)+"M";}
-  return v.toLocaleString();
-}
-function scoutOwnTopPower(){ return Math.max.apply(null, SCOUT_DATA["1057"].players.map(function(p){return p.power;})); }
-function scoutOwnTopName(){ var ps=SCOUT_DATA["1057"].players; return ps.slice().sort(function(a,b){return b.power-a.power;})[0].n; }
-var SCOUT_GR = {"A+":9,"A":8,"B":6,"C":4,"D":2,"F":0};
-
-function scoutAnalyze(k){
-  var Y = SCOUT_DATA["1057"];
-  var top = Math.max.apply(null,k.players.map(function(p){return p.power;}));
-  var yTop = scoutOwnTopPower();
-  var gap = top/yTop;
-  // alliance blocks
-  var m={}; k.players.forEach(function(p){var b=m[p.a]||(m[p.a]={name:p.a,players:[],power:0,whales:0,rally:0});b.players.push(p);b.power+=p.power;if(p.power>=SCOUT_WHALE)b.whales++;if(p.mystic>=SCOUT_RALLY)b.rally++;});
-  var blocks=Object.keys(m).map(function(n){var b=m[n];b.count=b.players.length;b.top=Math.max.apply(null,b.players.map(function(p){return p.power;}));b.avgMystic=Math.round(b.players.reduce(function(s,p){return s+p.mystic;},0)/b.count);return b;}).sort(function(a,b){return b.power-a.power;});
-  // TG countdown
-  var tg={}; k.players.forEach(function(p){var t=SCOUT_TCTOTG(p.tc);tg[t]=(tg[t]||0)+1;});
-  var tgRows=Object.keys(tg).map(Number).sort(function(a,b){return b-a;}).map(function(t){return {tg:t,tc:50+(t-4)*5,count:tg[t]};});
-  // rally leaders
-  var rallyEnemy=k.players.filter(function(p){return p.mystic>=SCOUT_RALLY;}).length;
-  var rallyOurs=Y.players.filter(function(p){return p.mystic>=SCOUT_RALLY;}).length;
-  // farm target: active-ish, no whales, lowest power, >=2 players (mock has no "active" flag; use no-whale + not-strongest)
-  var farm=blocks.filter(function(b){return b.whales===0 && b.count>=2;}).sort(function(a,b){return a.power-b.power;})[0]
-        || blocks.filter(function(b){return b.name!==blocks[0].name;}).sort(function(a,b){return a.power-b.power;})[0];
-  // verdict
-  var verdict = gap>=2.5?"SEVERE":gap>=1.5?"HIGH":gap>=1.0?"EVEN":"FAVORABLE";
-  var vcolor  = gap>=1.5?"var(--enemy)":gap>=1.0?"var(--gold)":"var(--green)";
-  // tactical CALL (one-liner)
-  var strongest=blocks[0];
-  var call = "Do NOT rally "+k.players[0].n+" or the "+strongest.name+" bloc. Farm "+
-    blocks.filter(function(b){return b.whales===0;}).map(function(b){return b.name;}).slice(0,2).join(" & ")+" — active but no whale backing.";
-  return {top:top,yTop:yTop,gap:gap,blocks:blocks,strongest:strongest,tgRows:tgRows,rallyEnemy:rallyEnemy,rallyOurs:rallyOurs,farm:farm,verdict:verdict,vcolor:vcolor,call:call};
-}
-
-// ── init / render ──
-function scoutInit(){
-  var kEl=document.getElementById('scoutKid'); if(kEl && !kEl.value) kEl.value=SCOUT.kid;
-  scoutRun();
-}
-function scoutRun(){
-  var kid=String((document.getElementById('scoutKid')||{}).value||SCOUT.kid).trim();
-  if(!/^[0-9]+$/.test(kid)){ document.getElementById('scoutBody').innerHTML='<div class="card"><div style="text-align:center;padding:30px;color:var(--text3)">Enter a kingdom number.</div></div>'; return; }
-  SCOUT.kid=kid; SCOUT.showAll=false; SCOUT.expanded={};
-  document.getElementById('scoutSubtabs').innerHTML='';
-  document.getElementById('scoutBody').innerHTML='<div class="card"><div style="text-align:center;padding:30px;color:var(--text3)"><div style="width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:syncspin .9s linear infinite;margin:0 auto 12px"></div>Scouting Kingdom '+kid+'…</div></div>';
-  scoutLoadLive(kid);
-}
-
-// Pull live data from the Phase 2 proxy, assemble into the shape the renderers expect,
-// and fall back to sample data if the proxy is unreachable (e.g. jeabslist blocks Worker IPs).
-function scoutLoadLive(kid){
-  var boardTypes = SCOUT_BOARDS.map(function(b){return b;});
-  var jget = function(path){ return fetch(path, { headers: stateHeaders() }).then(function(r){ return r.json(); }); };
-
-  // 1) kingdom overview (grades, kvk, alliances) + matchups + the core boards
-  Promise.all([
-    jget('/scout/kingdom?kid='+kid),
-    jget('/scout/matchups?kid='+kid),
-    jget('/scout/board?kid='+kid+'&type=3')   // Personal Power = the roster spine
-  ]).then(function(res){
-    var kd=res[0], mm=res[1], pb=res[2];
-    if(kd && kd.ok){ SCOUT_RETRY=0; }
-    if(kd && kd.queued){ return scoutQueuedRetry(kid); }
-    if(!kd || !kd.ok){ return scoutLiveFail(kid, (kd&&kd.error)||'kingdom fetch failed'); }
-    var K = kd.data || {};
-    // roster: from personal-power board (rank + player_id + score), enrich name/alliance from top_players if present
-    var enrich = {};
-    (K.top_players||K.players||[]).forEach(function(p){ var id=String(p.player_id||p.fid||p.id||''); if(id) enrich[id]=p; });
-    var roster = ((pb&&pb.ok&&pb.data&&pb.data.entries)||[]).map(function(e){
-      var id=String(e.player_id||e.uid||''); var ex=enrich[id]||{};
-      return {
-        n: ex.username||ex.name||('#'+id), a: ex.alliance_abbr||ex.alliance||ex.tag||'—', fid:id,
-        power: e.score||ex.power||0, mystic:ex.mystic_trial_score||0, kills:ex.kills||0,
-        tc: ex.town_hall_level||ex.tc||0, vip: ex.vip_label||ex.vip||0
-      };
-    });
-    // if board gave nothing, fall back to top_players
-    if(!roster.length && (K.top_players||[]).length){
-      roster = K.top_players.map(function(p){ return {n:p.username||('#'+p.player_id),a:p.alliance_abbr||'—',fid:String(p.player_id),power:p.power||0,mystic:p.mystic_trial_score||0,kills:p.kills||0,tc:p.town_hall_level||0,vip:p.vip_label||0}; });
-    }
-    var kvkSrc = K.kvk||{};
-    var matchups = ((mm&&mm.ok&&mm.data)|| kvkSrc.matchups || []);
-    if(matchups && matchups.entries) matchups=matchups.entries;
-    var mapped = (Array.isArray(matchups)?matchups:[]).map(function(o){
-      return { kid:String(o.opponent_kid||o.kid||o.kingdom||'?'), name:o.opponent_name||o.name||'', grade:o.opponent_grade||o.grade||'?',
-               power:o.opponent_power||o.power||0, result:(o.result||o.outcome||'').toLowerCase(), note:o.note||'' };
-    });
-    SCOUT_DATA[kid] = {
-      name: K.name||K.kingdom_name||('K'+kid), snapshot: scoutAgo(K.snapshot||K.fetched_at||(pb&&pb.data&&pb.data.fetched_at)),
-      grade: (K.grades&&K.grades.overall)||K.grade||'?',
-      grades: scoutGrades(K.grades),
-      tracked: K.tracked_players||K.tracked||roster.length,
-      kvk: { prep_wins:kvkSrc.prep_wins||0, prep_losses:kvkSrc.prep_losses||0, castles_taken:kvkSrc.castles_taken||0,
-             castles_lost:kvkSrc.castles_lost||0, king:kvkSrc.king_name||kvkSrc.king||'—', reigns:kvkSrc.reign_count||0,
-             sovereign:!!kvkSrc.sovereign, matchups:mapped },
-      players: roster.length?roster:(SCOUT_DATA[kid]?SCOUT_DATA[kid].players:[]),
-      _live:true
-    };
-    // lazily pull the other boards so Player Board re-rank has real values (best-effort)
-    scoutLoadBoards(kid, boardTypes);
-    scoutRenderSubtabs(); scoutRenderView();
-  }).catch(function(e){ scoutLiveFail(kid, e.message); });
-}
-
-var SCOUT_RETRY=0;
-function scoutQueuedRetry(kid){
-  SCOUT_RETRY++;
-  if(SCOUT_RETRY>6){ SCOUT_RETRY=0; document.getElementById('scoutBody').innerHTML='<div class="card" style="border-color:rgba(224,140,60,.4)"><div style="color:#e0a05e;font-size:12.5px">⏳ Kingdom '+kid+' was queued for the relay but hasn\\'t come back yet. The Oracle relay may not be running, or jeabslist is slow. Try Scout again in a minute.</div></div>'; return; }
-  document.getElementById('scoutBody').innerHTML='<div class="card"><div style="text-align:center;padding:30px;color:var(--text3)"><div style="width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:syncspin .9s linear infinite;margin:0 auto 12px"></div>First scout of Kingdom '+kid+' — the relay is fetching it from jeabslist.<br><span class="scoutMuted">Auto-retrying… ('+SCOUT_RETRY+'/6)</span></div></div>';
-  setTimeout(function(){ scoutLoadLive(kid); }, 6000);
-}
-function scoutLoadBoards(kid, boards){
-  // enrich each player with every board's score, matched by fid — best effort, non-blocking
-  var byId={}; (SCOUT_DATA[kid].players||[]).forEach(function(p){ byId[p.fid]=p; });
-  boards.forEach(function(b){
-    if(b.key==='power') return; // already have it
-    fetch('/scout/board?kid='+kid+'&type='+b.t,{headers:stateHeaders()}).then(function(r){return r.json();}).then(function(d){
-      if(d&&d.ok&&d.data&&d.data.entries){ d.data.entries.forEach(function(e){ var p=byId[String(e.player_id)]; if(p) p[b.key]=e.score; }); }
-    }).catch(function(){});
-  });
-}
-
-function scoutGrades(g){
-  g=g||{};
-  return [["Whales",g.whales||g.Whales||"?"],["Spending",g.spending||g.Spending||"?"],["Lethality",g.lethality||g.Lethality||"?"],["Activity",g.activity||g.Activity||"?"]]
-    .reduce(function(o,x){o[x[0]]=x[1];return o;},{});
-}
-function scoutAgo(ts){
-  if(!ts) return 'unknown';
-  if(typeof ts==='string' && ts.indexOf('ago')>-1) return ts;
-  var t=Date.parse(ts); if(isNaN(t)) return String(ts);
-  var m=Math.round((Date.now()-t)/60000);
-  if(m<60) return m+'m ago'; var h=Math.round(m/60); if(h<48) return h+'h ago'; return Math.round(h/24)+'d ago';
-}
-function scoutLiveFail(kid, reason){
-  // graceful fallback: use sample data if we have it, else show the error
-  if(SCOUT_DATA[kid] && !SCOUT_DATA[kid]._live){
-    document.getElementById('scoutBody').innerHTML='<div class="card" style="border-color:rgba(224,140,60,.4)"><div style="color:#e0a05e;font-size:12.5px">⚠ Live data unavailable ('+reason+') — showing sample data. This usually means jeabslist is unreachable from the Worker (datacenter-IP block); the fix is the off-platform relay we discussed.</div></div>';
-    SCOUT.showAll=false; SCOUT.expanded={}; scoutRenderSubtabs(); scoutRenderView(); return;
-  }
-  document.getElementById('scoutBody').innerHTML='<div class="card"><div style="text-align:center;padding:30px;color:#ff9a9a"><div style="font-size:26px">⚠</div><div style="margin-top:8px">Could not scout Kingdom '+kid+'</div><div class="scoutMuted" style="margin-top:6px">'+reason+'</div><div class="scoutMuted" style="margin-top:6px">If every scout fails, jeabslist is likely blocking the Worker IP — needs the off-platform relay.</div></div></div>';
-}
-function scoutSetView(v){ SCOUT.view=v; scoutRenderSubtabs(); scoutRenderView(); }
-function scoutRenderSubtabs(){
-  var tabs=[["overview","⚑ Threat Overview","Verdict · rally · TG · KvK"],["matchup","⚔ Matchup","5v5 · compare · alliances"],["board","☰ Player Board","Top 100 · re-rank"]];
-  document.getElementById('scoutSubtabs').innerHTML = tabs.map(function(t){var on=SCOUT.view===t[0];
-    return '<div class="scoutTab'+(on?' on':'')+'" onclick="scoutSetView(\\''+t[0]+'\\')"><div class="scoutTabT">'+t[1]+'</div><div class="scoutTabS">'+t[2]+'</div></div>';
-  }).join('');
-}
-function scoutRenderView(){
-  if(SCOUT.view==="overview") scoutRenderOverview();
-  else if(SCOUT.view==="matchup") scoutRenderMatchup();
-  else scoutRenderBoard();
-}
-
-// ── VIEW 1: THREAT OVERVIEW ──
-function scoutRenderOverview(){
-  var k=SCOUT_DATA[SCOUT.kid], A=scoutAnalyze(k);
-  var gradeCells=["Whales","Spending","Lethality","Activity"].map(function(g){
-    return '<div class="scoutGrade"><div class="scoutGradeL">'+g.toUpperCase()+'</div><div class="scoutGradeV">'+k.grades[g]+'</div></div>';
-  }).join('');
-  var tgMax=Math.max.apply(null,A.tgRows.map(function(r){return r.count;}));
-  var tgRows=A.tgRows.map(function(r){
-    return '<div class="scoutTgRow"><span class="scoutTgL">TG'+r.tg+'</span><div class="scoutTgBar"><div class="scoutTgFill" style="width:'+(r.count/tgMax*100)+'%"></div></div><span class="scoutTgN">'+r.count+'</span></div>';
-  }).join('');
-  var mm=k.kvk;
-  var body=''
-  // header + threat
-  +'<div class="card scoutHead">'
-  +  '<div class="scoutHeadL">'
-  +    '<div class="scoutShield">'+SCOUT.kid+'</div>'
-  +    '<div><div class="scoutKName">'+SCOUT.kid+' · '+k.name.toUpperCase()+'</div>'
-  +      '<div class="scoutChip">'+k.tracked+' tracked</div> <div class="scoutChip warn">⚠ snapshot '+k.snapshot+' — stale</div></div>'
-  +  '</div>'
-  +  '<div class="scoutThreat"><div class="scoutThreatL">THREAT LEVEL</div><div class="scoutVerdict" style="color:'+A.vcolor+'">'+A.verdict+'</div>'
-  +    '<div class="scoutGap" style="color:'+A.vcolor+'">'+A.gap.toFixed(1)+'x</div>'
-  +    '<div class="scoutGapSub">their #1 outweighs ours<br><span class="mono">'+scoutFmt(A.top,"power")+' enemy #1 · '+scoutFmt(A.yTop,"power")+' ours</span></div>'
-  +  '</div>'
-  +'</div>'
-  // grades + call
-  +'<div class="card">'
-  +  '<div class="scoutGrades">'+gradeCells+'</div>'
-  +  '<div class="scoutCall"><span class="scoutCallTag">CALL</span> '+A.call+'</div>'
-  +'</div>'
-  // rally leaders
-  +'<div class="card"><div class="sec-title">Potential rally leaders</div>'
-  +  '<div class="scoutRally"><div class="scoutRallyCell enemy"><div class="scoutRallyN">'+A.rallyEnemy+'</div><div class="scoutRallyL">Enemy</div></div>'
-  +    '<div class="scoutVs">vs</div>'
-  +    '<div class="scoutRallyCell ours"><div class="scoutRallyN">'+A.rallyOurs+'</div><div class="scoutRallyL">Ours</div></div></div>'
-  +  '<div class="scoutMuted">Governors capable of leading a full rally (mystic trial ≥ '+(SCOUT_RALLY/1000).toFixed(3)+' — tunable).</div>'
-  +'</div>'
-  // TG countdown
-  +'<div class="card"><div class="sec-title">Troop-grade countdown <span class="scoutMuted" style="margin-left:auto;font-weight:400">'+k.players.length+' tracked</span></div>'
-  +  tgRows
-  +  '<div class="scoutMuted" style="margin-top:8px;font-style:italic">Mapping: 5 TC per tier (TC70=TG8, TC55=TG5).</div>'
-  +'</div>'
-  // KvK history
-  +'<div class="card"><div class="sec-title">KvK history &amp; reputation</div>'
-  +  '<div class="scoutKvkStats">'
-  +    '<div class="scoutStat"><div class="scoutStatV" style="color:'+(mm.prep_wins>=mm.prep_losses?'var(--green)':'var(--enemy)')+'">'+mm.prep_wins+'–'+mm.prep_losses+'</div><div class="scoutStatL">Prep record</div></div>'
-  +    '<div class="scoutStat"><div class="scoutStatV">'+mm.castles_taken+'</div><div class="scoutStatL">Castles taken</div></div>'
-  +    '<div class="scoutStat"><div class="scoutStatV" style="color:'+(mm.castles_lost>0?'var(--enemy)':'var(--green)')+'">'+mm.castles_lost+'</div><div class="scoutStatL">Castles lost</div></div>'
-  +  '</div>'
-  +  '<div class="scoutKing">'+(mm.sovereign?'<span class="scoutSov">👑 SOVEREIGN</span> ':'')+'Current king: <b>'+mm.king+'</b></div>'
-  +  (mm.matchups.length?'<div class="scoutMatchups">'+mm.matchups.map(function(o){var gc=SCOUT_GR[o.grade]>=8?'var(--enemy)':SCOUT_GR[o.grade]>=6?'var(--gold)':'var(--green)';
-      return '<div class="scoutMatchup" style="background:'+(o.result==="win"?"rgba(46,204,113,.05)":"rgba(224,69,69,.05)")+'"><span><b>K'+o.kid+'</b> <span class="scoutMuted">'+o.name+'</span></span><span style="color:'+gc+';font-weight:600">'+o.grade+'</span><span style="color:'+(o.result==="win"?"var(--green)":"var(--enemy)")+';text-transform:uppercase;font-weight:600">'+o.result+'</span><span class="scoutMuted" style="text-align:right">'+o.note+'</span></div>';}).join('')+'</div>':'')
-  +'</div>'
-  // AI brief
-  +'<div class="card"><div class="sec-title">AI tactical brief</div>'
-  +  '<div class="scoutAiRow"><button class="btn" id="scoutBriefBtn" onclick="scoutGenerateBrief()" style="background:linear-gradient(180deg,#e3c15f,#b8912f);color:#2a1e0a;font-weight:700">✦ Generate tactical brief</button>'
-  +  '<span class="scoutMuted">Synthesizes threat level, blocs, KvK record and matchup into a written war plan.</span></div>'
-  +  '<div id="scoutBriefOut" style="margin-top:12px"></div>'
-  +'</div>';
-  document.getElementById('scoutBody').innerHTML=body;
-}
-
-// ── VIEW 2: MATCHUP (head-to-head vs 1057) ──
-function scoutRenderMatchup(){
-  var E=SCOUT_DATA[SCOUT.kid], Y=SCOUT_DATA["1057"];
-  function agg(k){var ps=k.players;var s=function(f){return ps.reduce(function(a,p){return a+p[f];},0);};return {topPower:Math.max.apply(null,ps.map(function(p){return p.power;})),totPower:s("power"),avgMystic:Math.round(s("mystic")/ps.length),totKills:s("kills"),grade:k.grade};}
-  var ea=agg(E),ya=agg(Y);
-  function row(label,ev,yv,key){var eW=ev>yv,yW=yv>ev;return '<div class="scoutH2HRow"><div class="scoutH2HNum" style="color:'+(eW?'var(--enemy)':'var(--text2)')+'">'+(key==="raw"?ev:scoutFmt(ev,key))+'</div><div class="scoutH2HM">'+label+'</div><div class="scoutH2HNum r" style="color:'+(yW?'var(--green)':'var(--text2)')+'">'+(key==="raw"?yv:scoutFmt(yv,key))+'</div></div>';}
-  var eTop=E.players.slice().sort(function(a,b){return b.power-a.power;}).slice(0,5);
-  var yTop=Y.players.slice().sort(function(a,b){return b.power-a.power;}).slice(0,5);
-  var face=''; for(var i=0;i<Math.min(5,eTop.length,yTop.length);i++){var ep=eTop[i],yp=yTop[i],eW=ep.power>yp.power;
-    face+='<div class="scoutH2HRow"><div class="scoutH2HNum" style="color:'+(eW?'var(--enemy)':'var(--text2)')+';font-size:12px">'+ep.n+' <span class="scoutMuted">'+scoutFmt(ep.power,"power")+'</span></div><div class="scoutH2HM">#'+(i+1)+'</div><div class="scoutH2HNum r" style="color:'+(!eW?'var(--green)':'var(--text2)')+';font-size:12px"><span class="scoutMuted">'+scoutFmt(yp.power,"power")+'</span> '+yp.n+'</div></div>';}
-  var body='<div class="card"><div class="scoutH2HTop"><div class="scoutH2HSide"><div class="scoutH2HK enemy">Kingdom '+SCOUT.kid+'</div><div class="scoutMuted">'+E.name+' · grade '+ea.grade+'</div></div><div class="scoutH2HVs">VS</div><div class="scoutH2HSide r"><div class="scoutH2HK ours">Kingdom 1057</div><div class="scoutMuted">you · grade '+ya.grade+'</div></div></div>'
-   +row("Top power",ea.topPower,ya.topPower,"power")+row("Total power",ea.totPower,ya.totPower,"power")+row("Avg mystic",ea.avgMystic,ya.avgMystic,"mystic")+row("Total kills",ea.totKills,ya.totKills,"power")+row("Grade",ea.grade,ya.grade,"raw")
-   +'<div class="sec-title" style="margin-top:16px">Top-5 power face-off</div>'+face+'</div>'
-   +'<div class="card"><div class="sec-title">Enemy alliance blocs</div>'+scoutAllianceTable(E)+'</div>';
-  document.getElementById('scoutBody').innerHTML=body;
-}
-function scoutAllianceTable(k){
-  var A=scoutAnalyze(k);
-  return '<div class="scoutTblWrap"><table class="scoutTbl"><thead><tr><th>#</th><th>Ally</th><th>Players</th><th class="num">Avg mystic</th><th class="num">Total power</th></tr></thead><tbody>'
-    +A.blocks.map(function(b,i){return '<tr><td class="mono" style="color:var(--text3)">'+(i+1)+'</td><td><span class="scoutAlly'+(i===0?' top':'')+'">'+b.name+'</span></td><td class="scoutMuted">'+b.count+' · '+b.whales+' whale'+(b.whales!==1?'s':'')+'</td><td class="num mono">'+(b.avgMystic/1000).toFixed(3)+'</td><td class="num mono" style="color:'+(i===0?'var(--gold)':'var(--text)')+'">'+scoutFmt(b.power,"power")+'</td></tr>';}).join('')
-    +'</tbody></table></div>';
-}
-
-// ── VIEW 3: PLAYER BOARD (top 100, re-rank) ──
-function scoutRenderBoard(){
-  var body='<div class="card"><div class="scoutBoardSel" id="scoutBoardSel"></div><div class="scoutTblWrap"><table class="scoutTbl"><thead><tr><th>#</th><th>Player</th><th>Ally</th><th class="num" id="scoutBoardHead">Power</th><th class="num">TC</th><th class="num">vs #1</th></tr></thead><tbody id="scoutBoardRows"></tbody></table></div><div id="scoutBoardMore" style="text-align:center;margin-top:12px"></div></div>';
-  document.getElementById('scoutBody').innerHTML=body;
-  document.getElementById('scoutBoardSel').innerHTML='<span class="scoutMuted" style="font-family:var(--head);text-transform:uppercase;font-size:10px;letter-spacing:.06em;margin-right:4px">Rank by</span>'
-    +SCOUT_BOARDS.map(function(b){var on=SCOUT.board===b.key;return '<button class="scoutBoardBtn'+(on?' on':'')+'" onclick="scoutSetBoard(\\''+b.key+'\\')" title="board_type '+b.t+'">'+b.label+' <span style="opacity:.45;font-size:9px">'+b.t+'</span></button>';}).join('');
-  scoutRenderBoardRows();
-}
-function scoutSetBoard(key){ SCOUT.board=key;
-  document.querySelectorAll('.scoutBoardBtn').forEach(function(b){b.classList.remove('on');});
-  if(window.event&&window.event.target){var t=window.event.target;(t.classList.contains('scoutBoardBtn')?t:t.closest('.scoutBoardBtn')).classList.add('on');}
-  var lbl=SCOUT_BOARDS.filter(function(b){return b.key===key;})[0]; var h=document.getElementById('scoutBoardHead'); if(h&&lbl)h.textContent=lbl.label;
-  scoutRenderBoardRows();
-}
-function scoutRenderBoardRows(){
-  var k=SCOUT_DATA[SCOUT.kid], yTop=scoutOwnTopPower();
-  var sorted=k.players.slice().sort(function(a,b){return b[SCOUT.board]-a[SCOUT.board];});
-  var limit=SCOUT.showAll?sorted.length:Math.min(25,sorted.length);
-  var out='';
-  for(var i=0;i<limit;i++){var p=sorted[i],ratio=p.power/yTop,rc=ratio>=1?'over':'under',rt=ratio>=1?ratio.toFixed(1)+'x':ratio.toFixed(2)+'x';
-    out+='<tr><td class="mono'+(i===0?' top':'')+'">'+(i+1)+'</td><td><span class="scoutName">'+p.n+'</span></td><td><span class="scoutAlly">'+p.a+'</span></td><td class="num mono" style="color:var(--gold)">'+scoutFmt(p[SCOUT.board],SCOUT.board)+'</td><td class="num mono">'+p.tc+'</td><td class="num"><span class="scoutRatio '+rc+'">'+rt+'</span></td></tr>';}
-  document.getElementById('scoutBoardRows').innerHTML=out;
-  document.getElementById('scoutBoardMore').innerHTML=sorted.length>25?'<button class="btn btn-ghost" onclick="scoutToggleAll()">'+(SCOUT.showAll?'Collapse to top 25':'Show all '+sorted.length)+'</button>':'';
-}
-function scoutToggleAll(){ SCOUT.showAll=!SCOUT.showAll; scoutRenderBoardRows(); }
-
-// ── AI brief (front-end demo call; Phase 2 moves this server-side into the Worker) ──
-function scoutGenerateBrief(){
-  var btn=document.getElementById('scoutBriefBtn'), out=document.getElementById('scoutBriefOut');
-  var k=SCOUT_DATA[SCOUT.kid], A=scoutAnalyze(k);
-  btn.disabled=true; btn.textContent='Analyzing…'; out.innerHTML='<div class="scoutMuted" style="font-style:italic">Reading the intel and writing the brief…</div>';
-  var payload={kingdom:SCOUT.kid,name:k.name,grade:k.grade,threat:A.verdict,powerGap:A.gap.toFixed(2)+"x",
-    alliances:A.blocks.map(function(b){return {ally:b.name,players:b.count,power:scoutFmt(b.power,"power"),whales:b.whales,rallyLeaders:b.rally};}),
-    rallyLeaders:{enemy:A.rallyEnemy,us:A.rallyOurs},farmTarget:A.farm?A.farm.name:"none",
-    kvk:{prep:k.kvk.prep_wins+"-"+k.kvk.prep_losses,castlesTaken:k.kvk.castles_taken,castlesLost:k.kvk.castles_lost,king:k.kvk.king,sovereign:k.kvk.sovereign,
-      opponents:k.kvk.matchups.map(function(o){return {kingdom:"K"+o.kid,grade:o.grade,power:(o.power/1e9).toFixed(2)+"B",result:o.result};})}};
-  // add snapshot so the server can cache the brief per enemy snapshot
-  payload.snapshot=k.snapshot; payload.threat=A.verdict;
-  fetch("/scout/brief",{method:"POST",headers:stateHeaders({"Content-Type":"application/json"}),body:JSON.stringify({payload:payload})})
-    .then(function(r){return r.json();}).then(function(d){
-      if(d && d.ok && d.brief){ out.innerHTML='<div class="scoutBrief">'+d.brief.replace(/\\n/g,"<br>")+'</div>'; btn.disabled=false; btn.textContent='↻ Regenerate'; }
-      else { out.innerHTML='<div style="color:#ff9a9a">Brief unavailable: '+((d&&d.error)||"unknown")+'</div>'; btn.disabled=false; btn.textContent='✦ Generate tactical brief'; }
-    }).catch(function(e){ out.innerHTML='<div style="color:#ff9a9a">Brief failed: '+e.message+'</div>'; btn.disabled=false; btn.textContent='✦ Generate tactical brief'; });
 }
 
 </script>
 
 <div id="page-scout" class="page">
-  <div class="sec-title" style="margin-bottom:10px">Scout an enemy kingdom</div>
-  <div class="card" style="margin-bottom:16px">
-    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
-      <div class="field"><label>Enemy kingdom number</label><input type="number" id="scoutKid" value="924" style="width:150px;font-family:var(--mono);font-size:18px;letter-spacing:.05em"></div>
-      <button class="btn" onclick="scoutRun()" style="background:linear-gradient(180deg,#b8423a,#962b25);color:#fff;font-weight:600">⚔ Scout</button>
-      <div style="display:flex;gap:6px;align-items:center;margin-left:6px">
-        <span class="scoutMuted" style="font-family:var(--head);font-size:10px;letter-spacing:.05em">RECENT:</span>
-        <button class="scoutChipBtn" onclick="document.getElementById('scoutKid').value=924;scoutRun()">924 · Jenkins</button>
-        <button class="scoutChipBtn" onclick="document.getElementById('scoutKid').value=936;scoutRun()">936 · Doom Zebra</button>
-      </div>
-    </div>
-    <div class="scoutMuted" style="margin-top:10px">Pulls the enemy top-100 with hero gear, alliance blocs, KvK reputation and a live threat read — ranked against your Kingdom 1057.</div>
+  <div class="sc2Top">
+    <div style="flex:1 1 420px"><div class="lkKick">ENEMY SCOUT · MIGHTPULSE · ADMIN</div><h1 class="lkTitle">Scout a kingdom</h1></div>
+    <form class="sc2Form" id="sc2Form">
+      <div><label for="sc2Kid">KINGDOM NUMBER</label><input id="sc2Kid" inputmode="numeric" autocomplete="off" placeholder="924"></div>
+      <button type="submit" class="bstatBtnPrimary" style="height:46px">Scout</button>
+      <div class="sc2Recent" id="sc2Recent"></div>
+    </form>
   </div>
-  <div class="scoutSubtabs" id="scoutSubtabs"></div>
-  <div id="scoutBody"></div>
+  <div id="sc2Head"></div>
+  <div class="bstatSubtabs" id="sc2Tabs"></div>
+  <div id="sc2Body"></div>
 </div>
 
 
@@ -10196,42 +8062,6 @@ function scoutGenerateBrief(){
   <div class="lkWrap">
     <div class="bstatCard lkList"><div class="lkCols"><span>PLAYER</span><span>ALLIANCE</span><span>POWER</span><span>TC</span><span>ROLE</span></div><div id="lkRows"></div></div>
     <div class="bstatCard lkSide" id="lkDetail"></div>
-  </div>
-</div>
-
-<!-- ══════════════ ROSTER & ROLES (admin only) ══════════════ -->
-<div id="page-roster" class="page">
-  <div class="lkHead"><div><div class="lkKick">ADMIN · ROSTER AND ROLES</div><h1 class="lkTitle">Who can do what</h1></div></div>
-  <div class="lkWrap">
-    <div class="lkSide2">
-      <div class="bstatCard">
-        <div class="bstatCardT">Roster sync <span class="bstatHint">MightPulse · nightly</span></div>
-        <div class="rsStats"><div><b id="rsCount">0</b><span>players</span></div><div><b id="rsJoined" style="color:#6fe0a5">+0</b><span>joined</span></div><div><b id="rsLeft" style="color:#ffb39a">0</b><span>left</span></div></div>
-        <div id="rsSyncInfo" class="lkDSub" style="margin:10px 0"></div>
-        <button class="bstatBtnGold" id="rsSyncBtn" onclick="rsSyncNow()" style="width:100%">Sync now</button>
-        <button class="bstatBtnGhost" id="rsTestBtn" onclick="rsMpTest()" style="width:100%;margin-top:8px">Pull everything from MightPulse</button>
-        <div id="rsTestOut" style="display:none;margin-top:10px">
-          <textarea id="rsTestTxt" readonly style="width:100%;height:220px;font-family:var(--mono);font-size:11px"></textarea>
-          <button class="bstatBtnGhost" onclick="rsCopyTest()" style="width:100%;margin-top:6px">Copy result</button>
-        </div>
-      </div>
-      <div class="bstatCard">
-        <div class="bstatCardT">Add a player by hand</div>
-        <label class="rsLbl">Player ID<input id="rsAddId" type="text" inputmode="numeric"></label>
-        <label class="rsLbl">In-game name<input id="rsAddName" type="text"></label>
-        <label class="rsLbl">Alliance tag<input id="rsAddTag" type="text" placeholder="e.g. FIR"></label>
-        <button class="bstatBtnPrimary" onclick="rsAddPlayer()" style="width:100%;margin-top:6px">Add to roster</button>
-        <div class="lkDSub" style="margin-top:8px">Kept even if the sync does not see them.</div>
-      </div>
-    </div>
-    <div class="lkMain">
-      <div id="rsReqs"></div>
-      <div class="bstatCard">
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px"><div class="bstatCardT" style="margin:0;flex:1">Players and roles</div><input id="rsQ" type="text" placeholder="Search" style="max-width:240px"></div>
-        <div id="rsRows"></div>
-      </div>
-      <div class="bstatCard"><div class="bstatCardT">Audit log</div><div id="rsAudit"></div></div>
-    </div>
   </div>
 </div>
 
@@ -10303,20 +8133,46 @@ function scoutGenerateBrief(){
 </style>
 
 <div id="page-admin" class="page">
-  <div class="card" style="margin-bottom:14px">
-    <div class="card-title">⚙️ Admin Panel</div>
-    <p style="color:var(--text2);font-size:13px">Full administrator access. Changes are saved to KV.</p>
+  <div class="lkHead"><div><div class="lkKick">ADMIN</div><h1 class="lkTitle">Run the kingdom</h1></div></div>
+  <div class="bstatSubtabs" id="admTabs" role="tablist">
+    <div class="bstatSubtab active" data-p="roster" role="tab" onclick="admTab('roster')">Roster and roles</div>
+    <div class="bstatSubtab" data-p="gifts" role="tab" onclick="admTab('gifts')">Gift codes</div>
+    <div class="bstatSubtab" data-p="reset" role="tab" onclick="admTab('reset')">Data reset</div>
   </div>
-  <!-- Members by Alliance -->
-  <div class="card" style="margin-bottom:14px">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-      <div class="card-title" style="margin:0">👥 Registered Members <span id="adminMemberCount" style="font-weight:400;font-size:12px;color:var(--text3)"></span></div>
-      <button class="btn btn-ghost btn-sm" onclick="adminLoadMembers()">🔄 Refresh</button>
+  <div class="v2Pane on" id="admPane-roster"><div id="rsRoot">
+  <div class="lkWrap">
+    <div class="lkSide2">
+      <div class="bstatCard">
+        <div class="bstatCardT">Roster sync <span class="bstatHint">MightPulse · nightly</span></div>
+        <div class="rsStats"><div><b id="rsCount">0</b><span>players</span></div><div><b id="rsJoined" style="color:#6fe0a5">+0</b><span>joined</span></div><div><b id="rsLeft" style="color:#ffb39a">0</b><span>left</span></div></div>
+        <div id="rsSyncInfo" class="lkDSub" style="margin:10px 0"></div>
+        <button class="bstatBtnGold" id="rsSyncBtn" onclick="rsSyncNow()" style="width:100%">Sync now</button>
+        <button class="bstatBtnGhost" id="rsTestBtn" onclick="rsMpTest()" style="width:100%;margin-top:8px">Pull everything from MightPulse</button>
+        <div id="rsTestOut" style="display:none;margin-top:10px">
+          <textarea id="rsTestTxt" readonly style="width:100%;height:220px;font-family:var(--mono);font-size:11px"></textarea>
+          <button class="bstatBtnGhost" onclick="rsCopyTest()" style="width:100%;margin-top:6px">Copy result</button>
+        </div>
+      </div>
+      <div class="bstatCard">
+        <div class="bstatCardT">Add a player by hand</div>
+        <label class="rsLbl">Player ID<input id="rsAddId" type="text" inputmode="numeric"></label>
+        <label class="rsLbl">In-game name<input id="rsAddName" type="text"></label>
+        <label class="rsLbl">Alliance tag<input id="rsAddTag" type="text" placeholder="e.g. FIR"></label>
+        <button class="bstatBtnPrimary" onclick="rsAddPlayer()" style="width:100%;margin-top:6px">Add to roster</button>
+        <div class="lkDSub" style="margin-top:8px">Kept even if the sync does not see them.</div>
+      </div>
     </div>
-    <input id="adminMemberSearch" placeholder="🔍 Search name or Player ID" oninput="adminRenderMembers()" style="width:100%;max-width:320px;margin-bottom:12px;font-size:13px">
-    <div id="adminMemberList"><div style="color:var(--text3);font-size:13px">Loading…</div></div>
+    <div class="lkMain">
+      <div id="rsReqs"></div>
+      <div class="bstatCard">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px"><div class="bstatCardT" style="margin:0;flex:1">Players and roles</div><input id="rsQ" type="text" placeholder="Search" style="max-width:240px"></div>
+        <div id="rsRows"></div>
+      </div>
+      <div class="bstatCard"><div class="bstatCardT">Audit log</div><div id="rsAudit"></div></div>
+    </div>
   </div>
-  <!-- Gift Code -->
+  </div></div>
+  <div class="v2Pane" id="admPane-gifts">
   <div class="card" style="margin-bottom:14px">
     <div class="card-title">🎁 Gift Code Auto-Redemption</div>
     <p style="color:var(--text2);font-size:12px;margin-bottom:14px">Redeems all active gift codes every 30 minutes for registered members.</p>
@@ -10327,8 +8183,9 @@ function scoutGenerateBrief(){
     <div id="giftRedeemStatus" style="font-size:12px;color:var(--text3);margin-bottom:10px"></div>
     <div id="giftRedeemLog" style="font-size:12px;max-height:300px;overflow-y:auto"></div>
   </div>
-  <!-- Reset -->
-  <div class="card" style="border:1px solid rgba(224,58,58,.45)">
+  </div>
+  <div class="v2Pane" id="admPane-reset">
+  <div class="card v2Danger">
     <div class="card-title" style="color:#ff8080">🗑 Reset Data — danger zone</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button class="btn btn-danger" onclick="adminReset('ministers')">Reset All Minister Submissions</button>
@@ -10339,133 +8196,29 @@ function scoutGenerateBrief(){
       <span id="adminResetUndo"></span>
     </div>
   </div>
-</div>
-
-<!-- ══════════════════════ BATTLE SIM (top-level, ADMIN ONLY) ══════════════════════ -->
-<!-- Promoted out of the Battle Stats sub-tab. Engine is experimental — see the
-     Accuracy pane before trusting any number it prints. -->
-<div id="page-battlesim" class="page">
-  <div class="bstatWrap">
-    <div class="bstatSubtabs">
-      <div class="bstatSubtab active" data-p="start" onclick="bsimTab('start')">Overview</div>
-      <div class="bstatSubtab" data-p="sim" onclick="bsimTab('sim')">Simulator</div>
-      <div class="bstatSubtab" data-p="how" onclick="bsimTab('how')">How it works</div>
-      <div class="bstatSubtab" data-p="acc" onclick="bsimTab('acc')">Accuracy &amp; limits</div>
-    </div>
-
-    <!-- ── OVERVIEW ── -->
-    <div class="bstatPane active" id="bsimPane-start">
-      <div class="bstatCard">
-        <div class="bstatCardT">Battle Simulator <span class="bstatHint">experimental</span></div>
-        <div class="bstatNote" style="margin:0 0 16px"><b>Scout both sides in, predicted outcome out.</b> Enter troops, tiers, the four stat percentages per troop type, and the heroes on each side. The engine fights the battle turn by turn and reports who wins and roughly what survives.</div>
-        <div class="bsimGrid">
-          <div class="bsimTile"><div class="bsimTileT">What it is good at</div><div class="bsimTileB">Calling the <b>winner</b>. Validated against real KvK reports, it picked the right side in every one tested so far. Use it to answer &ldquo;can I take this rally?&rdquo;</div></div>
-          <div class="bsimTile"><div class="bsimTileT">What it is bad at</div><div class="bsimTileB">Exact survivor counts. Residents come out around <b>&plusmn;50%</b>. Treat the numbers as a direction, never as a plan.</div></div>
-          <div class="bsimTile"><div class="bsimTileT">What it cannot see</div><div class="bsimTileB">Pets are not modelled at all. Joiner troop tiers vary more than the engine assumes. Composition effects are still too weak.</div></div>
-        </div>
-        <div class="bstatFoot" style="margin-top:18px">
-          <span class="bstatFootNote">Admin only while the engine is in preview.</span>
-          <button class="bstatBtnPrimary" onclick="bsimTab('sim')">Open the simulator</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── SIMULATOR ── -->
-    <div class="bstatPane" id="bsimPane-sim">
-
-      <div class="bstatCard">
-        <div class="bstatCardT">Battle Simulator <span class="bstatHint">deterministic engine</span></div>
-        <div class="bstatNote" style="margin:0 0 14px"><b>Full scout in, predicted outcome out.</b> Enter both armies - troops, tiers, the four stat percentages per type, and the heroes on each side. One fight is run to depletion with chance skills at expected value. <b>Winner is the reliable output; survivor counts are &plusmn;50%.</b></div>
-        <div class="bstatBattleSides">
-          <div class="bstatCard" style="margin:0"><div class="bstatCardT">Your side</div><div id="bstatBattleYou"></div></div>
-          <div class="bstatCard" style="margin:0"><div class="bstatCardT">Enemy side</div><div id="bstatBattleEnemy"></div></div>
-        </div>
-        <div class="bstatFoot" style="margin-top:14px">
-          <span class="bstatFootNote">Widgets fire only in the matching role - offensive on attack, defensive on defense.</span>
-          <button class="bstatBtnPrimary" id="bstatRunBtn" onclick="bstatRunBattle()">Run Simulator</button>
-          <button class="bstatBtn" id="bstatRunMcBtn" onclick="bstatRunBattleMC()" title="Monte-Carlo spread — optional uncertainty view">Uncertainty (1000 MC)</button>
-        </div>
-      </div>
-      <div class="bstatCard" id="bstatBattleResultCard" style="display:none">
-        <div class="bstatCardT">Result</div>
-        <div id="bstatBattleResult"></div>
-      </div>
-    </div>
-
-    <!-- ── HOW IT WORKS ── -->
-    <div class="bstatPane" id="bsimPane-how">
-      <div class="bstatCard">
-        <div class="bstatCardT">How the engine works</div>
-        <div class="bsimProse">
-          <h4>1 &middot; The damage formula</h4>
-          <p>Every squad&rsquo;s output comes from the community-reconstructed kill formula. Attack and Lethality <b>multiply</b> each other; the defender&rsquo;s Defense and Health multiply on the other side of the division. Army size enters as a <b>square root</b>, so doubling troops raises damage by about 41%, not 100%.</p>
-          <p>This structure is corroborated by two independent reverse-engineering projects. It is not published by Century Games, and it is not official.</p>
-
-          <h4>2 &middot; Deterministic, not random</h4>
-          <p>The engine runs one fight to depletion rather than rolling dice. Chance-based skills are folded in at their <b>expected value</b> &mdash; a 30% chance of +50% damage becomes a flat +15%. At the troop counts you actually field, proc variance averages out, and this beat Monte-Carlo on real battle data.</p>
-          <p>The <b>Uncertainty</b> button still runs 1000 randomised fights if you want to see the spread. It is the secondary view, not the primary answer.</p>
-
-          <h4>3 &middot; Two channels of stats</h4>
-          <p>The twelve percentages on a Battle Report already include research, gear, charms, pets, hero base stats and <b>widget stat lines</b>. Hero <i>skills</i> are a separate hidden layer that never appears on the report. The engine reads the report for the first and adds only the second &mdash; adding hero stats on top would double-count them.</p>
-
-          <h4>4 &middot; Who contributes what</h4>
-          <p>The rally leader supplies every stat for the whole pooled army, plus all three heroes&rsquo; Expedition skills and their widget. Joiners contribute troop bodies and the <b>first Expedition skill of their first hero only</b> &mdash; up to four of them. Everything else a joiner owns is discarded.</p>
-
-          <h4>5 &middot; Troops and targeting</h4>
-          <p>Targeting is fixed: Infantry, then Cavalry, then Archers. Cavalry Ambusher bypasses the infantry wall part of the time. The counter triangle is a flat +10% on offense with no defensive component. TrueGold troop skills feed in at their measured rates rather than the tooltip values, where the two disagree.</p>
-
-          <h4>6 &middot; Reading the output</h4>
-          <p>Winner is the side with Residents remaining. Damage <b>injures</b> troops rather than killing them outright, and the Injured to Lightly Injured split holds at a constant 35:65. Squad total = Losses + Injured + Lightly Injured + Residents.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── ACCURACY ── -->
-    <div class="bstatPane" id="bsimPane-acc">
-      <div class="bstatCard">
-        <div class="bstatCardT">Accuracy &amp; known limits</div>
-        <div class="bstatNote" style="margin:0 0 16px;border-left-color:#c9803a"><b>This is not a finished simulator.</b> It is a rough experimental tool. Everything below is a known defect, not a rumour.</div>
-        <table class="bsimTable">
-          <tr><th>Measure</th><th>Current</th><th>Target</th></tr>
-          <tr><td>Winner called correctly</td><td>~77% overall &mdash; best on 2&ndash;3 hero setups</td><td>&ge;90%</td></tr>
-          <tr><td>Resident counts</td><td>&plusmn;50% &mdash; <b>do not trust these</b></td><td>&plusmn;20%</td></tr>
-          <tr><td>Hero registry wired in</td><td>4 of 23 heroes</td><td>all 23</td></tr>
-        </table>
-        <div class="bsimProse" style="margin-top:18px">
-          <h4>Known defects</h4>
-          <ul>
-            <li><b>Opportunity pools are wrong.</b> Hero skills fire once per round, twice per round, or once per squad attack depending on the skill. The engine treats them all the same. This is the largest single error, and it is backed by 52 logged battles.</li>
-            <li><b>Composition is too weak.</b> Real data shows 60/40/0 beating 100/0/0 for the same hero. The engine cannot reproduce that yet.</li>
-            <li><b>Registry errors.</b> Vivian&rsquo;s Focus Fire is listed as periodic but fires ~18&ndash;20 times. Marlin&rsquo;s Dynamo is listed as a 50% proc but fires deterministically. Margot&rsquo;s Subterfuge behaves as a static, not a 20% proc.</li>
-            <li><b>Ambusher rate.</b> Measured at ~28%, not the listed 20% &mdash; and ~50% was needed to reconcile some real battles. Unresolved.</li>
-            <li><b>Pets are not modelled.</b> No per-level curves exist yet.</li>
-            <li><b>Calibration is narrow.</b> The damage scale was fitted against 31 battles versus a single fixed target at one tier. It may not generalise to other opponents.</li>
-          </ul>
-          <h4>Evidence grades</h4>
-          <p><b>Confirmed by own battle data:</b> the 35:65 injured split, TG5 proc rates, widgets being army-wide and additive within a stat, heroes stacking multiplicatively, deterministic beating Monte-Carlo.</p>
-          <p><b>Community consensus, not verified:</b> op-code IDs, per-hero skill percentages, base stat tables above T11, the counter triangle percentage.</p>
-          <p><b>Folklore &mdash; deliberately not implemented:</b> the 5,000 infantry floor, any hard Defense cap, the old &ldquo;Attack counters Defense&rdquo; model.</p>
-        </div>
-      </div>
-    </div>
-
   </div>
 </div>
 
-<!-- SWORDLAND ATTENDANCE PAGE -->
-<div id="page-swordland" class="page">
+<div id="page-attendance" class="page">
+  <div class="lkHead"><div><div class="lkKick">ATTENDANCE · R4/R5 EDIT · RALLY LEADERS VIEW</div><h1 class="lkTitle">Who showed up</h1></div>
+    <div class="bstatSubtabs" id="attTypeTabs" role="tablist" style="margin:0">
+      <div class="bstatSubtab active" data-p="sw" role="tab" onclick="attType('sw')">Swordland</div>
+      <div class="bstatSubtab" data-p="ta" role="tab" onclick="attType('ta')">Tri Alliance</div>
+    </div>
+  </div>
+<div id="attSec-sw" class="attSec on">
   <div class="card" style="margin-bottom:14px">
     <div class="card-title" style="font-size:20px">⚔️ Swordland Attendance</div>
     <p style="color:var(--text2);font-size:13px;margin-bottom:14px">Track attendance for Swordland events. R4/R5 manage events and mark attendance.</p>
     <div style="display:flex;gap:8px">
-      <button class="btn" id="swTab-register" onclick="attSwitchTab('sw','register')" style="background:rgba(201,165,92,.2);color:var(--accent2);border:1px solid var(--accent)">📝 Register Attendance</button>
-      <button class="btn btn-ghost" id="swTab-summary" onclick="attSwitchTab('sw','summary')">📊 Overall Summary</button>
+      <button class="attPill on" id="swTab-register" onclick="attSwitchTab('sw','register')">Register</button>
+      <button class="attPill" id="swTab-summary" onclick="attSwitchTab('sw','summary')">Season summary</button>
     </div>
   </div>
   <!-- Register Attendance sub-tab -->
-  <div id="swPanel-register">
+  <div id="swPanel-register" class="attReg">
     <div class="card" style="margin-bottom:14px">
-      <div class="card-title">📝 Register Attendance</div>
+      <div class="card-title">New event</div>
       <p style="color:var(--text2);font-size:12px;margin-bottom:14px">Create an event, then add which members attended. R4/R5 only.</p>
       <div class="row">
         <div class="field"><label>Event name</label><input type="text" id="swEventName" placeholder="e.g. Swordland Week 3" style="width:200px"></div>
@@ -10478,26 +8231,26 @@ function scoutGenerateBrief(){
   <!-- Summary sub-tab -->
   <div id="swPanel-summary" style="display:none">
     <div class="card">
-      <div class="card-title">📊 Overall Attendance Summary</div>
+      <div class="card-title">Season summary</div>
       <div id="swSummaryContent"><div style="color:var(--text3);font-size:13px">No events yet.</div></div>
     </div>
   </div>
 </div>
 
-<!-- TRI ALLIANCE ATTENDANCE PAGE -->
-<div id="page-trialliance" class="page">
+<!-- TRI ALLIANCE -->
+<div id="attSec-ta" class="attSec">
   <div class="card" style="margin-bottom:14px">
     <div class="card-title" style="font-size:20px">🤝 Tri Alliance Attendance</div>
     <p style="color:var(--text2);font-size:13px;margin-bottom:14px">Track attendance for Tri Alliance meetings. R4/R5 manage events and mark attendance.</p>
     <div style="display:flex;gap:8px">
-      <button class="btn" id="taTab-register" onclick="attSwitchTab('ta','register')" style="background:rgba(201,165,92,.2);color:var(--accent2);border:1px solid var(--accent)">📝 Register Attendance</button>
-      <button class="btn btn-ghost" id="taTab-summary" onclick="attSwitchTab('ta','summary')">📊 Overall Summary</button>
+      <button class="attPill on" id="taTab-register" onclick="attSwitchTab('ta','register')">Register</button>
+      <button class="attPill" id="taTab-summary" onclick="attSwitchTab('ta','summary')">Season summary</button>
     </div>
   </div>
   <!-- Register Attendance sub-tab -->
-  <div id="taPanel-register">
+  <div id="taPanel-register" class="attReg">
     <div class="card" style="margin-bottom:14px">
-      <div class="card-title">📝 Register Attendance</div>
+      <div class="card-title">New event</div>
       <p style="color:var(--text2);font-size:12px;margin-bottom:14px">Create an event, then add which members attended. R4/R5 only.</p>
       <div class="row">
         <div class="field"><label>Event name</label><input type="text" id="taEventName" placeholder="e.g. Tri Alliance Meeting 5" style="width:200px"></div>
@@ -10510,10 +8263,11 @@ function scoutGenerateBrief(){
   <!-- Summary sub-tab -->
   <div id="taPanel-summary" style="display:none">
     <div class="card">
-      <div class="card-title">📊 Overall Attendance Summary</div>
+      <div class="card-title">Season summary</div>
       <div id="taSummaryContent"><div style="color:var(--text3);font-size:13px">No events yet.</div></div>
     </div>
   </div>
+</div>
 </div>
 
 <!-- ═══════════ MOTION LAYER (mx*) — presentation only, wraps existing renderers ═══════════ -->
@@ -10546,7 +8300,6 @@ body::after{content:"";position:fixed;z-index:-1;width:640px;height:640px;right:
 .nav > .mxInd{top:0;}
 .mxTabsHost{position:relative;}
 .mxTabsHost > .mxInd{bottom:-1px;}
-#page-battlestats .bstatSubtab.active,#page-battlesim .bstatSubtab.active{border-bottom-color:transparent!important;}
 .bs4tab.active{border-bottom-color:transparent!important;}
 .mxLive{position:relative;display:inline-block;width:7px;height:7px;margin-right:8px;vertical-align:middle;}
 .mxLive::before,.mxLive::after{content:"";position:absolute;inset:0;border-radius:50%;background:#3ecf82;}
@@ -10555,12 +8308,12 @@ body::after{content:"";position:fixed;z-index:-1;width:640px;height:640px;right:
 .mxKvkRing circle.mxArc{transition:stroke-dashoffset .9s linear;}
 
 /* page entrance */
-.page.mxEnter .card,.page.mxEnter .bstatCard,.page.mxEnter .bs4card,.page.mxEnter .bs4console,.page.mxEnter .bsimTile,.page.mxEnter .ms2wrap{animation:mxRise var(--t-slow) var(--ease) both;}
-.page.mxEnter .card:nth-of-type(2),.page.mxEnter .bstatCard:nth-of-type(2),.page.mxEnter .bs4card:nth-of-type(2),.page.mxEnter .bsimTile:nth-of-type(2){animation-delay:.08s;}
-.page.mxEnter .card:nth-of-type(3),.page.mxEnter .bstatCard:nth-of-type(3),.page.mxEnter .bs4card:nth-of-type(3),.page.mxEnter .bsimTile:nth-of-type(3){animation-delay:.16s;}
+.page.mxEnter .card,.page.mxEnter .bstatCard,.page.mxEnter .bs4card,.page.mxEnter .bs4console,.page.mxEnter .ms2wrap{animation:mxRise var(--t-slow) var(--ease) both;}
+.page.mxEnter .card:nth-of-type(2),.page.mxEnter .bstatCard:nth-of-type(2),.page.mxEnter .bs4card:nth-of-type(2){animation-delay:.08s;}
+.page.mxEnter .card:nth-of-type(3),.page.mxEnter .bstatCard:nth-of-type(3),.page.mxEnter .bs4card:nth-of-type(3){animation-delay:.16s;}
 .page.mxEnter .card:nth-of-type(n+4),.page.mxEnter .bstatCard:nth-of-type(n+4),.page.mxEnter .bs4card:nth-of-type(n+4){animation-delay:.24s;}
-.bsimTile,.lgTile,#page-battlestats .bstatBig{transition:transform var(--t-fast) var(--ease),border-color var(--t-fast);}
-.bsimTile:hover,#page-battlestats .bstatBig:hover{transform:translateY(-3px);border-color:rgba(217,166,72,.45);}
+.lgTile{transition:transform var(--t-fast) var(--ease),border-color var(--t-fast);}
+.lgTile:hover{transform:translateY(-3px);border-color:rgba(217,166,72,.45);}
 .btn,.bstatBtnPrimary,.bstatBtnGold,.lgPri{transition:transform var(--t-fast) var(--ease),box-shadow var(--t-fast),filter var(--t-fast);}
 .btn:hover,.bstatBtnPrimary:hover,.bstatBtnGold:hover,.lgPri:hover{transform:translateY(-1px);filter:brightness(1.08);}
 
@@ -10582,30 +8335,10 @@ body::after{content:"";position:fixed;z-index:-1;width:640px;height:640px;right:
 .mxChip.go{color:#6fe0a5;background:rgba(62,207,130,.12);}
 .mxChip.done{color:var(--text3);}
 
-/* battle stats */
-#page-battlestats .bstatBigV{font-family:var(--num);font-weight:700;font-size:44px;}
+/* score bars (Kingdom, Lookup) */
 .mxScoreBar{height:4px;margin-top:5px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden;}
 .mxScoreBar i{display:block;height:100%;border-radius:999px;transform-origin:left;background:linear-gradient(90deg,#b8423a,var(--gold));animation:mxGrow .9s var(--ease) both;}
 .mxScoreBar.def i{background:linear-gradient(90deg,#2e5c99,#8cc4ff);}
-#bstatRankRows tr{transition:transform .7s var(--ease);}
-#page-battlestats .bstatRk.top{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(217,166,72,.14);}
-
-/* battle sim clash */
-.mxClash{display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0 18px;}
-.mxSwords{position:relative;width:110px;height:110px;display:flex;align-items:center;justify-content:center;}
-.mxSwords svg{animation:mxSpark .35s ease-in-out infinite;}
-.mxSwords.idle svg{animation:none;}
-.mxSwords span{position:absolute;inset:18px;border-radius:50%;border:2px solid #f0c56b;animation:mxRing 1s ease-out infinite;}
-.mxSwords span + span{animation-delay:.5s;}
-.mxSwords.idle span{display:none;}
-.mxTug{position:relative;width:100%;max-width:560px;height:14px;border-radius:999px;overflow:hidden;background:rgba(255,138,122,.4);}
-.mxTug i{position:absolute;left:0;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#2f9e66,#6fe0a5);transition:width 1.4s var(--ease);}
-.mxTug::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,.5);}
-.mxTugL{display:flex;justify-content:space-between;width:100%;max-width:560px;font-size:11px;letter-spacing:.14em;color:var(--text2);font-weight:600;}
-.mxHold{opacity:0;}
-.mxReveal > *{animation:mxRise .6s var(--ease) both;}
-.mxReveal > *:nth-child(2){animation-delay:.1s;}.mxReveal > *:nth-child(3){animation-delay:.2s;}
-.bstatBbar > div{transform-origin:left;animation:mxGrow 1s var(--ease) both;}
 
 /* ministers */
 .ms2stepper .ms-step-tab .ms2line{background:linear-gradient(90deg,var(--gold),var(--gold)) no-repeat left/0% 100%,rgba(201,165,92,.2);transition:background-size .6s var(--ease);}
@@ -10626,6 +8359,148 @@ body::after{content:"";position:fixed;z-index:-1;width:640px;height:640px;right:
 .mxEmber{position:absolute;bottom:-10px;border-radius:50%;background:#f0c56b;box-shadow:0 0 8px #e08d5e;pointer-events:none;z-index:0;}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;}.mxHold{opacity:1;}}
+</style>
+<style id="v2CSS">
+/* ═══ SITE V2 — header, shared cards and sub-tabs, Enemy Scout, Attendance, Admin ═══ */
+body{background:radial-gradient(800px 420px at 85% -10%,rgba(168,50,44,.22),transparent 65%),#0d0a08;background-attachment:fixed}
+/* header */
+.nav{gap:2px;padding:10px 16px;background:rgba(13,10,8,.82);border-bottom:1px solid rgba(217,166,72,.14);flex-wrap:nowrap}
+.nav-logo{margin-right:10px;padding:0}
+.nav > .tab{display:inline-flex;align-items:center;height:40px;padding:0 12px;border:0;border-radius:10px;font:600 13.5px var(--body);letter-spacing:0;color:#a5947a}
+.nav > .tab:hover{color:#f3e7cf}
+.nav > .tab.active{color:#f3e7cf;background:rgba(217,166,72,.14);box-shadow:inset 0 -2px 0 #d9a648}
+.nav > .mxInd{display:none}
+.navGroup{font-size:10px;letter-spacing:.18em;font-weight:700;color:#8f7f68;padding:0 6px 0 10px;white-space:nowrap;flex-shrink:0}
+.navSep{width:1px;height:22px;background:rgba(217,166,72,.18);margin:0 6px;flex-shrink:0}
+#kvkTimer{flex-direction:column;align-items:flex-start!important;gap:1px!important;max-width:180px;border-radius:999px!important;background:rgba(255,255,255,.04)!important;border:1px solid rgba(217,166,72,.16)!important;padding:5px 16px!important}
+#kvkTimer #mxKvkRing{display:none}
+#kvkLabel{font-family:var(--body);font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#a5947a!important;white-space:nowrap}
+#kvkCountdown{font-family:'JetBrains Mono',var(--mono)!important;font-size:13px;color:#f0c56b!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+#syncStatusNav{margin-left:auto;margin-right:10px!important}
+#kvkTimer{margin-left:0!important}
+.utc-clock{font-family:'JetBrains Mono',var(--mono);font-size:14.5px;color:#eadfc9;letter-spacing:.02em}
+.navMe{display:flex;align-items:center;gap:8px;margin-left:10px;padding:4px 6px 4px 4px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(217,166,72,.16);flex-shrink:0}
+.navAv{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#3a2c1e,#211811);border:1px solid rgba(217,166,72,.35);display:flex;align-items:center;justify-content:center;font-family:var(--head);font-weight:700;color:var(--gold);overflow:hidden}
+.navAv img{width:100%;height:100%;object-fit:cover}
+.navMeN{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.navMeR{font-size:10.5px;color:#a5947a;letter-spacing:.08em;white-space:nowrap}
+.navOut{display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid rgba(217,166,72,.2);background:transparent;color:#a5947a;font:600 11.5px var(--body);cursor:pointer}
+.navOut:hover{color:#f3e7cf;border-color:var(--gold)}
+#userBar{display:none!important}
+@media (max-width:1600px){.navMe > div:nth-child(2){display:none}}
+@media (max-width:1400px){.navGroup{display:none}}
+@media (min-width:761px) and (max-width:1180px){.nav{flex-wrap:wrap}}
+@media (max-width:760px){.nav{flex-wrap:nowrap;overflow-x:auto}.nav > .tab{flex-shrink:0}}
+/* shared cards + sub-tabs (Kingdom, Lookup, Admin, Scout, Attendance) */
+.bstatCard{padding:22px;margin-bottom:16px;border-radius:20px;background:rgba(30,22,17,.75);border:1px solid rgba(217,166,72,.14)}
+.bstatCardT{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;font-family:var(--head);font-size:18px;font-weight:700;color:var(--text);margin-bottom:14px}
+.bstatHint{font-family:var(--body);font-size:12px;font-weight:400;color:#a5947a;letter-spacing:0}
+.bstatNote{padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid rgba(217,166,72,.14);font-size:13.5px;line-height:1.5;color:var(--text)}
+.bstatBtnPrimary,.bstatBtnGold,.bstatBtnGhost{min-height:44px;padding:0 16px;border-radius:12px;font:700 14px var(--body);cursor:pointer}
+.bstatBtnPrimary{border:0;background:linear-gradient(180deg,#b8423a,#8a2621);color:#fff;box-shadow:0 6px 18px rgba(184,66,58,.3)}
+.bstatBtnGold{border:0;background:linear-gradient(180deg,#e3c15f,#b8912f);color:#2a1e0a}
+.bstatBtnGhost{border:1px solid rgba(217,166,72,.25);background:transparent;color:#f0c56b;font-weight:600}
+.bstatBtnGold:disabled,.bstatBtnGhost:disabled,.bstatBtnPrimary:disabled{opacity:.55;cursor:default}
+.bstatSubtabs{position:relative;display:inline-flex;flex-wrap:wrap;gap:0;padding:4px;margin-bottom:20px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(217,166,72,.14)}
+.bstatSubtab{display:flex;flex-direction:column;justify-content:center;min-height:42px;padding:0 20px;border-radius:11px;cursor:pointer;font:600 14px var(--body);color:#a5947a;transition:color .3s,background .3s}
+.bstatSubtab:hover{color:#f3e7cf}
+.bstatSubtab.active{color:#fff;background:linear-gradient(180deg,#b8423a,#8a2621)}
+.bstatSubtab i{font-style:normal;font-size:11px;font-weight:500;opacity:.75}
+.bstatSubtabs > .mxInd{display:none}
+.bstatSubtabs:empty{display:none}
+#page-kingdom .bstatSubtabs{display:inline-flex;gap:0;border-bottom:1px solid rgba(217,166,72,.14)}
+#page-kingdom .bstatSubtab{font-family:var(--body);font-size:14px;letter-spacing:0;text-transform:none;padding:0 20px}
+#page-kingdom .bstatSubtab.active{color:#fff}
+.lkHead{margin-bottom:20px}.lkKick{font-size:12px}.lkTitle{font-size:38px}
+.v2Pane{display:none}.v2Pane.on{display:block}
+/* Enemy Scout */
+.sc2Top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:20px;margin-bottom:20px}
+.sc2Form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.sc2Form label{display:block;font-size:11px;letter-spacing:.14em;color:#a5947a;font-weight:700;margin-bottom:5px}
+.sc2Form input{width:140px;height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(217,166,72,.3);background:rgba(13,10,8,.7);color:#f3e7cf;font:700 20px 'JetBrains Mono',var(--mono);letter-spacing:.05em}
+.sc2Recent{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:6px}
+.sc2Lbl{font-size:10.5px;letter-spacing:.14em;color:#8f7f68;font-weight:700}
+.sc2Chip{height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(217,166,72,.22);background:transparent;color:#c8b89c;font:600 12.5px 'JetBrains Mono',var(--mono);cursor:pointer}
+.sc2Chip:hover{border-color:var(--gold);color:#f3e7cf}
+.sc2Status{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;margin-bottom:18px;border-radius:14px;background:rgba(30,22,17,.6);border:1px solid rgba(217,166,72,.12);font-size:13px;color:#c8b89c}
+.sc2Status b{color:#f0c56b}.sc2Status button{margin-left:auto;min-height:32px;padding:0 12px;font-size:12.5px}
+.sc2Live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ecf82;margin-right:8px;box-shadow:0 0 0 0 rgba(62,207,130,.6);animation:sc2Ping 1.8s ease-out infinite}
+@keyframes sc2Ping{to{box-shadow:0 0 0 8px rgba(62,207,130,0)}}
+.sc2Spin{width:26px;height:26px;border:3px solid rgba(217,166,72,.2);border-top-color:var(--gold);border-radius:50%;animation:syncspin .9s linear infinite;margin:0 auto 12px}
+.sc2Hero{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding:24px;margin-bottom:18px;border-radius:22px;background:linear-gradient(160deg,rgba(126,31,38,.42),rgba(30,22,17,.92) 60%);border:1px solid rgba(224,106,94,.35)}
+.sc2Hero::after{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,154,142,.06),transparent);animation:sc2Sheen 6s ease-in-out infinite;pointer-events:none}
+@keyframes sc2Sheen{from{transform:translateX(-120%)}to{transform:translateX(420%)}}
+.sc2HeroL{display:flex;align-items:center;gap:16px;flex:1 1 360px}
+.sc2HeroR{display:flex;flex-wrap:wrap;gap:26px;align-items:center}
+.sc2Shield{width:64px;height:74px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-weight:700;font-size:18px;color:#f0c56b;background:linear-gradient(180deg,#3a2c1e,#241a10);border:2px solid var(--gold);border-radius:10px 10px 28px 28px}
+.sc2Name{font-family:var(--head);font-size:28px;font-weight:700}
+.sc2Chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sc2Chips span{padding:3px 9px;border-radius:8px;font-size:12px;color:#c8b89c;border:1px solid rgba(217,166,72,.2)}
+.sc2Chips span.h{color:#6fe0a5;border-color:rgba(111,224,165,.35)}
+.sc2K{font-size:11px;letter-spacing:.14em;color:#a5947a;font-weight:700}
+.sc2Verdict{font-family:var(--head);font-size:36px;font-weight:700;line-height:1.05}
+.sc2Big{font-family:'JetBrains Mono',var(--mono);font-size:30px;font-weight:700}
+.sc2Sub{font-size:12px;color:#a5947a;line-height:1.45}
+.sc2Grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.sc2Grade{padding:14px;border-radius:14px;background:rgba(13,10,8,.55);border:1px solid rgba(217,166,72,.12)}
+.sc2Grade > div:nth-child(2){display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}
+.sc2Grade b{font-family:'JetBrains Mono',var(--mono);font-weight:700}.sc2Grade b.e{font-size:30px}.sc2Grade b.o{font-size:22px}.sc2Grade span{font-size:12px;color:#a5947a}
+b.e,em.e{color:#ff9a8e;font-style:normal}b.o,em.o{color:#6fe0a5;font-style:normal}b.n{color:#c8b89c}
+.sc2Call{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid rgba(217,166,72,.14);font-size:14px;line-height:1.5}
+.sc2Call span{flex-shrink:0;padding:2px 8px;border-radius:6px;border:1px solid rgba(217,166,72,.4);color:#f0c56b;font-size:11px;font-weight:700;letter-spacing:.1em}
+.sc2Two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:0 16px}
+.sc2Part{display:grid;grid-template-columns:112px 1fr 116px;gap:12px;align-items:center;font-size:13px;margin-bottom:11px}
+.sc2Part > span{color:#c8b89c}.sc2Part > div{display:flex;flex-direction:column;gap:3px}
+.sc2Part i{display:block;height:8px;border-radius:999px;transform-origin:left;animation:sc2Grow .9s var(--ease) both}
+.sc2Part i.e{background:linear-gradient(90deg,#8a2621,#ff7a6b)}.sc2Part i.o{background:linear-gradient(90deg,#1f7a4c,#6fe0a5)}
+.sc2Part b{font-family:'JetBrains Mono',var(--mono);font-weight:500;text-align:right}
+@keyframes sc2Grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.sc2Pulse{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sc2Pulse > div{padding:12px;border-radius:12px;background:rgba(13,10,8,.55)}
+.sc2Pulse b{font-family:'JetBrains Mono',var(--mono);font-size:20px;font-weight:700}.sc2Pulse b.sm{font-size:13px}
+.sc2Row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.sc2Brief{font-size:14px;line-height:1.6;white-space:pre-line}
+.sc2Ally{width:100%;display:grid;grid-template-columns:34px 64px 1fr 100px 80px 96px 20px;gap:12px;align-items:center;padding:10px 12px;margin-bottom:6px;border-radius:12px;border:1px solid rgba(217,166,72,.1);background:rgba(13,10,8,.5);color:var(--text);cursor:pointer;text-align:left;font:500 13.5px var(--body)}
+.sc2Ally:hover,.sc2Ally.on{border-color:rgba(217,166,72,.45);background:rgba(217,166,72,.07)}
+.sc2Ally .r{font-family:'JetBrains Mono',var(--mono);color:#a5947a}.sc2Ally .t{font-weight:700;color:#f0c56b}.sc2Ally b{font-family:'JetBrains Mono',var(--mono);text-align:right}
+.sc2Ally > span:nth-child(5){text-align:right;color:#c8b89c}.sc2Ally .rl{text-align:right;color:#ff9a8e}
+.sc2Roster{margin:0 0 10px 46px;padding:12px 14px;border-radius:12px;background:rgba(13,10,8,.7);border:1px solid rgba(217,166,72,.16)}
+.sc2RosterRow{display:grid;grid-template-columns:1fr 110px 50px;gap:12px;padding:5px 0;font-size:13px;border-bottom:1px solid rgba(217,166,72,.07)}
+.sc2RosterRow b{font-family:'JetBrains Mono',var(--mono);text-align:right;font-weight:500}.sc2RosterRow i{font-style:normal;text-align:right;color:#a5947a}
+.sc2TblWrap{overflow-x:auto}
+.sc2Tbl{width:100%;border-collapse:collapse;font-size:13.5px;min-width:520px}
+.sc2Tbl th{font-family:var(--body);padding:6px 8px;font-size:11px;letter-spacing:.1em;color:#8f7f68;text-align:left;font-weight:700}
+.sc2Tbl td{padding:9px 8px;border-top:1px solid rgba(217,166,72,.08)}
+.sc2Tbl .num{text-align:right;font-family:'JetBrains Mono',var(--mono)}.sc2Tbl .g{color:#f0c56b}.sc2Tbl .t{color:#f0c56b;font-weight:700}.sc2Tbl .mono{color:#a5947a;font-family:'JetBrains Mono',var(--mono)}
+.sc2Tr{cursor:pointer;transition:background .2s}.sc2Tr:hover{background:rgba(217,166,72,.07)}.sc2Tr.on{background:rgba(224,106,94,.12)}
+.sc2Ratio{padding:2px 8px;border-radius:999px;font:700 12px 'JetBrains Mono',var(--mono)}
+.sc2Ratio.hi{color:#ff9a8e;background:rgba(224,106,94,.14)}.sc2Ratio.lo{color:#6fe0a5;background:rgba(111,224,165,.12)}
+.sc2Card{background:rgba(30,22,17,.9);border-color:rgba(224,106,94,.3)}
+.sc2Load{width:100%;min-height:44px;margin-top:14px;border-radius:12px;border:1px dashed rgba(217,166,72,.45);background:rgba(217,166,72,.06);color:#f0c56b;font:600 14px var(--body);cursor:pointer}
+.sc2H2HTop{display:grid;grid-template-columns:1fr 120px 1fr;align-items:center;padding:14px;margin-bottom:8px;border-radius:14px;background:rgba(0,0,0,.25)}
+.sc2H2HTop b{font-family:var(--head);font-size:20px}.sc2H2HTop .r{text-align:right}
+.sc2Vs{text-align:center;font-family:var(--head);font-weight:700;color:var(--gold)}
+.sc2H2H{display:grid;grid-template-columns:1fr 160px 1fr;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid rgba(217,166,72,.08)}
+.sc2H2H .l{display:flex;align-items:center;gap:10px}
+.sc2H2H .l b{min-width:76px;font:700 16px 'JetBrains Mono',var(--mono)}.sc2H2H .l:last-child b{text-align:right}
+.sc2H2H .m{text-align:center;font-size:12px;letter-spacing:.1em;color:#a5947a;font-weight:700}
+.sc2H2H .bar{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.05);overflow:hidden;display:flex}
+.sc2H2H .bar.rtl{justify-content:flex-end}
+.sc2H2H .bar i{display:block;height:100%;border-radius:999px}.sc2H2H i.e{background:#ff7a6b}.sc2H2H i.o{background:#6fe0a5}.sc2H2H i.n{background:rgba(200,184,156,.35)}
+@media (max-width:760px){.sc2Ally{grid-template-columns:28px 54px 1fr 80px 20px}.sc2Ally > span:nth-child(5),.sc2Ally .rl{display:none}.sc2H2H{grid-template-columns:1fr 90px 1fr}.sc2Part{grid-template-columns:80px 1fr 96px}}
+/* Attendance */
+.attSec{display:none}.attSec.on{display:block}
+#page-attendance .card,#page-admin .card{padding:22px;margin-bottom:16px!important;border-radius:20px;background:rgba(30,22,17,.75);border:1px solid rgba(217,166,72,.14)}
+#page-attendance .card-title,#page-admin .card-title{font-family:var(--head);font-size:18px!important}
+.attSec > .card:first-child{background:none!important;border:0!important;padding:0!important;margin-bottom:18px!important}
+.attSec > .card:first-child .card-title,.attSec > .card:first-child > p{display:none}
+.attPill{min-height:40px;padding:0 18px;margin-right:6px;border-radius:999px;border:1px solid rgba(217,166,72,.2);background:transparent;color:#a5947a;font:600 13.5px var(--body);cursor:pointer;transition:all .25s}
+.attPill:hover{color:#f3e7cf}.attPill.on{border-color:var(--gold);background:rgba(217,166,72,.14);color:#f3e7cf}
+.attReg{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;align-items:start}
+.attReg > .card:first-child .row{flex-direction:column;align-items:stretch}
+.attReg > .card:first-child input{width:100%!important}
+@media (max-width:860px){.attReg{grid-template-columns:1fr}}
+.v2Danger{border-color:rgba(224,106,94,.35)!important;background:rgba(126,31,38,.14)!important}
 </style>
 <script id="mxJS">
 (function(){
@@ -10679,7 +8554,7 @@ body::after{content:"";position:fixed;z-index:-1;width:640px;height:640px;right:
   }
   function refreshIndicators(){
     indicator($('mainNav'), ':scope > .tab.active');
-    ['#page-battlestats .bstatSubtabs', '#page-battlesim .bstatSubtabs', '#page-kingdom .bstatSubtabs', '.bs4tabs'].forEach(function(s){
+    ['#page-kingdom .bstatSubtabs', '.bs4tabs'].forEach(function(s){
       var h = document.querySelector(s); if(!h) return;
       h.classList.add('mxTabsHost');
       indicator(h, s.indexOf('bs4') >= 0 ? '.bs4tab.active' : '.bstatSubtab.active');
@@ -10770,62 +8645,6 @@ body::after{content:"";position:fixed;z-index:-1;width:640px;height:640px;right:
     });
   }
 
-  // ── battle stats: tween preview scores, FLIP re-sort + score bars on rankings ──
-  function rankKey(tr){ var c = tr.children[1]; return c ? c.textContent : ''; }
-  function rankFlip(run){
-    var body = $('bstatRankRows'), before = {}, firstOpen = !(body && body._mxSeen);
-    if(body) Array.prototype.forEach.call(body.children, function(tr){ before[rankKey(tr)] = tr.getBoundingClientRect().top; });
-    var r = run(); body = $('bstatRankRows'); if(!body) return r;
-    var mode = (typeof BSTAT !== 'undefined' && BSTAT.rankMode) || 'atk', max = 0, cells = [];
-    Array.prototype.forEach.call(body.children, function(tr){
-      var c = tr.querySelector('td.bstatNum.' + mode); if(!c) return;
-      var p = parseNum(c.textContent); if(p){ max = Math.max(max, p.v); cells.push([c, p.v]); }
-    });
-    cells.forEach(function(x){
-      var num = document.createElement('span'); num.textContent = x[0].textContent;
-      x[0].textContent = ''; x[0].appendChild(num);
-      x[0].insertAdjacentHTML('beforeend', '<div class="mxScoreBar ' + mode + '"><i style="width:' + (max ? x[1] / max * 100 : 0).toFixed(1) + '%"></i></div>');
-      if(firstOpen) tween(num, 0, 1100);
-    });
-    if(!RM) Array.prototype.forEach.call(body.children, function(tr){
-      var old = before[rankKey(tr)]; if(old == null) return;
-      var dy = old - tr.getBoundingClientRect().top; if(!dy) return;
-      tr.style.transition = 'none'; tr.style.transform = 'translateY(' + dy + 'px)';
-      requestAnimationFrame(function(){ requestAnimationFrame(function(){ tr.style.transition = ''; tr.style.transform = ''; }); });
-    });
-    body._mxSeen = true;
-    return r;
-  }
-  function previewTween(run){
-    var a = $('bstatPreviewAtk'), d = $('bstatPreviewDef');
-    var pa = a && parseNum(a.textContent), pd = d && parseNum(d.textContent);
-    var r = run();
-    tween(a, pa ? pa.v : 0, 600); tween(d, pd ? pd.v : 0, 600);
-    return r;
-  }
-
-  // ── battle sim: clash animation, then reveal the real result ──
-  function clash(){
-    var out = $('bstatBattleResult'); if(!out || RM) return;
-    var stats = out.querySelectorAll('.bstatBstat'); if(stats.length < 2) return;
-    var nums = function(el){ return (el.textContent.match(/[0-9][0-9,]*/g) || []).map(function(s){ return parseFloat(s.split(',').join('')); }); };
-    var a = nums(stats[0]), b = nums(stats[1]);
-    var endA = a[0] || 0, endB = b[0] || 0, share = (endA + endB) ? endA / (endA + endB) * 100 : 50;
-    var rm = out.textContent.match(/([0-9]+) rounds/), rounds = rm ? parseInt(rm[1], 10) : 0;
-    var real = document.createElement('div'); real.className = 'mxHold';
-    while(out.firstChild) real.appendChild(out.firstChild);
-    out.innerHTML = '<div class="mxClash"><div class="mxSwords"><span></span><span></span>'
-      + '<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#f0c56b" stroke-width="1.5" role="img" aria-label="Clash"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"></path><path d="M13 19l6-6M16 16l4 4M19 21l2-2"></path><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"></path><path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2"></path></svg></div>'
-      + '<div class="mxTugL"><span>YOU</span><span data-mx="r">ROUND 0</span><span>ENEMY</span></div><div class="mxTug"><i></i></div></div>';
-    out.appendChild(real);
-    var bar = out.querySelector('.mxTug i'), rl = out.querySelector('[data-mx="r"]'), t0 = performance.now();
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ bar.style.width = share.toFixed(1) + '%'; }); });
-    (function step(t){ var k = Math.min(1, (t - t0) / 1400); if(rl) rl.textContent = 'ROUND ' + Math.max(1, Math.round(rounds * k)) + (rounds ? ' / ' + rounds : '');
-      if(k < 1) requestAnimationFrame(step); else done(); })(t0);
-    function done(){ var sw = out.querySelector('.mxSwords'); if(sw) sw.classList.add('idle'); real.className = 'mxReveal'; }
-  }
-  function reveal(){ var out = $('bstatBattleResult'); if(!out || RM) return; out.classList.remove('mxReveal'); void out.offsetWidth; out.classList.add('mxReveal'); }
-
   // ── ministers: ripple on step open, pop on pick ──
   var MSX = { ripple: false, pop: -1 };
   function msAfterGrid(){
@@ -10859,12 +8678,8 @@ body::after{content:"";position:fixed;z-index:-1;width:640px;height:640px;right:
     after('showPageDirect', function(p){ enter(p); setTimeout(refreshIndicators, 0); });
     after('updateKvK', kvkRing);
     after('bsShowTab', function(){ setTimeout(refreshIndicators, 0); landTick(); });
-    after('bstatTab', function(){ setTimeout(refreshIndicators, 0); });
-    after('bsimTab', function(){ setTimeout(refreshIndicators, 0); });
-    around('bstatRenderRank', rankFlip);
-    around('bstatRecalcPreview', previewTween);
-    after('bstatRunBattle', clash);
-    after('bstatRunBattleMC', reveal);
+    after('admTab', function(){ setTimeout(refreshIndicators, 0); });
+    after('attType', function(){ setTimeout(refreshIndicators, 0); });
     after('msGoStep', function(n){ if(n === 4) MSX.ripple = true; msAfterGrid(); });
     around('msTogglePick', function(run, args){ MSX.pop = args[0]; var r = run(); msAfterGrid(); return r; });
     after('msRenderSlotGrid', msAfterGrid);
@@ -11072,19 +8887,20 @@ function mpNum(v){ const n = Number(v); return isFinite(n) ? n : 0; }
 
 function mpTrimBoard(b){
   const isAlly = b.kind === 'alliance';
-  return { key: b.key, name: b.name, kind: b.kind, at: b.captured_at || null,
+  return { key: b.key, type: b.type, name: b.name, kind: b.kind, at: b.captured_at || null,
     rows: (b.rows || []).map(function(r){ return isAlly
       ? { r: r.rank, n: r.name, t: r.abbr, s: mpNum(r.score), m: r.member_count || null }
       : { r: r.rank, n: r.nick_name, t: r.alliance_abbr || '', s: mpNum(r.score), g: r.governor_id || null }; }) };
 }
+const MP_OVERVIEW_FIELDS = ['name','player_count','active_7d','active_30d','alliance_count','age_days','opened_on','power','avg_power','power_rank','activity_rank','health',
+  'power_gain_7d','tc_pushers_7d','gov_power','alliance_power','alliance_kills','kills','hero_total','troop_power','building_power','research_power',
+  'hero_equip','governor_gear_power','governor_charm_power','pet_power','master_power'];
+function mpOverview(k){ const o = {}; MP_OVERVIEW_FIELDS.forEach(function(f){ if (k[f] != null) o[f] = k[f]; }); return o; }
 // One call: kingdom overview + all leaderboards. Also tells the roster sync which alliances exist.
 async function mpRefreshKingdom(env){
   const d = await mpGet(env, '/kingdoms/' + ROSTER_KID + '?include=boards&limit=100');
   const k = d.kingdom || {};
-  const pick = ['name','player_count','active_7d','active_30d','alliance_count','age_days','opened_on','power','avg_power','power_rank','activity_rank','health',
-    'power_gain_7d','tc_pushers_7d','gov_power','alliance_power','alliance_kills','kills','hero_total','troop_power','building_power','research_power',
-    'hero_equip','governor_gear_power','governor_charm_power','pet_power','master_power'];
-  const overview = {}; pick.forEach(function(f){ if (k[f] != null) overview[f] = k[f]; });
+  const overview = mpOverview(k);
   const boards = (Array.isArray(d.boards) ? d.boards : []).map(mpTrimBoard);
   const now = Date.now();
   await kvPutJson(env, MPC.boards, { at: now, boards: boards });
@@ -11143,6 +8959,42 @@ async function mpPlayerCard(env, pid){
 }
 
 
+// ── Enemy Scout: any kingdom from MightPulse, kept 6 h so repeat views are free ──
+const SCOUT_TTL = 21600;
+const SCOUT_RECENT = 'mp_scout_recent';
+async function scoutKingdom(env, kid, fresh){
+  const key = 'mp_scout_k_' + kid;
+  let data = fresh ? null : await kvJson(env, key);
+  const cached = !!data;
+  if (!data){
+    const d = await mpGet(env, '/kingdoms/' + kid + '?include=boards&limit=100');
+    data = { at: Date.now(), kid: Number(kid), overview: mpOverview(d.kingdom || {}), boards: (Array.isArray(d.boards) ? d.boards : []).map(mpTrimBoard) };
+    await kvPutJson(env, key, data, SCOUT_TTL);
+  }
+  const recent = ((await kvJson(env, SCOUT_RECENT)) || []).filter(function(r){ return String(r.kid) !== String(kid); });
+  recent.unshift({ kid: String(kid), name: data.overview.name || '', at: data.at });
+  await kvPutJson(env, SCOUT_RECENT, recent.slice(0, 6));
+  return { data: data, cached: cached, recent: recent.slice(0, 6) };
+}
+// Our side for comparison: the nightly cache, never an upstream call.
+async function scoutOurs(env){
+  const k = await kvJson(env, MPC.kingdom), b = await kvJson(env, MPC.boards);
+  if (!k || !b) return null;
+  return { at: b.at, overview: k.overview || {}, boards: b.boards || [] };
+}
+async function scoutAlliance(env, kid, tag){
+  const key = 'mp_scout_a_' + kid + '_' + tag;
+  const c = await kvJson(env, key); if (c) return c;
+  const d = await mpGet(env, '/alliances/' + kid + '/' + encodeURIComponent(tag) + '?include=info,roster');
+  const a = d.alliance || {};
+  const members = (mpArr(d, ['roster','members','players']) || []).map(function(m){ return mpPlayer(m, tag); }).filter(Boolean)
+    .sort(function(x, y){ return y.power - x.power; })
+    .map(function(m){ return { id: m.id, name: m.name, power: m.power, kills: m.kills, tc: m.tc, igRank: m.igRank }; });
+  const out = { at: Date.now(), tag: tag, name: a.name || '', power: Number(a.power) || 0, count: a.count || members.length, members: members };
+  await kvPutJson(env, key, out, SCOUT_TTL);
+  return out;
+}
+
 // Not in our roster yet (joined since the last sync)? One MightPulse lookup; a
 // Kingdom 1057 player is added on the spot. Misses are remembered for 10 minutes
 // so a typo or a stranger cannot burn the API quota.
@@ -11187,392 +9039,6 @@ async function giftRegister(env, pid, p, role){
 
 function stripPw(s){ if (s && typeof s==='object'){ delete s.pw_rallyleader; delete s.pw_r4r5; delete s.pw_admin; } return s; }
 
-// ═══════════════ BATTLE STATS SCORING ═══════════════
-// Turns a player's Battle Report stats + army + heroes into one ATTACK number and one
-// DEFENSE number, used to rank rally leaders for battle assignments. The score is always
-// computed HERE, on the server, from the stored row + current weights — the client's copy
-// is never trusted (same rule as msSubmissions). The MODEL is well-evidenced; the exact
-// COEFFICIENTS are community estimates, which is why every one of them lives in editable
-// bstatWeights rather than being hard-coded. See the Weights tab.
-//
-// Why multiplicative, not a weighted sum: in the game's damage formula Attack and Lethality
-// multiply each other, and Defense and Health multiply on the defender's side. Adding the
-// four would rank a 1000/300 sheet equal to a 650/650 one, when the second is far deadlier.
-
-// ══ AUTHORITATIVE BASE-STAT TABLES (from Troop_Base_Stats.docx) ══
-// Per troop type, keyed "tier.tg" (e.g. "10.3" = T10 TrueGold 3, "11.5" = T11 TG5).
-// Each value is [base_att, base_hea]. base_let and base_def are both 10 game-wide and
-// cancel in the kill formula, so only these two survive. archer 11.5 is the one cell the
-// document left blank — estimated from the TG4->TG5 growth the other tiers follow.
-const BSTAT_BASE = {infantry:{'1.0':[63,189],'1.1':[66,197],'1.2':[69,206],'1.3':[72,217],'1.4':[76,228],'1.5':[80,239],'2.0':[94,283],'2.1':[98,294],'2.2':[103,309],'2.3':[108,324],'2.4':[113,341],'2.5':[119,358],'3.0':[132,397],'3.1':[137,413],'3.2':[144,434],'3.3':[151,455],'3.4':[159,478],'3.5':[167,502],'4.0':[172,516],'4.1':[179,537],'4.2':[188,563],'4.3':[197,592],'4.4':[207,621],'4.5':[217,652],'5.0':[206,619],'5.1':[214,644],'5.2':[225,676],'5.3':[236,710],'5.4':[248,745],'5.5':[260,782],'6.0':[243,730],'6.1':[253,759],'6.2':[265,797],'6.3':[279,837],'6.4':[293,879],'6.5':[307,923],'7.0':[287,862],'7.1':[298,896],'7.2':[313,941],'7.3':[329,988],'7.4':[346,1038],'7.5':[363,1090],'8.0':[339,1017],'8.1':[353,1058],'8.2':[370,1111],'8.3':[389,1166],'8.4':[408,1224],'8.5':[429,1286],'9.0':[400,1200],'9.1':[416,1248],'9.2':[437,1310],'9.3':[459,1376],'9.4':[482,1445],'9.5':[506,1517],'10.0':[472,1416],'10.1':[491,1473],'10.2':[515,1546],'10.3':[541,1624],'10.4':[568,1705],'10.5':[597,1790],'11.0':[566,1699],'11.1':[589,1767],'11.2':[618,1855],'11.3':[649,1948],'11.4':[681,2045],'11.5':[716,2148]},cavalry:{'1.0':[189,63],'1.1':[197,66],'1.2':[206,69],'1.3':[217,72],'1.4':[228,76],'1.5':[239,80],'2.0':[283,94],'2.1':[294,98],'2.2':[309,103],'2.3':[324,108],'2.4':[341,113],'2.5':[358,119],'3.0':[397,132],'3.1':[413,137],'3.2':[434,144],'3.3':[455,151],'3.4':[478,159],'3.5':[502,167],'4.0':[516,172],'4.1':[537,179],'4.2':[563,188],'4.3':[592,197],'4.4':[621,207],'4.5':[652,217],'5.0':[619,206],'5.1':[644,214],'5.2':[676,225],'5.3':[710,236],'5.4':[745,248],'5.5':[782,260],'6.0':[730,243],'6.1':[759,253],'6.2':[797,265],'6.3':[837,279],'6.4':[879,293],'6.5':[923,307],'7.0':[862,287],'7.1':[896,298],'7.2':[941,313],'7.3':[988,329],'7.4':[1038,346],'7.5':[1090,363],'8.0':[1017,339],'8.1':[1058,353],'8.2':[1111,370],'8.3':[1166,389],'8.4':[1224,408],'8.5':[1286,429],'9.0':[1200,400],'9.1':[1248,416],'9.2':[1310,437],'9.3':[1376,459],'9.4':[1445,482],'9.5':[1517,506],'10.0':[1416,472],'10.1':[1473,491],'10.2':[1546,515],'10.3':[1624,541],'10.4':[1705,568],'10.5':[1790,597],'11.0':[1699,566],'11.1':[1767,589],'11.2':[1855,618],'11.3':[1948,649],'11.4':[2045,681],'11.5':[2148,716]},archer:{'1.0':[252,47],'1.1':[262,49],'1.2':[275,51],'1.3':[289,54],'1.4':[303,57],'1.5':[319,59],'2.0':[378,71],'2.1':[393,74],'2.2':[413,78],'2.3':[433,81],'2.4':[455,85],'2.5':[478,90],'3.0':[529,99],'3.1':[550,103],'3.2':[578,108],'3.3':[607,114],'3.4':[637,119],'3.5':[669,125],'4.0':[688,129],'4.1':[716,134],'4.2':[751,141],'4.3':[789,148],'4.4':[828,155],'4.5':[870,163],'5.0':[825,155],'5.1':[858,161],'5.2':[901,169],'5.3':[946,178],'5.4':[993,187],'5.5':[1043,196],'6.0':[974,183],'6.1':[1013,190],'6.2':[1064,200],'6.3':[1117,210],'6.4':[1173,220],'6.5':[1231,231],'7.0':[1149,215],'7.1':[1195,224],'7.2':[1255,235],'7.3':[1317,247],'7.4':[1383,259],'7.5':[1452,272],'8.0':[1356,254],'8.1':[1410,264],'8.2':[1481,277],'8.3':[1555,291],'8.4':[1633,306],'8.5':[1714,321],'9.0':[1600,300],'9.1':[1664,312],'9.2':[1747,328],'9.3':[1835,344],'9.4':[1926,361],'9.5':[2023,379],'10.0':[1888,354],'10.1':[1964,368],'10.2':[2062,387],'10.3':[2165,406],'10.4':[2273,426],'10.5':[2387,448],'11.0':[2266,390],'11.1':[2357,406],'11.2':[2474,426],'11.3':[2598,447],'11.4':[2728,470],'11.5':[2868,494]}};
-
-// Widget level (1-10, in-game) -> attack/defense-factor bonus %. Confirmed in-game table.
-const BSTAT_WIDGET_PCT = {1:0,2:5,3:5,4:7.5,5:7.5,6:10,7:10,8:12.5,9:12.5,10:15};
-
-// Hero -> the ONE stat its exclusive-gear (widget) expedition skill boosts, squad-wide.
-// Offensive widgets boost atk/leth (help attack factor A); defensive boost def/hea (help D).
-// Source: kingshotguide.com per-hero Expedition gear skill. Extend as needed.
-const BSTAT_HERO_WIDGET = {
-  Amadeus:{stat:'atk'}, Helga:{stat:'leth'}, Petra:{stat:'atk'}, Thrud:{stat:'leth'},
-  Ava:{stat:'leth'}, Marlin:{stat:'leth'}, Rosa:{stat:'leth'}, Yang:{stat:'leth'},
-  Alcar:{stat:'hea'}, Charles:{stat:'hea'}, Triton:{stat:'def'}, Hilde:{stat:'hea'},
-  Margot:{stat:'leth'}, Jabel:{stat:'leth'}, Vivian:{stat:'def'}, Jaeger:{stat:'hea'}
-};
-
-// Defaults seeded on first use. Admin edits these in the Weights tab (key: bstatWeights).
-const BSTAT_WEIGHTS_DEFAULT = {
-  ver: 3,   // v3: real A/D-factor engine with authoritative base stats (widgets multiply factors)
-  ratioAtk: { infantry: 50, cavalry: 20, archer: 30 }, // offense march mix
-  ratioDef: { infantry: 60, cavalry: 40, archer: 0 },  // garrison/wall mix (no archers)
-  capMedian: 1100000,   // rally size that sits at the √-capacity baseline (×1.00)
-  scale: 0.0008         // headline display scale → typical leader reads ~100-200
-};
-
-// Compact hero reference: which troop type a hero leads, whether their exclusive gear is
-// Offensive (rally) or Defensive (garrison), and their primary skill's op-code family with a
-// magnitude in "+25% units". Op families: 101/102 = DamageUp (attack side), 111/112/113 =
-// DefenseUp (defense side), 201/202 = enemy debuff (attack side). Same family adds across
-// heroes; different families multiply — that is the whole point of mixing heroes. This is a
-// deliberately small meta subset; unknown heroes fall back to a neutral 1.0 so the score
-// degrades gracefully rather than throwing. Extend from the roster research as needed.
-const BSTAT_HEROES = {
-  // Infantry
-  'Amadeus': { type:'infantry', gear:'o', op:101, mag:1.0 },
-  'Helga':   { type:'infantry', gear:'o', op:101, mag:1.0 },
-  'Alcar':   { type:'infantry', gear:'d', op:113, mag:1.0 },
-  'Triton':  { type:'infantry', gear:'d', op:112, mag:1.0 },
-  'Charles': { type:'infantry', gear:'d', op:113, mag:1.0 },
-  'Long Fei':{ type:'infantry', gear:'d', op:111, mag:1.0 },
-  'Eric':    { type:'infantry', gear:'d', op:202, mag:0.8 },
-  'Zoe':     { type:'infantry', gear:'d', op:111, mag:0.5 },
-  // Cavalry
-  'Ava':     { type:'cavalry',  gear:'o', op:211, mag:1.0 },
-  'Thrud':   { type:'cavalry',  gear:'o', op:101, mag:0.6 },
-  'Petra':   { type:'cavalry',  gear:'o', op:101, mag:0.5 },
-  'Margot':  { type:'cavalry',  gear:'d', op:102, mag:1.0 },
-  'Sophia':  { type:'cavalry',  gear:'d', op:111, mag:0.5 },
-  'Hilde':   { type:'cavalry',  gear:'d', op:112, mag:1.0 },
-  'Jabel':   { type:'cavalry',  gear:'d', op:113, mag:1.0 },
-  // Archer
-  'Wee & Woo':{type:'archer',   gear:'d', op:101, mag:1.0 },
-  'Yang':    { type:'archer',   gear:'o', op:101, mag:0.6 },
-  'Vivian':  { type:'archer',   gear:'d', op:101, mag:1.0 },
-  'Rosa':    { type:'archer',   gear:'o', op:101, mag:0.5 },
-  'Marlin':  { type:'archer',   gear:'o', op:101, mag:0.5 },
-  'Jaeger':  { type:'archer',   gear:'d', op:111, mag:0.5 },
-  'Saul':    { type:'archer',   gear:'d', op:113, mag:1.0 }
-};
-const BSTAT_ATK_OPS = { 101:1, 102:1, 103:1, 201:1, 202:1, 211:1, 212:1 }; // families that help attack
-const BSTAT_DEF_OPS = { 111:1, 112:1, 113:1 };                            // families that help defense
-
-var BSTAT_SIDE = {
-  leth:'atk', atk:'atk', dmgDealt:'atk', skillDmg:'atk', enDefDown:'atk', enDmgTakenUp:'atk',
-  dmgTakenDown:'def', def:'def', hp:'def', enAtkDown:'def', enDmgDown:'def', enLethDown:'def'
-};
-function bstatMkStatic(name, op, vals, extra){ return Object.assign({ name:name, op:op, kind:'static', vals:vals,
-  chance:null, period:null, active:null, dot:null, restrict:null, cond:null }, extra||{}); }
-function bstatMkProc(name, op, vals, chance, extra){ return Object.assign(bstatMkStatic(name,op,vals,extra), { kind:'proc', chance:chance }); }
-
-// widget helper: role 'off'|'def', stat 'atk'|'leth'|'def'|'hea'
-function bstatMkWidget(role, stat){ return { role:role, stat:stat, vals:[5,7.5,10,12.5,15] }; }
-
-var BSTAT_REGISTRY = {
-  // ========================= GENERATION 7 (Mythic) =========================
-  'Ava': { gen:7, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkStatic('Dissolution','enDefDown',[5,10,15,20,25]),                                   // enemy total Defense down (static)
-    bstatMkStatic('Chiaroscuro','enDmgTakenUp',[10,20,30,40,50],{kind:'periodic',period:4,active:2}), // enemy +dmg-taken 2 of every 4 turns
-    bstatMkStatic('Light and Cold','leth',[5,10,15,20,25])
-  ]},
-  'Charles': { gen:7, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','hea'), exp:[
-    bstatMkStatic('Intimidation','enLethDown',[4,8,12,16,20]),   // enemy Lethality down (reduces enemy damage)
-    bstatMkStatic('Iron Bodies','dmgTakenDown',[4,8,12,16,20]),
-    bstatMkStatic('Great Justice','hp',[5,10,15,20,25])
-  ]},
-  'Wee & Woo': { gen:7, type:'archer', rarity:'mythic', widget:bstatMkWidget('def','atk'), exp:[
-    bstatMkStatic('Artillerymen','atk',[3,6,9,12,15],{pair:{op:'leth',vals:[2,4,6,8,10]}}),     // dual: +15 Atk & +10 Leth
-    bstatMkStatic('Chain Shelling','dmgDealt',[6,12,18,24,30],{cond:'enemyType',note:'vs Archer +30 / vs Infantry +25'}),
-    bstatMkProc('Boom Boom','dmgDealt',[50,50,50,50,50],0.50)
-  ]},
-
-  // ========================= GENERATION 6 (Mythic) =========================
-  'Sophia': { gen:6, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('def','leth'), exp:[
-    bstatMkProc('Arcane Pact','dmgTakenDown',[50,50,50,50,50],0.40),  // 40% chance -50% dmg taken (chance scales 8..40; magnitude 50)
-    bstatMkStatic('Terror - Deathblow','enDmgTakenUp',[40,80,120,160,200],{kind:'periodic',period:2,active:1,restrict:['cavalry'],cond:'terror'}),
-    bstatMkStatic('Terror - Annihilation','dmgDealt',[15,30,45,60,75],{cond:'terror'})
-  ]},
-  'Triton': { gen:6, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','def'), exp:[
-    bstatMkStatic('Command of Power','def',[5,10,15,20,25]),
-    bstatMkStatic('Warfare of Power','skillDmg',[6,12,18,24,30]),
-    bstatMkStatic('Oath of Power','hp',[4,8,12,16,20],{note:'Inf +20 / Cav+Arc +30 — per-type'})
-  ]},
-  'Yang': { gen:6, type:'archer', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkStatic('Avalanche','dmgDealt',[20,40,60,80,100],{kind:'periodic',period:4,active:1}), // extra strike every 4 turns
-    bstatMkProc('Ice Zone','dmgDealt',[20,40,60,80,100],0.40,{restrict:['archer']}),
-    bstatMkProc('Ambush','dmgDealt',[0,0,0,0,0],0.40,{note:'magnitude NOT on page — needs value'})
-  ]},
-
-  // ========================= GENERATION 5 (Mythic) =========================
-  'Thrud': { gen:5, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkStatic('Battle Hunger','dmgDealt',[3,6,9,12,15],{restrict:['infantry','archer'],pair:{op:'dmgTakenDown',vals:[3,6,9,12,15]}}),
-    bstatMkProc('Reckless Charge','dmgDealt',[20,40,60,80,100],0.20,{restrict:['cavalry']}),
-    bstatMkStatic('Ancestral Guidance','dmgDealt',[5,10,15,20,25],{kind:'periodic',period:4,active:2,note:'also -25% dmg-taken'})
-  ]},
-  'Long Fei': { gen:5, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','atk'), exp:[
-    bstatMkProc('Mighty Paragon','dmgTakenDown',[10,20,30,40,50],0.40),
-    bstatMkStatic('Celestial Sustenance','def',[5,10,15,20,25]),
-    bstatMkProc('Art of War','dmgDealt',[120,140,160,180,200],0.25)
-  ]},
-  'Vivian': { gen:5, type:'archer', rarity:'mythic', widget:bstatMkWidget('def','def'), exp:[
-    bstatMkStatic('Crouching Tiger','enDmgTakenUp',[5,10,15,20,25]),                             // static, global — strong
-    bstatMkStatic('Focus Fire','dmgDealt',[20,40,60,80,100],{kind:'periodic',period:4,active:1,note:'+15% enemy dmg-taken next hit'}),
-    bstatMkStatic('Trap of Greed','dmgDealt',[12,24,36,48,60],{kind:'periodic',period:4,active:1,restrict:['archer']})
-  ]},
-
-  // ========================= GENERATION 4 (Mythic) =========================
-  'Margot': { gen:4, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('def','leth'), exp:[
-    bstatMkStatic('Warbringer','atk',[5,10,15,20,25]),
-    bstatMkStatic('Subterfuge','dmgTakenDown',[4,8,12,16,20],{note:'dodge — MEASURED static (1,1,1), not 20% proc [HANDOVER fix]'}),
-    bstatMkProc('Sleight Hand','dmgDealt',[120,140,160,180,200],0.25,{restrict:['cavalry']})
-  ]},
-  'Alcar': { gen:4, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','hea'), exp:[
-    bstatMkStatic('Rescuing Hands','dmgTakenDown',[14,28,42,56,70],{kind:'periodic',period:5,active:2,restrict:['infantry','archer']}),
-    bstatMkStatic('Praetorian Will','dmgDealt',[20,40,60,80,100],{restrict:['infantry'],note:'Cav+Arc only +10'}),
-    bstatMkStatic('Capre Diem','dmgDealt',[12,24,36,48,60],{restrict:['infantry'],note:'also +25% enemy dmg-taken 1 turn'})
-  ]},
-  'Rosa': { gen:4, type:'archer', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkProc('Chaos Gambit','dmgDealt',[10,20,30,40,50],0.40),
-    bstatMkStatic('Rose of War','enDmgDown',[4,8,12,16,20]),
-    bstatMkStatic('Golden Rhythm','atk',[6,12,18,24,30],{restrict:['archer']})
-  ]},
-
-  // ========================= GENERATION 3 (Mythic) =========================
-  'Jaeger': { gen:3, type:'archer', rarity:'mythic', widget:bstatMkWidget('def','hea'), exp:[
-    bstatMkProc('The Tempest','dmgDealt',[8,16,24,32,40],0.20,{active:3}),
-    bstatMkProc('The Resistance','enLethDown',[10,20,30,40,50],0.20,{active:2}),
-    bstatMkStatic('The Celebration','hp',[5,10,15,20,25])
-  ]},
-  'Eric': { gen:3, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','def'), exp:[
-    bstatMkStatic('Holy Warrior','enAtkDown',[4,8,12,16,20]),
-    bstatMkStatic('Conviction','dmgTakenDown',[4,8,12,16,20]),
-    bstatMkStatic('Exhortation','hp',[5,10,15,20,25])
-  ]},
-  'Petra': { gen:3, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('off','atk'), exp:[
-    bstatMkProc('Evil Eye','enDmgTakenUp',[10,20,30,40,50],0.50),
-    bstatMkProc('The Favor','atk',[10,20,30,40,50],0.50),
-    bstatMkProc('The Shield','dmgTakenDown',[10,20,30,40,50],0.40,{note:'desc says 40% chance / 50% reduce'})
-  ]},
-
-  // ========================= GENERATION 2 (Mythic) =========================
-  'Hilde': { gen:2, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('def','hea'), exp:[
-    bstatMkStatic('Noble Path','atk',[3,6,9,12,15],{pair:{op:'def',vals:[2,4,6,8,10]}}),
-    bstatMkProc('Elixir of Strength','dmgDealt',[120,140,160,180,200],0.25),
-    bstatMkProc('Trial by Fire','dmgTakenDown',[50,50,50,50,50],0.40)
-  ]},
-  'Zoe': { gen:2, type:'infantry', rarity:'mythic', widget:bstatMkWidget('def','atk'), exp:[
-    bstatMkProc('Sundering Wound','dmgDealt',[8,16,24,32,40],0.20,{kind:'dot',dot:3}),
-    bstatMkStatic('Stoic','atk',[5,10,15,20,25]),
-    bstatMkProc('Infinite Arsenal','enDmgTakenUp',[10,20,30,40,50],0.50)
-  ]},
-  'Marlin': { gen:2, type:'archer', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkProc('Wild Card','dmgDealt',[50,50,50,50,50],0.40),
-    bstatMkProc('Rumhead','enLethDown',[10,20,30,40,50],0.20,{active:2}),
-    bstatMkProc('Dynamo','dmgDealt',[10,20,30,40,50],0.50)
-  ]},
-
-  // ========================= GENERATION 1 (Mythic) =========================
-  'Jabel': { gen:1, type:'cavalry', rarity:'mythic', widget:bstatMkWidget('def','leth'), exp:[
-    bstatMkProc('Rally Flag','dmgTakenDown',[50,50,50,50,50],0.40),   // CORRECTED: defensive proc (doc4 was wrong)
-    bstatMkProc("Hero's Domain",'dmgDealt',[10,20,30,40,50],0.50),
-    bstatMkStatic('Youthful Rage','leth',[5,10,15,20,25])
-  ]},
-  'Amadeus': { gen:1, type:'infantry', rarity:'mythic', widget:bstatMkWidget('off','atk'), exp:[
-    bstatMkStatic('Battle Ready','leth',[5,10,15,20,25]),
-    bstatMkStatic('Way of the Blade','atk',[5,10,15,20,25]),
-    bstatMkProc('Unrighteous Strike','dmgDealt',[50,50,50,50,50],0.40)
-  ]},
-  'Helga': { gen:1, type:'infantry', rarity:'mythic', widget:bstatMkWidget('off','leth'), exp:[
-    bstatMkProc('Oath of Guardian','dmgTakenDown',[50,50,50,50,50],0.40),
-    bstatMkStatic('Echoes of Valhalla','atk',[5,10,15,20,25]),
-    bstatMkStatic("Nature's Balance",'leth',[5,10,15,20,25])
-  ]},
-  'Saul': { gen:1, type:'archer', rarity:'mythic', widget:bstatMkWidget('def','atk'), exp:[
-    bstatMkStatic('Taskforce Training','def',[2,4,6,8,10],{pair:{op:'hp',vals:[3,6,9,12,15]}}),
-    bstatMkStatic('Resourceful','noncombat',[0,0,0,0,0]),
-    bstatMkStatic('Positional Batter','leth',[5,10,15,20,25])
-  ]},
-
-  // ============================ EPIC (no widget) ===========================
-  'Chenko': { gen:1, type:'cavalry', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('Stand of Arms','leth',[5,10,15,20,25]),
-    bstatMkStatic('Shield Wall','dmgTakenDown',[4,8,12,16,20])
-  ]},
-  'Yeonwoo': { gen:1, type:'archer', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('On Guard','leth',[5,10,15,20,25]),
-    bstatMkStatic('Well-Traveled','noncombat',[0,0,0,0,0])
-  ]},
-  'Amane': { gen:1, type:'archer', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('Tri-Phalanx','atk',[5,10,15,20,25]),
-    bstatMkStatic('Exorcism','noncombat',[0,0,0,0,0])
-  ]},
-  'Gordon': { gen:1, type:'cavalry', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('Super Nutrients','hp',[5,10,15,20,25]),
-    bstatMkStatic('Trash Talk','atk',[5,10,15,20,25])
-  ]},
-  'Howard': { gen:1, type:'infantry', rarity:'epic', widget:null, exp:[
-    bstatMkStatic("Defenders' Edge",'dmgTakenDown',[4,8,12,16,20]),
-    bstatMkStatic('Weaken','enAtkDown',[4,8,12,16,20])
-  ]},
-  'Quinn': { gen:1, type:'archer', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('Sixth Sense','dmgTakenDown',[4,8,12,16,20]),
-    bstatMkProc('Precision Shot','dmgDealt',[50,50,50,50,50],0.50)
-  ]},
-  'Fahd': { gen:1, type:'cavalry', rarity:'epic', widget:null, exp:[
-    bstatMkStatic('Desert Eclipse','enDmgDown',[4,8,12,16,20]),
-    bstatMkStatic('Pathfinder','noncombat',[0,0,0,0,0])
-  ]}
-};
-
-// ---------------------------------------------------------------------------
-// EV contribution of one skill (for the deterministic Ranking tab).
-//   static  -> magnitude
-//   proc    -> magnitude × chance
-//   periodic-> magnitude × (active/period)
-//   dot     -> magnitude × chance × dot   (avg per-turn × turns, rough)
-// Returns { op, side, value, applies(troopType) }.
-// ---------------------------------------------------------------------------
-function bstatSkillEVs(skill, level){
-  if(skill.op === 'noncombat') return [];
-  if(skill.cond) return [];   // conditional (terror/lowHealth/enemyType): sim-only, excluded from EV
-  var lv = Math.max(1, Math.min(5, level||5));
-  function ev(op, vals){
-    var mag = (vals && vals[lv-1]) || 0, v = mag;
-    if(skill.kind === 'proc')     v = mag * (skill.chance||0);
-    if(skill.kind === 'periodic') v = mag * ((skill.active||1) / (skill.period||1));
-    if(skill.kind === 'dot')      v = mag * (skill.chance||1) * (skill.dot||1);
-    return { op:op, side:BSTAT_SIDE[op], value:v, restrict:skill.restrict };
-  }
-  var out = [ ev(skill.op, skill.vals) ];
-  if(skill.pair) out.push(ev(skill.pair.op, skill.pair.vals));
-  return out;
-}
-
-// Resolve a LEADER's SkillMod for one troop type + side ('atk'|'def').
-// Leader fires ALL expedition skills of ALL heroes in the trio (+ any 'extra' paired ops).
-// Rule: sum within an op, multiply across distinct ops.
-function bstatLeaderMod(heroNames, troopType, side, levels){
-  var byOp = {};
-  (heroNames||[]).forEach(function(name){
-    var h = BSTAT_REGISTRY[name]; if(!h) return;
-    (h.exp||[]).forEach(function(sk){
-      bstatSkillEVs(sk, (levels && levels[name]) || 5).forEach(function(ev){
-        if(ev.side !== side) return;
-        if(ev.restrict && ev.restrict.indexOf(troopType) === -1) return; // restricted, wrong type
-        byOp[ev.op] = (byOp[ev.op] || 0) + ev.value;
-      });
-    });
-  });
-  var mult = 1;
-  Object.keys(byOp).forEach(function(op){ mult *= (1 + byOp[op] / 100); });
-  return mult;
-}
-
-// Resolve JOINERS' SkillMod. Each joiner = FIRST expedition skill only.
-// Proc first-skills DO NOT stack across identical copies (4 Marlin = 1 roll);
-// static first-skills DO stack additively within their op.
-function bstatJoinerMod(joinerNames, troopType, side){
-  var byOp = {}, seenProc = {};
-  (joinerNames||[]).forEach(function(name){
-    var h = BSTAT_REGISTRY[name]; if(!h || !h.exp || !h.exp[0]) return;
-    var sk = h.exp[0];
-    if(sk.kind === 'proc' || sk.kind === 'dot'){
-      var key = name + ':' + sk.name;
-      if(seenProc[key]) return;            // identical proc copy -> count once
-      seenProc[key] = true;
-    }
-    bstatSkillEVs(sk, 5).forEach(function(ev){
-      if(ev.side !== side) return;
-      if(ev.restrict && ev.restrict.indexOf(troopType) === -1) return;
-      byOp[ev.op] = (byOp[ev.op] || 0) + ev.value;
-    });
-  });
-  var mult = 1;
-  Object.keys(byOp).forEach(function(op){ mult *= (1 + byOp[op] / 100); });
-  return mult;
-}
-
-// [names] from a hero set { infantry:{hero}, cavalry:{hero}, archer:{hero} }
-function bstatHeroNames(set){ return ["infantry","cavalry","archer"].map(function(t){ return set&&set[t]&&set[t].hero; }).filter(Boolean); }
-
-function bstatNum(v){ const n = Number(v); return isFinite(n) ? n : 0; }
-
-// Base stats [base_att, base_hea] for a troop type at a tier string ("9.0","10.3","11.5").
-function bstatBase(type, tierStr){
-  const tbl = BSTAT_BASE[type] || {};
-  if (tbl[tierStr]) return tbl[tierStr];
-  const t = String(tierStr || '10.0').split('.')[0] + '.0';
-  return tbl[t] || tbl['10.0'] || [472, 1416];
-}
-
-// Squad-wide widget multiplier for ONE stat, from a hero set. Each hero's widget boosts a
-// single stat (atk/leth/def/hea) across all troop types; we multiply in the ones matching.
-function bstatWidgetMult(heroSet, stat){
-  let mult = 1;
-  ['infantry','cavalry','archer'].forEach(function(t){
-    const h = heroSet && heroSet[t];
-    if (!h || !h.hero) return;
-    const meta = BSTAT_HERO_WIDGET[h.hero];
-    if (!meta || meta.stat !== stat) return;
-    const pct = BSTAT_WIDGET_PCT[Math.max(1, Math.min(10, bstatNum(h.widgetLv)))] || 0;
-    mult *= (1 + pct / 100);
-  });
-  return mult;
-}
-
-// The real engine, from Troop_Base_Stats.docx.
-//   A = (1+atk/100)(1+leth/100)   attack factor  |  D = (1+def/100)(1+hea/100)  defense factor
-// Widgets multiply the relevant stat term (report is widget-free — beast attack). Per-type
-// "power" weights the factor by the tier's base stat (base_att for attack, base_hea for
-// defense), which is what makes the three troop types comparable. Then blend by ratio and
-// apply the √-capacity term. Returns per-type detail AND blended headline numbers.
-function bstatScore(row, weights){
-  const w = weights || BSTAT_WEIGHTS_DEFAULT;
-  const types = ['infantry','cavalry','archer'];
-  const rAtk = w.ratioAtk || { infantry:50, cavalry:20, archer:30 };
-  const rDef = w.ratioDef || { infantry:60, cavalry:40, archer:0 };
-  const sumA = (rAtk.infantry + rAtk.cavalry + rAtk.archer) || 1;
-  const sumD = (rDef.infantry + rDef.cavalry + rDef.archer) || 1;
-
-  const wAtk  = bstatWidgetMult(row.heroesOff, 'atk');
-  const wLeth = bstatWidgetMult(row.heroesOff, 'leth');
-  const wDef  = bstatWidgetMult(row.heroesDef, 'def');
-  const wHea  = bstatWidgetMult(row.heroesDef, 'hea');
-  const offNames = bstatHeroNames(row.heroesOff), defNames = bstatHeroNames(row.heroesDef);
-
-  const perType = {};
-  let blendA = 0, blendD = 0;
-  types.forEach(function(t){
-    const s = (row.troops && row.troops[t]) || {};
-    const base = bstatBase(t, (row.tiers && row.tiers[t]) || '10.0');
-    const skA = bstatLeaderMod(offNames, t, 'atk'), skD = bstatLeaderMod(defNames, t, 'def');
-    const A = (1 + bstatNum(s.atk)/100) * wAtk * (1 + bstatNum(s.leth)/100) * wLeth * skA;
-    const D = (1 + bstatNum(s.def)/100) * wDef * (1 + bstatNum(s.hp)/100)  * wHea * skD;
-    const atkPower = base[0] * A;   // scales with base_att
-    const defPower = base[1] * D;   // scales with base_hea
-    perType[t] = { A: Math.round(A*1000)/1000, D: Math.round(D*1000)/1000, skillA: Math.round(skA*1000)/1000, skillD: Math.round(skD*1000)/1000, atkPower: atkPower, defPower: defPower };
-    blendA += (bstatNum(rAtk[t]) / sumA) * atkPower;
-    blendD += (bstatNum(rDef[t]) / sumD) * defPower;
-  });
-
-  const cap = Math.max(1, bstatNum(row.rallyCap));
-  const capTerm = Math.sqrt(cap / (w.capMedian || 1100000));
-  const scale = w.scale || 0.02;
-  return {
-    perType: perType,
-    atk: Math.round(blendA * capTerm * scale),
-    def: Math.round(blendD * capTerm * scale)
-  };
-}
-
 function bearer(request){ return (request.headers.get('Authorization')||'').replace(/^Bearer\s+/,''); }
 
 // ═══════════════ DURABLE OBJECT: single source of truth ═══════════════
@@ -11584,7 +9050,7 @@ function bearer(request){ return (request.headers.get('Authorization')||'').repl
 // people touching different entries (different leaders, different players) can never
 // overwrite each other. A null entry is a tombstone = delete. Wholesale replacement
 // requires an explicit _replace directive (used by admin "clear all submissions").
-const MERGE_KEYS = ['rally', 'teamRally', 'msSubmissionsByPlayer', 'msAllocByBoard', 'bstatByPlayer'];
+const MERGE_KEYS = ['rally', 'teamRally', 'msSubmissionsByPlayer', 'msAllocByBoard'];
 
 // Minimum role required to write each top-level key. Anything not listed is admin-only:
 // deny by default, so a new key can't accidentally be world-writable.
@@ -11601,13 +9067,6 @@ const KEY_MIN_ROLE = {
   // Submissions are owner-scoped; the per-entry rules in /put do the real work.
   msSubmissionsByPlayer: 'member',
   // msDeadline, msAuto, pw_* : absent => admin only
-
-  // Battle Stats (bstat*) — rally leaders' own combat stats, scored for battle ranking.
-  // bstatByPlayer is owner-keyed (like msSubmissionsByPlayer): the per-entry check in the
-  // PUT path lets a writer touch only their OWN row. Admin-only for now; to open to rally
-  // leaders later, change 'admin' to 'rallyleader' here AND in the client CLIENT_KEY_MIN_ROLE.
-  // bstatWeights (scoring weights + standing march ratio) stays admin-only permanently.
-  bstatByPlayer: 'admin', bstatWeights: 'admin'
 };
 function canWriteKey(role, key){
   const need = KEY_MIN_ROLE[key] || 'admin';
@@ -11758,12 +9217,7 @@ export class KingdomState {
 
   snapshot(){
     const s = stripPw(JSON.parse(JSON.stringify(this.st)));
-    // Battle Stats never rides the shared snapshot. A player who turns sharing OFF must be
-    // invisible to everyone — including admin — so their row cannot travel on the broadcast
-    // channel that every socket receives. It is served only by GET /battle-stats, which
-    // filters per caller. Stripping it here is what makes "hidden from everyone" real rather
-    // than cosmetic; without this line an unshared row would land in every open browser.
-    delete s.bstatByPlayer;
+    delete s.bstatByPlayer; delete s.bstatWeights;   // retired feature, never broadcast
     s._rev = this.rev;
     s._now = Date.now();
     return s;
@@ -11796,19 +9250,8 @@ export class KingdomState {
       }
       this.st = st || {};
       this.rev = rv || 1;
-      // Seed Battle Stats weights once, in memory. Not persisted here on its own — it lands
-      // on the next real write. Existing DOs pick up the defaults without a migration pass;
-      // admin edits then overwrite them via the Weights tab.
-      if (!this.st.bstatWeights || !this.st.bstatWeights.ver){
-        this.st.bstatWeights = JSON.parse(JSON.stringify(BSTAT_WEIGHTS_DEFAULT));
-      } else if (this.st.bstatWeights.ver < 2 || !this.st.bstatWeights.ratioAtk){
-        // v1 → v2 migration: the old single `ratio` becomes the attack ratio; seed a default
-        // defense ratio (60/40/0 wall). Preserves any custom ratio the admin had set.
-        var oldR = this.st.bstatWeights.ratio || { infantry:50, cavalry:20, archer:30 };
-        this.st.bstatWeights.ratioAtk = oldR;
-        this.st.bstatWeights.ratioDef = this.st.bstatWeights.ratioDef || { infantry:60, cavalry:40, archer:0 };
-        this.st.bstatWeights.ver = 2;
-      }
+      // Battle Stats was retired (site v2): drop its data; it is gone after the next write.
+      delete this.st.bstatByPlayer; delete this.st.bstatWeights;
       this.ready = true;
     });
     await this.scheduleAlarm();
@@ -11931,69 +9374,9 @@ export class KingdomState {
         }
       }
 
-      // ── Battle Stats belong to the player whose Battle Report they came from ──────
-      // Same rule as submissions: you may only write your OWN row (bstatByPlayer[yourPid]).
-      // No manager exception — R4/R5 and admin do not edit someone's combat stats for them.
-      // Wiping the whole map is admin-only. While the feature is admin-only overall this is
-      // belt-and-suspenders, but it is the exact hook that keeps widening access safe later.
-      const bstat = patch.bstatByPlayer;
-      if (bstat && typeof bstat === 'object' && !Array.isArray(bstat)) {
-        const isAdmin = (role === 'admin');
-        if (replaceKeys.indexOf('bstatByPlayer') >= 0 && !isAdmin) {
-          return json({ ok:false, error:'admin-required' }, 403);
-        }
-        for (const key of Object.keys(bstat)) {
-          const v = bstat[key];
-          if (pid && key === pid) {
-            // Your own row. Identity on the row must match the token; the client cannot
-            // claim to be someone else. (null = you deleted your own row, which is fine.)
-            if (v !== null && String(v.pid || '') !== pid) {
-              return json({ ok:false, error:'bstat-identity-mismatch' }, 403);
-            }
-            continue;
-          }
-          // Someone else's row. Only admin may touch it (e.g. remove a stale leaver).
-          if (!isAdmin) return json({ ok:false, error:'bstat-not-yours' }, 403);
-        }
-        // Score every incoming row HERE, from its own stats + current weights. The client
-        // shows a preview, but the authoritative scoreAtk/scoreDef, the cycle, updatedAt and
-        // weightsVer are all stamped on the server so a browser can't inflate its own ranking.
-        // (null entries are deletions — skip them.) History is appended server-side too, so
-        // the "my progress" trail is trustworthy and capped.
-        const bw = (this.st.bstatWeights && this.st.bstatWeights.ver) ? this.st.bstatWeights : BSTAT_WEIGHTS_DEFAULT;
-        const nowMs = Date.now();
-        const cycle = currentKvKDay1Srv(nowMs, null);
-        for (const key of Object.keys(bstat)) {
-          const v = bstat[key];
-          if (v === null) continue;
-          const sc = bstatScore(v, bw);
-          v.scoreAtk = sc.atk;
-          v.scoreDef = sc.def;
-          v.updatedAt = nowMs;
-          v.cycle = cycle;
-          v.weightsVer = bw.ver;
-          // Append a compact snapshot to this player's own history (cap 20). Stored raw so
-          // it can be re-scored under future weights for a like-for-like progress trend.
-          const prev = (this.st.bstatByPlayer && this.st.bstatByPlayer[key]) ? this.st.bstatByPlayer[key] : null;
-          const hist = (prev && Array.isArray(prev.history)) ? prev.history.slice() : [];
-          hist.push({ savedAt: nowMs, cycle: cycle, troops: v.troops, tiers: v.tiers,
-                      rallyCap: v.rallyCap, heroesOff: v.heroesOff, heroesDef: v.heroesDef, scoreAtk: sc.atk, scoreDef: sc.def, weightsVer: bw.ver });
-          v.history = hist.slice(-20);
-        }
-      }
+      // Battle Stats was retired: ignore anything an old browser still sends.
+      delete patch.bstatByPlayer; delete patch.bstatWeights;
 
-      // If the weights themselves change, every stored score is now stale. Re-score all rows
-      // under the new weights so the ranking and everyone's "current" number stay consistent.
-      if (('bstatWeights' in patch) && patch.bstatWeights && role === 'admin'){
-        const nw = patch.bstatWeights;
-        const map = this.st.bstatByPlayer || {};
-        for (const key of Object.keys(map)){
-          const row = map[key]; if (!row) continue;
-          const sc = bstatScore(row, nw);
-          row.scoreAtk = sc.atk; row.scoreDef = sc.def; row.weightsVer = nw.ver;
-        }
-        this.st.bstatByPlayer = map;
-      }
 
       // The action hint is a one-shot signal for this write only — never persist it.
       delete patch.msActionHint;
@@ -12014,17 +9397,7 @@ export class KingdomState {
 
       // Push the change to everyone else, right now. This is what replaces polling.
       if (touched){
-        // Battle Stats never goes out on the broadcast. The saver already has their own
-        // row locally; everyone else pulls the filtered view from GET /battle-stats, which
-        // hides unshared rows. So we broadcast a copy of the patch with bstatByPlayer removed
-        // rather than leaking rows to every socket. Other keys in the same patch still fan out.
-        let bcast = patch;
-        if ('bstatByPlayer' in patch){
-          bcast = {}; for (const k of Object.keys(patch)){ if (k !== 'bstatByPlayer') bcast[k] = patch[k]; }
-        }
-        if (Object.keys(bcast).length){
-          this.broadcast({ type:'patch', rev:this.rev, now:Date.now(), patch:bcast, replace:replaceKeys, from:from });
-        }
+        this.broadcast({ type:'patch', rev:this.rev, now:Date.now(), patch:patch, replace:replaceKeys, from:from });
       }
 
       const conflict = (baseRev !== null && baseRev !== revBefore);
@@ -12033,35 +9406,6 @@ export class KingdomState {
       // truth so it re-syncs immediately rather than waiting for the next poll.
       if (conflict) out.state = this.snapshot();
       return json(out);
-    }
-
-    // ── Filtered read of Battle Stats ────────────────────────────────────────────
-    // The ONLY way Battle Stats rows leave the server. They are stripped from the shared
-    // snapshot, so this endpoint decides per caller who sees what:
-    //   • admin           → every row (shared or not), plus the weights
-    //   • rally leader/r4r5 (once access widens) → rows with shared !== false, plus own row
-    //   • anyone else      → own row only
-    // A player who turns sharing off is therefore invisible to everyone but themselves.
-    // The Worker in front of this has already checked the token and passes role/pid in.
-    if (url.pathname === '/battle-stats'){
-      const role = url.searchParams.get('role') || null;
-      const pid  = url.searchParams.get('pid') ? String(url.searchParams.get('pid')) : null;
-      const all  = (this.st.bstatByPlayer && typeof this.st.bstatByPlayer === 'object') ? this.st.bstatByPlayer : {};
-      const isAdmin   = (role === 'admin');
-      const isManager = isAdmin || role === 'r4r5' || role === 'rallyleader';
-      const rows = {};
-      for (const k of Object.keys(all)){
-        const row = all[k];
-        if (!row) continue;
-        const mine   = (pid && k === pid);
-        const shared = (row.shared !== false);
-        if (isAdmin || mine || (isManager && shared)) rows[k] = row;
-      }
-      const outBs = { ok:true, rev:this.rev, now:Date.now(), bstatByPlayer:rows };
-      // Weights are readable by any leader (needed to render the score breakdown); only
-      // admin can WRITE them (enforced by KEY_MIN_ROLE). Members never reach this endpoint.
-      if (this.st.bstatWeights) outBs.weights = this.st.bstatWeights;
-      return json(outBs);
     }
 
     if (url.pathname === '/automation'){
@@ -12373,120 +9717,66 @@ export default {
     }
     
     // ══════════════════════════════════════════════════════════
-    // ENEMY SCOUT — Phase 2 backend (jeabslist proxy + KV cache + server-side AI brief)
-    // NOTE: Cloudflare Worker IPs may be blocked by jeabslist the same way Century's
-    // gift-code API blocks them. If every /scout/* fetch throws, that's the cause —
-    // the fix is the same off-platform pattern used for gift redeeming (a runner with
-    // a non-datacenter IP fetches jeabslist and pushes into KV). These endpoints try
-    // the direct path first and report the real error so we know which case we're in.
-    // ──────────────────────────────────────────────────────────
-    // ── SCOUT RELAY (Oracle server; jeabslist blocks Worker IPs, same as gift codes) ──
-    // Oracle polls /scout-queue, fetches jeabslist, POSTs results to /scout-ingest.
-    if (url.pathname==='/scout-queue' && request.method==='GET') {
-      const secret = request.headers.get('X-Gift-Secret');
-      if (!env.GIFT_SECRET || secret !== env.GIFT_SECRET) return json({ok:false,error:'unauthorized'},401);
-      const raw = await env.SVS_KV.get('scout:queue');
-      return json({ ok:true, kingdoms: raw ? JSON.parse(raw) : [] });
-    }
-    if (url.pathname==='/scout-ingest' && request.method==='POST') {
-      const secret = request.headers.get('X-Gift-Secret');
-      if (!env.GIFT_SECRET || secret !== env.GIFT_SECRET) return json({ok:false,error:'unauthorized'},401);
-      let b; try { b = await request.json(); } catch(e){ return json({ok:false,error:'bad body'},400); }
-      const kid = String(b.kid||'').replace(/[^0-9]/g,'');
-      if (!kid) return json({ok:false,error:'kid required'},400);
-      const TTL = 3600;
-      try {
-        if (b.kingdom)  await env.SVS_KV.put('scout:kingdom:'+kid,  JSON.stringify(b.kingdom),  { expirationTtl: TTL });
-        if (b.matchups) await env.SVS_KV.put('scout:matchups:'+kid, JSON.stringify(b.matchups), { expirationTtl: TTL });
-        if (b.boards && typeof b.boards==='object') {
-          for (const t of Object.keys(b.boards)) {
-            await env.SVS_KV.put('scout:board:'+kid+':'+t, JSON.stringify(b.boards[t]), { expirationTtl: TTL });
-          }
-        }
-        const raw = await env.SVS_KV.get('scout:queue');
-        let q = raw ? JSON.parse(raw) : [];
-        q = q.filter(function(x){ return x !== kid; });
-        await env.SVS_KV.put('scout:queue', JSON.stringify(q), { expirationTtl: 3600 });
-      } catch(e){ return json({ok:false,error:e.message},500); }
-      return json({ ok:true, stored:kid });
-    }
-
+    // ENEMY SCOUT (admin) — read from MightPulse, cached 6 h in KV.
+    //   GET  /scout/recent                → last scouted kingdoms
+    //   GET  /scout/kingdom?kid=[&fresh=1] → enemy overview + boards (1 call) and our cached side
+    //   GET  /scout/alliance?kid=&tag=    → one alliance roster (1 call)
+    //   GET  /scout/player?id=            → full player card (1 call, 2 h)
+    //   POST /scout/brief                 → server-side Claude war brief
+    // ══════════════════════════════════════════════════════════
     if (url.pathname.startsWith('/scout/')) {
-      // Enemy Scout is admin-only (UI tab is hidden for everyone else).
-      const _role = await verifyToken(env, bearer(request));
-      if (!_role) return json({ok:false,error:'unauthorized'},401);
-      if (_role !== 'admin') return json({ok:false,error:'admin-required'},403);
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who) return json({ok:false,error:'unauthorized'},401);
+      if (who.role !== 'admin') return json({ok:false,error:'admin-required'},403);
+      const kid = (url.searchParams.get('kid')||'').replace(/[^0-9]/g,'').slice(0,5);
+      const needKey = !env.MIGHTPULSE_KEY && /^\/scout\/(kingdom|alliance|player)$/.test(url.pathname);
+      if (needKey) return json({ok:false,error:'MIGHTPULSE_KEY secret not set'});
 
-      const QUEUE_KEY = 'scout:queue';
-      // Oracle relay populates KV (jeabslist blocks Worker IPs). Serve from KV;
-      // on a miss, queue the kingdom so the Oracle relay fetches it next cycle.
-      async function scoutQueue(kid){
-        try {
-          const raw = await env.SVS_KV.get(QUEUE_KEY);
-          const q = raw ? JSON.parse(raw) : [];
-          if (q.indexOf(kid) === -1){ q.push(kid); await env.SVS_KV.put(QUEUE_KEY, JSON.stringify(q), { expirationTtl: 3600 }); }
-        } catch(e) {}
-      }
-      async function scoutServe(cacheKey, kid){
-        try { const c = await env.SVS_KV.get(cacheKey); if (c) return { ok:true, cached:true, data: JSON.parse(c) }; } catch(e) {}
-        if (kid) await scoutQueue(kid);
-        return { ok:false, queued:true, error:'queued', message:'Fetching from jeabslist via the relay — refresh in a moment.' };
-      }
+      if (url.pathname==='/scout/recent') return json({ ok:true, recent: (await kvJson(env, SCOUT_RECENT)) || [] });
 
       if (url.pathname==='/scout/kingdom') {
-        const kid = (url.searchParams.get('kid')||'').replace(/[^0-9]/g,'');
         if (!kid) return json({ok:false,error:'kid required'},400);
-        const r = await scoutServe('scout:kingdom:'+kid, kid);
-        return json(r, r.ok?200:(r.queued?202:502));
+        try {
+          const r = await scoutKingdom(env, kid, url.searchParams.get('fresh')==='1');
+          return json({ ok:true, cached: r.cached, enemy: r.data, ours: await scoutOurs(env), recent: r.recent });
+        } catch(e){ return json({ ok:false, error: e.message }); }
       }
-      if (url.pathname==='/scout/board') {
-        const kid = (url.searchParams.get('kid')||'').replace(/[^0-9]/g,'');
-        const type = (url.searchParams.get('type')||'').replace(/[^0-9]/g,'');
-        if (!kid || !type) return json({ok:false,error:'kid and type required'},400);
-        const r = await scoutServe('scout:board:'+kid+':'+type, kid);
-        return json(r, r.ok?200:(r.queued?202:502));
+      if (url.pathname==='/scout/alliance') {
+        const tag = String(url.searchParams.get('tag')||'').slice(0,8);
+        if (!kid || !tag) return json({ok:false,error:'kid and tag required'},400);
+        try { return json({ ok:true, alliance: await scoutAlliance(env, kid, tag) }); }
+        catch(e){ return json({ ok:false, error: e.message }); }
       }
       if (url.pathname==='/scout/player') {
-        const fid = (url.searchParams.get('fid')||'').replace(/[^0-9]/g,'');
-        if (!fid) return json({ok:false,error:'fid required'},400);
-        const r = await scoutServe('scout:player:'+fid, null);
-        return json(r, r.ok?200:(r.queued?202:404));
-      }
-      if (url.pathname==='/scout/matchups') {
-        const kid = (url.searchParams.get('kid')||'').replace(/[^0-9]/g,'');
-        if (!kid) return json({ok:false,error:'kid required'},400);
-        const r = await scoutServe('scout:matchups:'+kid, kid);
-        return json(r, r.ok?200:(r.queued?202:502));
+        const id = String(url.searchParams.get('id')||'');
+        if (!/^[0-9]{4,20}$/.test(id)) return json({ok:false,error:'bad-id'},400);
+        try { return json({ ok:true, card: await mpPlayerCard(env, id) }); }
+        catch(e){ return json({ ok:false, error: e.message }); }
       }
 
       // POST /scout/brief   { payload:{...computed analysis...} }  -> server-side Claude, key stays private
       if (url.pathname==='/scout/brief' && request.method==='POST') {
-        if (_role!=='rallyleader' && _role!=='r4r5' && _role!=='admin')
-          return json({ok:false,error:'brief limited to rally leaders / R4-R5 / admin'},403);
         if (!env.ANTHROPIC_API_KEY)
-          return json({ok:false,error:'AI brief not configured: set the ANTHROPIC_API_KEY secret (wrangler secret put ANTHROPIC_API_KEY)'},501);
+          return json({ok:false,error:'AI brief not configured: set the ANTHROPIC_API_KEY secret'},501);
         let payload; try { payload = (await request.json()).payload; } catch(e){ return json({ok:false,error:'bad body'},400); }
         if (!payload) return json({ok:false,error:'payload required'},400);
-
-        // cache brief by kingdom + snapshot so repeated scouts of one enemy don't re-bill
-        const cacheKey = 'scout:brief:'+(payload.kingdom||'x')+':'+(payload.snapshot||'')+':'+(payload.threat||'');
+        const cacheKey = 'scout:brief:'+String(payload.kingdom||'x').slice(0,6)+':'+String(payload.snapshot||'').slice(0,16);
         try { const c = await env.SVS_KV.get(cacheKey); if (c) return json({ok:true,cached:true,brief:c}); } catch(e){}
 
-        const prompt = "You are a KvK intelligence officer for Kingdom 1057 in Kingshot. Write a tight, blunt tactical war brief (~200 words) for our war council based ONLY on this data. Short headers: Threat, Who carries them, Rally leaders, Farm target, KvK reputation (weigh their wins/losses by opponent grade+power — do they only beat weak kingdoms and fold vs strong ones?), then end with the single most important tactical takeaway. Data:\n"+JSON.stringify(payload,null,2);
-
+        const prompt = "You are a KvK intelligence officer for Kingdom 1057 in Kingshot. Write a tight, blunt tactical war brief (about 150 words, plain text, no markdown) for our war council based ONLY on this data. Short labelled lines: Threat, Who carries them, Rally leaders, Soft targets, then the single most important tactical takeaway. 'enemy' is them, 'ours' is Kingdom 1057. Data:\n"+JSON.stringify(payload,null,2);
         let res;
         try {
           res = await fetch('https://api.anthropic.com/v1/messages', {
             method:'POST',
             headers:{ 'Content-Type':'application/json', 'x-api-key':env.ANTHROPIC_API_KEY, 'anthropic-version':'2023-06-01' },
-            body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1024, messages:[{ role:'user', content:prompt }] })
+            body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:800, messages:[{ role:'user', content:prompt }] })
           });
         } catch(e){ return json({ok:false,error:'anthropic_fetch_failed',detail:e.message},502); }
         const abody = await res.text();
         if (!res.ok) return json({ok:false,error:'anthropic_'+res.status, body: abody.slice(0,300)}, 502);
         let ad; try { ad = JSON.parse(abody); } catch(e){ return json({ok:false,error:'anthropic_bad_json'},502); }
         const text = (ad.content||[]).map(function(b){return b.text||'';}).join('').trim();
-        try { await env.SVS_KV.put(cacheKey, text, { expirationTtl: 3600 }); } catch(e){}
+        try { await env.SVS_KV.put(cacheKey, text, { expirationTtl: SCOUT_TTL }); } catch(e){}
         return json({ ok:true, cached:false, brief: text });
       }
 
@@ -12680,103 +9970,6 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       }
     }
 
-    // ── AI Vision OCR for Battle Report screenshots (Battle Stats) ──
-    // Reads ONLY the 12 left-column percentages (the player's own troops). The right column
-    // is the opponent and is deliberately never read. Same engine and license-agree flow as
-    // /ocr-speedups. The model reports raw numbers; we validate the shape — no scoring here,
-    // that happens on save. Admin-only for now (matches the rest of Battle Stats); widen the
-    // gate to verifyTokenFull + role rank when the feature opens to rally leaders.
-    if (url.pathname==='/ocr-battlestats' && request.method==='POST') {
-      const who = await verifyTokenFull(env, bearer(request));
-      if (!who) return json({ok:false, error:'unauthorized'}, 401);
-      if (who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
-      try {
-        if (!env.AI) return json({ok:false, error:'AI binding not configured'}, 500);
-
-        const body = await request.json();
-        const imageBase64 = body.image;
-        if (!imageBase64) return json({ok:false, error:'No image provided'}, 400);
-
-        const imageBytes = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0));
-        const MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
-
-        // Same one-time Meta license agreement as the speedups OCR.
-        const agreedKey = 'llama_vision_agreed';
-        const agreed = await env.SVS_KV.get(agreedKey);
-        if (!agreed) {
-          try {
-            await env.AI.run(MODEL, { prompt: 'agree' });
-            await env.SVS_KV.put(agreedKey, '1');
-          } catch(e) { /* ignore - may already be agreed */ }
-        }
-
-const prompt = `You are reading a Kingshot mobile game "Battle Report" screenshot, the "Bonus Details" panel.
-It lists 12 rows, each with a label in the middle and a percentage on the LEFT and a percentage on the RIGHT.
-Read ONLY the LEFT percentage of each row. The LEFT column is the player. IGNORE the RIGHT column completely.
-The 12 rows, in this exact order:
-Infantry Attack, Infantry Defense, Infantry Lethality, Infantry Health,
-Cavalry Attack, Cavalry Defense, Cavalry Lethality, Cavalry Health,
-Archer Attack, Archer Defense, Archer Lethality, Archer Health.
-Report each LEFT value as a number (e.g. "987.6"), dropping the leading + and the % sign. Do NOT do any math.
-Reply with ONLY one line of raw JSON, no explanation, no markdown. Format exactly:
-{"infantry":{"atk":0,"def":0,"leth":0,"hp":0},"cavalry":{"atk":0,"def":0,"leth":0,"hp":0},"archer":{"atk":0,"def":0,"leth":0,"hp":0}}`;
-
-        const response = await env.AI.run(MODEL, {
-          prompt,
-          image: [...imageBytes],
-          max_tokens: 500,
-          temperature: 0.1
-        });
-
-        // Normalize the model output to a string no matter what shape it comes in
-        let text = '';
-        if (typeof response === 'string') {
-          text = response;
-        } else if (response && typeof response.response === 'string') {
-          text = response.response;
-        } else if (response && typeof response.result === 'string') {
-          text = response.result;
-        } else if (response && response.result && typeof response.result.response === 'string') {
-          text = response.result.response;
-        } else {
-          text = JSON.stringify(response);
-        }
-
-        const num = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
-        const cleanType = (o) => {
-          if (!o || typeof o !== 'object') return { atk:0, def:0, leth:0, hp:0 };
-          return { atk:num(o.atk), def:num(o.def), leth:num(o.leth), hp:num(o.hp) };
-        };
-
-        let values = null;
-
-        // 1) Preferred: parse the JSON object the model returns
-        const jsonMatch = text.match(/\{[\s\S]*infantry[\s\S]*\}/i);
-        if (jsonMatch) {
-          try {
-            let p = JSON.parse(jsonMatch[0]);
-            if (p.response && typeof p.response === 'object') p = p.response;
-            if (p.infantry || p.cavalry || p.archer) {
-              values = {
-                infantry: cleanType(p.infantry),
-                cavalry:  cleanType(p.cavalry),
-                archer:   cleanType(p.archer)
-              };
-            }
-          } catch (e) { /* fall through */ }
-        }
-
-        if (!values) return json({ok:false, error:'Could not parse AI response', raw: text}, 422);
-
-        // The scan is a first draft — the client shows every value for review and correction
-        // before anything is saved. So we return whatever we read without rejecting low/zero
-        // fields; a misread digit is fixed by the human, not by us guessing.
-        return json({ok:true, values});
-      } catch(e) {
-        return json({ok:false, error:e.message}, 500);
-      }
-    }
-
     // Shared state
     // ── LOGIN: Player ID against our roster; leaders also give their personal PIN ──
     if (url.pathname==='/auth' && request.method==='POST') {
@@ -12909,19 +10102,6 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Format exactl
       const role = await verifyToken(env, bearer(request));
       if (!role) return json({ok:false, error:'unauthorized'}, 401);
       const res = await kingdomStub(env).fetch('https://kingdom/get');
-      return new Response(await res.text(), {status:res.status, headers:{'Content-Type':'application/json',...cors()}});
-    }
-
-    // Battle Stats filtered read. Verified here, then the DO decides which rows this caller
-    // may see (see the /battle-stats handler in the DO). Admin-only for now: to open it to
-    // rally leaders later, relax this gate to `if (!who || ROLE_RANK[who.role] < 2)` and the
-    // DO's per-caller filter already does the right thing (shared rows + own row).
-    if (url.pathname==='/battle-stats' && request.method==='GET') {
-      const who = await verifyTokenFull(env, bearer(request));
-      if (!who) return json({ok:false, error:'unauthorized'}, 401);
-      if (who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
-      const res = await kingdomStub(env).fetch('https://kingdom/battle-stats?role='
-        + encodeURIComponent(who.role) + '&pid=' + encodeURIComponent(who.pid || ''));
       return new Response(await res.text(), {status:res.status, headers:{'Content-Type':'application/json',...cors()}});
     }
 
