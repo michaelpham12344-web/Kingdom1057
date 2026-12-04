@@ -1092,6 +1092,7 @@ document.addEventListener('touchend',function(e){
   <header class="rvHead"><div><h1 class="rvH1" id="rvHomeH1">Kingdom 1057</h1><p class="rvLede" id="rvHomeLede"></p></div></header>
   <div class="rvSplit">
     <section class="rvMain">
+      <div class="rvPanel rvCta" id="rvHomeCta" style="display:none"></div>
       <div class="rvPanel" style="margin-bottom:16px">
         <div class="rvPh2"><h2 class="rvH2" id="rvHomeKvkT">This KvK</h2><span class="rvSubT">Prep days 1 to 5, then battle day. Gold days have a minister board.</span></div>
         <div class="rvRib" id="rvHomeRib" role="img"></div>
@@ -1120,7 +1121,16 @@ document.addEventListener('touchend',function(e){
      garrisonAllianceName / attackAllianceName (read by the sync payload + bsEnsureAlliances). -->
 <div id="page-strategy" class="page">
   <header class="rvHead"><div><h1 class="rvH1" id="rvStratH1">Battle plan</h1><p class="rvLede" id="rvStratLede">Set this up once before the battle: add your rally leaders, then place each one on a turret or in a team. Launch uses this plan.</p></div>
-    <div class="rvHeadR"><div id="rvWinWrap"><div class="bs4lbl" id="rvWinLbl">Rally window</div><div class="rvSeg rvWinSeg" role="group" aria-labelledby="rvWinLbl"><button class="btn" data-dur="300" onclick="rvSetDur(300)">5 min</button><button class="btn" data-dur="600" onclick="rvSetDur(600)">10 min</button></div></div><nav class="rvSub" aria-label="Strategy sections"><button id="rvSubSetup" class="on" aria-pressed="true" onclick="bsShowTab('setup')">Battle plan</button><button id="rvSubLaunch" aria-pressed="false" onclick="bsShowTab('launch')">Launch</button></nav></div></header>
+    <div class="rvHeadR"><div id="rvWinWrap"><div class="bs4lbl" id="rvWinLbl">Rally window</div><div class="rvSeg rvWinSeg" role="group" aria-labelledby="rvWinLbl"><button class="btn" data-dur="300" onclick="rvSetDur(300)">5 min</button><button class="btn" data-dur="600" onclick="rvSetDur(600)">10 min</button></div></div><button class="btn btn-ghost" id="rvHowBtn" aria-expanded="false" aria-controls="rvHowPop" onclick="rvHowToggle()">How placing works</button><nav class="rvSub" aria-label="Strategy sections"><button id="rvSubSetup" class="on" aria-pressed="true" onclick="bsShowTab('setup')">Battle plan</button><button id="rvSubLaunch" aria-pressed="false" onclick="bsShowTab('launch')">Launch</button></nav></div></header>
+  <div id="rvHowPop" class="rvHowPop" hidden><div class="bs4card" style="padding:14px 18px">
+        <div onclick="bsToggleHowTo()" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none">
+          <strong style="color:var(--text);font-size:15px">How placing works</strong>
+          <span id="bsHowToChevron" style="color:var(--text3);font-size:12px">&#9660;</span>
+        </div>
+        <div class="sim-info" id="bsHowToBody" style="margin:10px 0 0 0">
+          Tap a leader in the list, then tap a turret or a team to place them. You can also use &#8646; on a leader, or <b>Add leader</b> on a turret or team. A leader sits in one place at a time; &#215; sends them back to Not placed. The paw button starts or stops the 2.5 h pet buff.
+        </div>
+      </div></div>
   <div class="bs4app">
 
     <!-- TOP BAR -->
@@ -1170,9 +1180,7 @@ document.addEventListener('touchend',function(e){
       </div>
 
       <!-- ALLIANCES & TEAMS -->
-      <div class="bs4card">
-        <h3>Alliances and teams</h3>
-        <div class="bs4desc">Name each alliance, then create the teams that fight under them.</div>
+      <details class="rvAdm rvAllyEdit"><summary>Alliances and teams <span class="rvSubT">Add or remove alliances, rename teams</span></summary><div class="rvAdmBody">
         <div class="bs4lbl">Alliances</div>
         <div id="bsAllianceList" style="margin-bottom:10px"></div>
         <div class="bs4row" id="bsAddAllianceRow" style="margin-bottom:20px">
@@ -1186,21 +1194,11 @@ document.addEventListener('touchend',function(e){
           <input type="text" id="bsNewTeamName" placeholder="New team name…" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter')bsAddTeam()">
           <button class="btn btn-primary" onclick="bsAddTeam()">+ Create Team</button>
         </div>
-      </div>
-
-      <!-- HOW TO USE -->
-      <div class="bs4card" style="padding:14px 18px">
-        <div onclick="bsToggleHowTo()" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none">
-          <strong style="color:var(--text);font-size:15px">How placing works</strong>
-          <span id="bsHowToChevron" style="color:var(--text3);font-size:12px">&#9660;</span>
-        </div>
-        <div class="sim-info" id="bsHowToBody" style="margin:10px 0 0 0">
-          Add leaders by Player ID below, then tap <b>+ Add leader</b> on a turret or team — or the &#8646; button on any leader card — to place them. A leader can only occupy one slot at a time. The purple bar is the 2.5h pet buff — tap it to start or stop.
-        </div>
-      </div>
+      </div></details>
 
               </div>
         <div class="rvColR">
+      <div id="rvPlaceHint" class="rvPlaceHint" role="status" hidden><span id="rvPlaceTxt"></span><button class="btn btn-ghost btn-sm" onclick="rvPlaceCancel()">Cancel</button></div>
       <!-- TURRETS -->
       <div class="bs4card">
         <h3>Turrets</h3>
@@ -1243,21 +1241,23 @@ document.addEventListener('touchend',function(e){
             <div class="bs4converge"><div id="bsOffsetPreview" class="mono" style="font-size:14px;color:var(--gold)"></div></div>
           </div>
         </div>
-        <div id="bsSingleView" class="rvLaunchGrid">
+        <div class="rvLaunchGrid">
           <aside class="rvTeamsCol">
             <div class="rvLegend"><span><span class="team-dot free"></span>Free</span><span><span class="team-dot rallying"></span>Rallying</span></div>
             <div id="bsTeamButtons" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
-            <p class="rvSmall">Several teams at once: switch to Several above to land 2 or more teams together.</p>
+            <p class="rvSmall" id="rvModeHint">Several teams at once: switch to Several above to land 2 or more teams together.</p>
           </aside>
           <div class="rvConvCol">
-            <div id="bsFinalResult">
-              <div style="color:var(--text3);font-size:13px">Select an offset, then click a team to see the schedule.</div>
+            <div id="bsSingleView">
+              <div id="bsFinalResult">
+                <div style="color:var(--text3);font-size:13px">Select an offset, then click a team to see the schedule.</div>
+              </div>
+              <p class="rvSmall" id="rvTapHint">Tap a time to copy just that one.</p>
             </div>
-            <p class="rvSmall" id="rvTapHint">Tap a time to copy just that one.</p>
+            <!-- Swapped in place of the view above — same card, no overlay. -->
+            <div id="bsMultiView" style="display:none"></div>
           </div>
         </div>
-        <!-- Swapped in place of the view above — same card, no overlay. -->
-        <div id="bsMultiView" style="display:none"></div>
       </div>
 
       <!-- PET ACTIVATION PLAN -->
@@ -1415,7 +1415,7 @@ document.addEventListener('touchend',function(e){
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <button class="btn btn-primary" id="msScanBtn" onclick="msRunOCR()">Scan screenshot</button>
-        <button class="btn btn-ghost" onclick="msSkipToManual()">Enter numbers by hand</button>
+        <button class="btn btn-ghost" onclick="msSkipToManual()">Enter numbers by hand</button></div><div class="rvStepFoot"><button class="btn btn-ghost" onclick="msChangeBoards()">Back</button><span class="rvSubT">Scan the screenshot, or enter the numbers by hand.</span>
       </div>
       <div id="msOCRProgressWrap" style="display:none;margin-top:12px">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px">
@@ -1435,7 +1435,7 @@ document.addEventListener('touchend',function(e){
       <div class="card-title" style="display:flex;align-items:center;gap:10px">Check the numbers <span onclick="msGoStep(1)" style="margin-left:auto;font-size:11px;font-weight:400;color:var(--accent2);cursor:pointer;letter-spacing:0;text-transform:none">← Back</span></div>
       <p style="color:var(--text2);font-size:12px;margin-bottom:14px">Confirm the detected speedup amounts below. If a number looks wrong, correct it manually — OCR isn't perfect. Enter the raw amount and pick its unit; it converts to hours automatically.</p>
       <div id="msVerifyGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px"></div>
-      <button class="btn btn-primary" style="margin-top:16px" onclick="msMarkStepComplete(2);msGoStep(3)">Continue to Commitment →</button>
+      <div class="rvStepFoot"><button class="btn btn-ghost" onclick="msGoStep(1)">Back</button><span class="rvSubT">Fix anything the scanner misread.</span><button class="btn btn-primary" onclick="msMarkStepComplete(2);msGoStep(3)">Continue</button></div>
     </div>
   </div>
 
@@ -1445,7 +1445,7 @@ document.addEventListener('touchend',function(e){
       <div class="card-title" style="display:flex;align-items:center;gap:10px">How much will you use this KvK? <span onclick="msGoStep(2)" style="margin-left:auto;font-size:11px;font-weight:400;color:var(--accent2);cursor:pointer;letter-spacing:0;text-transform:none">← Back</span></div>
       <p style="color:var(--text2);font-size:12px;margin-bottom:14px">For each category, set how much of your speedups you plan to commit this KvK. This determines your ranking priority for minister spots.</p>
       <div id="msSliderGrid"></div>
-      <button class="btn btn-primary" style="margin-top:10px" onclick="msMarkStepComplete(3);msGoStep(4)">Continue to Timeslots →</button>
+      <div class="rvStepFoot"><button class="btn btn-ghost" onclick="msGoStep(2)">Back</button><span class="rvSubT">Your ranking comes from what you commit.</span><button class="btn btn-primary" onclick="msMarkStepComplete(3);msGoStep(4)">Continue</button></div>
     </div>
   </div>
 
@@ -1457,7 +1457,7 @@ document.addEventListener('touchend',function(e){
       <div id="msBoardSwitcher" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
       <p id="msPerBoardHint" style="display:none;color:var(--text2);font-size:12px;margin-bottom:10px">Each minister spot has its <strong style="color:var(--text)">own timeslot board</strong> — use the tabs above to fill in every board you applied for.</p>
       <p style="color:var(--text2);font-size:12px;margin-bottom:6px">Select at least <strong style="color:var(--text)">4 timeslots</strong> that work best for you (UTC).</p>
-      <div style="background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:8px 12px;font-size:12px;color:var(--text2);margin-bottom:10px">⭐ <strong style="color:var(--gold)">What the star means:</strong> after selecting a slot, tap its ☆ to mark it as a <strong style="color:var(--text)">priority favourite</strong> (max 2 per board). When spots are assigned, the system tries to give you one of your starred slots first — before falling back to your other picks.</div>
+      <div style="background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:8px 12px;font-size:12px;color:var(--text2);margin-bottom:10px"><strong style="color:var(--gold)">Favourites:</strong> after picking a slot, switch to Mark favourites (or tap its star) to make it a <strong style="color:var(--text)">priority favourite</strong> (max 2 per board). When spots are assigned, the system tries to give you one of your starred slots first — before falling back to your other picks.</div>
       <div id="msSlotPickCount" style="font-size:12px;color:var(--text3);margin-bottom:10px">0 slots selected</div>
 
       <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
@@ -1468,13 +1468,14 @@ document.addEventListener('touchend',function(e){
         <button class="btn btn-sm" onclick="msSelectRange()">Select range</button>
         <button class="btn btn-sm btn-ghost" onclick="msClearPicks()">Clear all</button>
       </div>
+      <div class="rvSlotBar"><div class="rvSeg" role="group" aria-label="What a tap does"><button class="btn on" data-m="pick" aria-pressed="true" onclick="rvSlotMode(&quot;pick&quot;)">Pick slots</button><button class="btn" data-m="fav" aria-pressed="false" onclick="rvSlotMode(&quot;fav&quot;)">Mark favourites</button></div><span class="rvSubT" id="rvFavCount"></span></div>
 
 <div id="msSlotLegend" class="rvLeg"><span><i style="background:var(--rvS2)"></i>Free</span><span><i style="background:rgba(111,224,165,.3)"></i>Wide open</span><span><i style="background:rgba(108,166,219,.45)"></i>Some interest</span><span><i style="background:rgba(200,68,59,.6)"></i>High demand</span><span><i style="background:var(--gold)"></i>Your pick</span></div>
 
       <div id="msSlotGrid"></div>
 
       <div id="msDeadlineBanner" style="display:none;margin:12px 0"></div>
-      <button class="btn btn-primary" id="msSubmitBtn" onclick="msSubmitEntry()" style="margin-top:4px">Submit my entry</button>
+      <div class="rvStepFoot"><button class="btn btn-ghost" onclick="msGoStep(3)">Back</button><span class="rvSubT" id="rvSubmitNote"></span><button class="btn btn-primary" id="msSubmitBtn" onclick="msSubmitEntry()">Submit my entry</button></div>
     <div id="msSubmitHint" style="font-size:12px;margin-top:8px"></div>
     </div>
   </div>
@@ -1486,6 +1487,7 @@ document.addEventListener('touchend',function(e){
       <div><b id="msTotalSubs">0</b><span>entries</span></div>
       <div><b id="msWinnerCount">0</b><span>spots filled, of 48</span></div>
       <div><b id="msRejectedCount" class="rvRed">0</b><span>not selected</span></div>
+      <div><b id="rvMsState" class="rvGoldT">-</b><span id="rvMsStateSub">this board</span></div>
     </div>
     <div id="msR4NoticeBanner" style="display:none;background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:var(--text2)">
         Running allocation, clearing submissions, and overriding the deadline or KvK schedule are <strong>Admin-only</strong>. You can still assign, swap, lock and search players in Manage Spots below.
@@ -8033,7 +8035,7 @@ function sc2Wire(){
 <!-- ADMIN PAGE -->
 <!-- ══════════════ KINGDOM (all players) — cached MightPulse data ══════════════ -->
 <div id="page-kingdom" class="page">
-  <div class="lkHead"><div><h1 class="lkTitle">Kingdom</h1><p class="rvLede">Kingdom 1057 from MightPulse, synced every night. Your alliances are in gold.</p></div></div>
+  <div class="lkHead"><div><h1 class="lkTitle" id="rvKdH1">Kingdom</h1><p class="rvLede">Kingdom 1057 from MightPulse, synced every night. Your alliances are in gold.</p></div><div class="lkSync" id="rvKdSync" style="display:none"><span class="mxLive" aria-hidden="true"></span><span id="rvKdSyncT"></span></div></div>
   <div class="bstatSubtabs">
     <div class="bstatSubtab active" data-p="overview">Overview</div>
     <div class="bstatSubtab" data-p="boards">Leaderboards</div>
@@ -8170,27 +8172,20 @@ function sc2Wire(){
   </div></div>
   <div class="v2Pane" id="admPane-gifts">
   <div class="card" style="margin-bottom:14px">
-    <div class="card-title">🎁 Gift Code Auto-Redemption</div>
-    <p style="color:var(--text2);font-size:12px;margin-bottom:14px">Redeems all active gift codes every 30 minutes for registered members.</p>
+    <h2 class="rvH2">Gift codes</h2><p class="rvSmall" style="margin:4px 0 16px">Active codes are redeemed for every registered member every 30 minutes.</p><div class="rvStats"><div><b id="rvGiftLast">-</b><span>last run</span></div><div><b id="rvGiftCodes">0</b><span id="rvGiftCodesSub">codes in the last run</span></div><div><b id="rvGiftFail" class="rvRed">0</b><span>failed</span></div></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <button class="btn btn-primary" id="adminRedeemBtn" onclick="adminRedeemNow()">🎁 Redeem Now for All Members</button>
-      <button class="btn btn-ghost" onclick="adminLoadGiftLog()">📋 Refresh Log</button>
+      <button class="btn btn-primary" id="adminRedeemBtn" onclick="adminRedeemNow()">Redeem now for everyone</button>
+      <button class="btn btn-ghost" onclick="adminLoadGiftLog()">Refresh log</button>
     </div>
     <div id="giftRedeemStatus" style="font-size:12px;color:var(--text3);margin-bottom:10px"></div>
-    <div id="giftRedeemLog" style="font-size:12px;max-height:300px;overflow-y:auto"></div>
+    <h3 class="rvH3" style="margin-top:6px">Log</h3><div id="giftRedeemLog" style="font-size:12px;max-height:340px;overflow-y:auto"></div>
   </div>
   </div>
   <div class="v2Pane" id="admPane-reset">
   <div class="card v2Danger">
-    <div class="card-title" style="color:#ff8080">🗑 Reset Data — danger zone</div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <button class="btn btn-danger" onclick="adminReset('ministers')">Reset All Minister Submissions</button>
-      <button class="btn btn-danger" onclick="adminReset('leaders')">Reset All Rally Leaders</button>
-      <button class="btn btn-danger" onclick="adminReset('teams')">Reset All Teams</button>
-      <button class="btn btn-danger" onclick="adminReset('attendance')">Reset All Attendance</button>
-      <button class="btn btn-danger" onclick="adminReset('all')">⚠️ Reset EVERYTHING</button>
-      <span id="adminResetUndo"></span>
-    </div>
+    <h2 class="rvH2">Reset data</h2><p class="rvSmall" style="margin:4px 0 14px">Use between KvKs. A reset can be undone for 10 seconds afterwards.</p>
+    <div class="rvResetRow"><div><b>Minister submissions</b><small>Every player's entry on all three boards.</small></div><button class="btn btn-danger" onclick="adminReset('ministers')">Reset submissions</button></div><div class="rvResetRow"><div><b>Rally leaders</b><small>The leader list in the battle plan.</small></div><button class="btn btn-danger" onclick="adminReset('leaders')">Reset leaders</button></div><div class="rvResetRow"><div><b>Teams</b><small>Every team in the battle plan.</small></div><button class="btn btn-danger" onclick="adminReset('teams')">Reset teams</button></div><div class="rvResetRow"><div><b>Attendance</b><small>Swordland and Tri Alliance events.</small></div><button class="btn btn-danger" onclick="adminReset('attendance')">Reset attendance</button></div><div class="rvResetRow"><div><b>Everything above</b><small>Roster, roles and PINs are kept.</small></div><button class="btn btn-danger" onclick="adminReset('all')">Reset everything</button></div>
+    <span id="adminResetUndo"></span>
   </div>
   </div>
 </div>
@@ -8213,14 +8208,17 @@ function sc2Wire(){
   </div>
   <!-- Register Attendance sub-tab -->
   <div id="swPanel-register" class="attReg">
+    <div class="rvAttL">
     <div class="card" style="margin-bottom:14px">
       <div class="card-title">New event</div>
       <p style="color:var(--text2);font-size:12px;margin-bottom:14px">Create an event, then add which members attended. R4/R5 only.</p>
       <div class="row">
         <div class="field"><label>Event name</label><input type="text" id="swEventName" placeholder="e.g. Swordland Week 3" style="width:200px"></div>
         <div class="field"><label>Date</label><input type="date" id="swEventDate" style="width:150px"></div>
-        <button class="btn btn-primary" onclick="attAddEvent('sw')">+ Create Event</button>
+        <button class="btn btn-primary" onclick="attAddEvent('sw')">Create event</button>
       </div>
+    </div>
+    <div class="card rvEvCard"><h3 class="rvH3">Events</h3><div id="rvEvList-sw" class="rvEvList"></div></div>
     </div>
     <div id="swEventList"></div>
   </div>
@@ -8245,14 +8243,17 @@ function sc2Wire(){
   </div>
   <!-- Register Attendance sub-tab -->
   <div id="taPanel-register" class="attReg">
+    <div class="rvAttL">
     <div class="card" style="margin-bottom:14px">
       <div class="card-title">New event</div>
       <p style="color:var(--text2);font-size:12px;margin-bottom:14px">Create an event, then add which members attended. R4/R5 only.</p>
       <div class="row">
         <div class="field"><label>Event name</label><input type="text" id="taEventName" placeholder="e.g. Tri Alliance Meeting 5" style="width:200px"></div>
         <div class="field"><label>Date</label><input type="date" id="taEventDate" style="width:150px"></div>
-        <button class="btn btn-primary" onclick="attAddEvent('ta')">+ Create Event</button>
+        <button class="btn btn-primary" onclick="attAddEvent('ta')">Create event</button>
       </div>
+    </div>
+    <div class="card rvEvCard"><h3 class="rvH3">Events</h3><div id="rvEvList-ta" class="rvEvList"></div></div>
     </div>
     <div id="taEventList"></div>
   </div>
@@ -8991,7 +8992,7 @@ input[type=range]{accent-color:#e3b34c}
 .rvSc.h1{background:rgba(111,224,165,.14);color:#a8e8c6}
 .rvSc.h2{background:rgba(108,166,219,.25);color:#cfe3f7}
 .rvSc.h3{background:rgba(200,68,59,.35);color:#ffd2cc}
-.rvSc.pick{background:var(--gold);color:var(--rvInk);border-color:var(--gold)!important;animation:rvPop .32s cubic-bezier(.34,1.56,.64,1)}
+.rvSc.pick{background:var(--gold);color:var(--rvInk);border-color:var(--gold)!important}
 .rvSc.taken{background:rgba(120,120,120,.16);color:var(--text3);cursor:not-allowed}
 .rvScSub{display:none}
 .rvStar{position:absolute;top:1px;right:3px;font-size:12px;line-height:1;color:rgba(42,30,10,.35);cursor:pointer}
@@ -9052,6 +9053,133 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
   .rvLrow{grid-template-columns:28px minmax(0,1fr) 52px auto 28px 28px;gap:6px}
   .ms2stepper .ms-step-tab .ms2lab{font-size:11.5px}
   .rvStats{gap:18px}.rvStats div b{font-size:28px}
+}
+/* ═══ REVAMP SKIN 2 — placing, several teams, phones, Attendance, Gift codes, Reset, Kingdom ═══ */
+/* Battle plan: tap to place */
+.rvPickB{border:0;padding:0;cursor:pointer;font-family:Archivo,sans-serif}
+.rvPickB:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.rvLrow,.rvTok{cursor:pointer}
+.rvLrow.rvSel,.rvTok.rvSel{border-color:var(--gold)!important;background:rgba(227,179,76,.1);box-shadow:0 0 0 3px rgba(227,179,76,.14)}
+.rvPlaceHint{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:14px;border-radius:12px;background:rgba(227,179,76,.12);border:1px solid rgba(227,179,76,.4);font-size:14px;animation:rvFade .2s both}
+.rvPlaceHint[hidden]{display:none}
+.rvPlaceHint > span{flex:1}
+.rvPlacing #bsTurretGrid > div > .bs-slot,.rvPlacing .rvTeam{border-style:solid!important;border-color:var(--gold)!important;box-shadow:0 0 0 4px rgba(227,179,76,.12);cursor:pointer;animation:rvGlow 1.4s ease-in-out infinite}
+@keyframes rvGlow{50%{box-shadow:0 0 0 7px rgba(227,179,76,.05)}}
+.rvHowPop{position:relative;z-index:4;margin:-8px 0 18px;animation:rvFade .2s both}
+.rvHowPop[hidden]{display:none}
+.rvHowPop > .bs4card{margin:0;border-color:var(--rvLine2)}
+#rvHowBtn{align-self:flex-end}
+.rvAllyH{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rvAllyIn{flex:1;min-width:0;min-height:36px!important;height:36px;padding:0 8px!important;border:1px solid transparent!important;background:transparent!important;color:var(--ac,var(--text))!important;font:800 18px Archivo,sans-serif!important;font-stretch:112%!important;box-shadow:none!important}
+.rvAllyIn:hover,.rvAllyIn:focus{border-color:var(--rvLine2)!important;background:var(--rvWell)!important}
+details.rvAllyEdit{margin:0 0 16px}
+details.rvAllyEdit .bs4row{margin-top:4px}
+
+/* Launch: several teams in the same list */
+#bsTeamButtons.rvMulti .btn::after{content:"";position:absolute;right:12px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:6px;border:2px solid var(--rvLine2)}
+#bsTeamButtons.rvMulti .btn > .rvPill{margin-right:30px}
+#bsTeamButtons.rvMulti .btn.rvPick{border-color:var(--gold);background:rgba(227,179,76,.08)}
+#bsTeamButtons.rvMulti .btn.rvPick::after{background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a1e0a' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/14px no-repeat;border-color:var(--gold)}
+.rvStep{display:flex;align-items:center;gap:6px;margin:-2px 0 4px 16px}
+.rvStep button{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--rvLine2);background:var(--rvS2);color:var(--text);cursor:pointer}
+.rvStep b{min-width:62px;text-align:center;font-size:14px}
+#bsMultiView .bsMultiPick,#bsMultiView .bsMultiPick ~ *:empty,#bsMultiView > .bs4lbl,#bsMultiView .bsMultiDelay{display:none!important}
+#bsMultiView .bsMultiGrid{margin-top:0!important}
+#bsMultiView .bsMultiTeam{border-radius:14px;background:var(--rvWell);border:1px solid var(--rvLine)}
+.rvLaneAt{display:none}
+.rvLane{cursor:copy}
+
+/* Ministers: step footers, tap mode, hour labels */
+.rvStepFoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid var(--rvLine)}
+.rvStepFoot > .rvSubT{margin-left:auto;text-align:right}
+#page-minister .card-title > span[onclick]{display:none}
+#msSubmitHint:empty{display:none}
+.rvSlotBar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:4px 0 14px}
+#msSlotGrid{display:grid!important;grid-template-columns:62px minmax(0,1fr)!important;gap:8px 10px!important;align-items:center}
+#msSlotGrid > :not(.rvSlotH):not(.rvSlots){grid-column:1/-1}
+#msSlotGrid .rvSlotH{margin:0;font-size:13px;font-weight:700;font-stretch:80%;color:var(--text3)}
+#msSlotGrid.rvFavMode .rvSc:not(.pick){opacity:.45}
+#msSlotGrid.rvFavMode .rvSc.pick{cursor:pointer;box-shadow:0 0 0 2px rgba(240,197,107,.35)}
+
+/* Home: what to do next (phones) */
+.rvCta{display:none;align-items:center;gap:12px;margin-bottom:16px;border-color:rgba(227,179,76,.45)!important}
+.rvCta > div{flex:1;min-width:0}.rvCta b{display:block;font-size:16px}
+
+/* Login: welcome line on the wipe */
+.rvWel{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;color:var(--text);animation:rvWelOut .9s ease-in forwards}
+.rvWel b{display:block;font-size:26px;font-weight:800;font-stretch:115%}
+.rvWel span{font-size:14px;color:var(--rvTx2)}
+@keyframes rvWelOut{0%,40%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%)}}
+
+/* Attendance: list on the left, open event on the right */
+.rvAttL{display:flex;flex-direction:column;min-width:0}
+.rvAttL > .card:first-child .row{flex-direction:column;align-items:stretch}
+.rvAttL > .card:first-child input{width:100%!important}
+.rvAttL > .card:first-child .btn{width:100%}
+.rvEvList{display:flex;flex-direction:column;gap:6px}
+.rvEvB{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid transparent;background:var(--rvWell);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
+.rvEvB:hover{border-color:var(--rvLine2)}
+.rvEvB.on{border-color:var(--gold);background:rgba(227,179,76,.08)}
+.rvEvB b{font-size:14.5px}.rvEvB small{font-size:12.5px;color:var(--rvTx2)}
+.rvEvent .card-title{font-size:20px!important}
+.rvAttTabs{margin-bottom:12px!important;width:max-content}
+.rvAttTabs .btn{min-height:36px;border:0!important;background:transparent!important;color:var(--rvTx2)!important;box-shadow:none}
+.rvAttTabs .btn[style*="201,165,92"]{background:var(--rvS3)!important;color:var(--text)!important;box-shadow:inset 0 0 0 1px var(--rvLine2)!important}
+.rvNames{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;max-height:220px;overflow-y:auto}
+.rvNm{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 4px 0 12px;border-radius:999px;background:var(--rvS2);border:1px solid var(--rvLine);font-size:13.5px;font-weight:600}
+.rvNmX{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--text3);cursor:pointer}
+.rvNmX:hover{color:var(--text);background:var(--rvS3)}
+.rvDrop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:150px;padding:18px;border-radius:16px;border:2px dashed var(--rvLine2);background:var(--rvWell);color:var(--text);font:inherit;text-align:center;cursor:pointer;transition:border-color .2s}
+.rvDrop:hover{border-color:var(--gold)}
+.rvDrop svg{color:var(--gold)}.rvDrop b{font-size:15px}.rvDrop small{font-size:12.5px;color:var(--rvTx2)}
+.rvEvent div[style*="background:var(--bg4)"]{border-radius:14px!important;background:var(--rvWell)!important;border-color:var(--rvLine)!important}
+.rvTbl{width:100%;border-collapse:collapse;font-size:14px}
+.rvTbl th{text-align:left;font-size:12.5px;font-weight:600;color:var(--text3);padding:8px 10px;border-bottom:1px solid var(--rvLine);text-transform:none;letter-spacing:0}
+.rvTbl td{padding:9px 10px;border-bottom:1px solid var(--rvLine)}
+.rvAttPct{display:flex;align-items:center;gap:10px}.rvAttPct .rvBar{max-width:180px}
+
+/* Admin: gift log, reset rows */
+.rvLogRow{padding:10px 0;border-bottom:1px solid var(--rvLine);font-size:13px}
+.rvLogRow:last-child{border-bottom:0}
+.rvResetRow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(224,106,94,.18)}
+.rvResetRow:last-of-type{border-bottom:0}
+.rvResetRow > div{flex:1 1 240px;min-width:0}.rvResetRow b{display:block;font-size:15px}.rvResetRow small{font-size:13px;color:var(--rvTx2)}
+.rvResetRow .btn{min-width:170px}
+
+/* Kingdom */
+#kdPane-overview .kdHead{display:none}
+.rvApRow{display:grid;grid-template-columns:28px 52px minmax(0,1fr) 72px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rvLine);font-size:13.5px}
+.rvApRow:last-child{border-bottom:0}
+.rvApRow small{grid-column:3/5;margin-top:-6px;font-size:12px;color:var(--text3)}
+.rvApRow b{color:var(--rvTx2)}.rvApRow.me b{color:var(--gold)}
+.rvApRow .rvBar i{background:rgba(200,184,156,.35)}.rvApRow.me .rvBar i{background:linear-gradient(90deg,#b8423a,#f0c56b)}
+.rvApRow > .mono:last-of-type{text-align:right}
+.rvKdAcc > .lkSide{flex:1 1 100%!important}
+.rvKdAcc .kdAllyRow{position:relative;padding-right:36px}
+.rvKdAcc .kdAllyRow::after{content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid var(--text3);border-bottom:2px solid var(--text3);transform:rotate(45deg);transition:transform .25s}
+.rvKdAcc .kdAllyRow[aria-expanded="true"]::after{transform:rotate(225deg);margin-top:-2px;border-color:var(--gold)}
+.rvKdMembers{margin:0 0 10px 14px;padding:4px 0 4px 12px;border-left:2px solid var(--rvLine2);animation:rvFade .25s both}
+
+/* Phones: compact Launch, Home call to action */
+@media (max-width:760px){
+  .rvCta{display:flex}
+  .rvHowPop{margin-top:0}
+  #bsTeamButtons{flex-direction:row!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+  #bsTeamButtons > .btn{flex:0 0 auto;width:auto;min-width:210px;scroll-snap-align:start}
+  #bsTeamButtons > .rvStep{flex:0 0 auto;margin:0}
+  .rvLegend,#rvModeHint{display:none}
+  .rvOffRow .rvSeg{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+  .rvLane{grid-template-columns:minmax(0,1fr) auto auto!important;gap:10px;padding:10px 0;margin:0;border-bottom:1px solid var(--rvLine)}
+  .rvLane > .rvTrack,.rvAxis{display:none!important}
+  .rvLaneAt{display:block;font-size:22px;color:var(--rvGold2)}
+  .rvLane .rvSt{min-width:72px}
+  #bsFinalResult .copy-line,#bsFinalResult > div:first-child > div:first-child{display:none!important}
+  #rvTapHint{display:block}
+  .rvConv{padding:14px}
+  #msSlotGrid{grid-template-columns:minmax(0,1fr)!important}
+  .rvPlaceHint{position:fixed;left:12px;right:12px;bottom:12px;z-index:70;margin:0;background:#2b2017;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .rvApRow{grid-template-columns:24px 46px minmax(0,1fr) 60px}
+  .rvStepFoot > .rvSubT{order:3;flex-basis:100%;margin:0;text-align:left}
 }
 </style>
 <script id="mxJS">
@@ -9284,7 +9412,7 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
   RVS.token = function(l){
     var p = petState(l), inPool = !l.bsSlot || l.bsSlot.slotType === 'pool';
     return '<div class="rvTok" id="bsleader-' + esc(l.id) + '" style="--tc:' + colorOf(l) + '">'
-      + '<span class="rvAvS">' + avatar(l) + '</span><span class="rvTokN">' + esc(l.name) + ' <i>' + esc(l.march) + 's</i></span>'
+      + '<button class="rvAvS rvPickB" aria-label="Move ' + esc(l.name) + ': then tap a turret or a team">' + avatar(l) + '</button><span class="rvTokN">' + esc(l.name) + ' <i>' + esc(l.march) + 's</i></span>'
       + '<button class="rvPetB ' + p.cls + '" onclick="bsTogglePet(event,' + q(l.id) + ')" title="2.5 h pet buff: tap to start or stop" aria-label="Pet buff for ' + esc(l.name) + '">'
       + '<span class="bs-pet-bar" hidden><span class="bs-pet-bar-fill ' + p.cls + '" id="bspetfill-' + esc(l.id) + '" style="width:' + p.pct + '%"></span></span>'
       + ico(I.paw, 14) + '<span class="bs-pet-label ' + p.cls + '" id="bspetlabel-' + esc(l.id) + '">' + esc(p.txt) + '</span></button>'
@@ -9324,7 +9452,7 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
       + '<span class="rvSubT">Sorted by name</span></div>'
       + list.map(function(l){
         var p = petState(l);
-        return '<div class="rvLrow" data-rvlid="' + esc(l.id) + '" style="--tc:' + colorOf(l) + '"><span class="rvAvS">' + avatar(l) + '</span>'
+        return '<div class="rvLrow" data-rvlid="' + esc(l.id) + '" style="--tc:' + colorOf(l) + '"><button class="rvAvS rvPickB" aria-label="Place ' + esc(l.name) + ': then tap a turret or a team">' + avatar(l) + '</button>'
           + '<div class="rvLwho"><b>' + esc(l.name) + '</b><small>' + esc(where(l)) + '</small></div>'
           + '<input type="number" min="0" class="rvMi" value="' + esc(l.march) + '" aria-label="March seconds for ' + esc(l.name) + '" onchange="bsEditMarch(' + q(l.id) + ',this.value)">'
           + '<button class="rvPetB ' + p.cls + '" onclick="bsTogglePet(event,' + q(l.id) + ')" title="2.5 h pet buff: tap to start or stop" aria-label="Pet buff for ' + esc(l.name) + '">' + ico(I.paw, 14) + (p.txt ? '<span>' + esc(p.txt) + '</span>' : '') + '</button>'
@@ -9345,6 +9473,8 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
     });
     document.querySelectorAll('#bsAllianceZones .bs4ally > .card-title').forEach(function(t){ t.textContent = t.textContent.replace(/^[^A-Za-z0-9]+/, ''); });
     document.querySelectorAll('#bsAllianceZones .bs4ally > div:last-child > .btn').forEach(function(b){ b.textContent = 'Add team'; });
+    if(RVS.allyHeads) RVS.allyHeads();
+    if(RVS.placeMarks) RVS.placeMarks();
   };
 
   // ── Launch: team buttons, pet plan ──
@@ -9442,7 +9572,7 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
     Array.prototype.forEach.call(g.children, function(c){
       var st = c.getAttribute('style') || '';
       if(st.indexOf('repeat(6,1fr)') >= 0){ c.className = 'rvSlots'; c.removeAttribute('style'); }
-      else if(/border-bottom/.test(st) && /UTC/.test(c.textContent)){ c.className = 'rvSlotH'; c.removeAttribute('style'); c.textContent = c.textContent.replace(/^[^0-9]+/, ''); }
+      else if(/border-bottom/.test(st) && /UTC/.test(c.textContent)){ var hm = c.textContent.match(/[0-9]{2}:[0-9]{2}/); c.className = 'rvSlotH'; c.removeAttribute('style'); c.title = c.textContent.replace(/^[^0-9]+/, ''); c.textContent = hm ? hm[0] : c.title; }
     });
     g.querySelectorAll('.ms-slot-btn').forEach(function(b){
       var st = b.getAttribute('style') || '', cls = 'free';
@@ -9516,6 +9646,286 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
     });
   }
   install();
+})();
+(function(){
+  'use strict';
+  // Second skin layer: tap-to-place, several-teams list, timeslot tap mode, Attendance, Gift codes, Kingdom.
+  // Every action calls an existing function (bsMoveTo, bsMultiToggle, bsMultiSetDelay, msToggleFav, ...).
+  var RVS = window.RVS = window.RVS || {};
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return typeof lg2Esc === 'function' ? lg2Esc(s) : String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function q(s){ return '&quot;' + String(s).replace(/"/g, '') + '&quot;'; }
+  function ico(p, n){ return RVS.ico ? RVS.ico(p, n) : ''; }
+  function I(k){ return RVS.I ? RVS.I[k] : ''; }
+  function leaderById(id){ return (typeof S !== 'undefined' && S.leaders || []).find(function(l){ return l.id === id; }) || null; }
+
+  // ── Battle plan: tap a leader, then tap a turret or a team (uses bsMoveTo, same as the ⇄ dialog) ──
+  RVS.place = null;
+  function placeMarks(){
+    var l = RVS.place && leaderById(RVS.place);
+    if(RVS.place && !l) RVS.place = null;
+    document.body.classList.toggle('rvPlacing', !!RVS.place);
+    var h = $('rvPlaceHint'); if(h) h.hidden = !RVS.place;
+    if($('rvPlaceTxt')) $('rvPlaceTxt').innerHTML = l ? 'Placing <b>' + esc(l.name) + '</b>. Tap a turret or a team.' : '';
+    document.querySelectorAll('#page-strategy .rvSel').forEach(function(e){ e.classList.remove('rvSel'); });
+    if(!l) return;
+    var row = document.querySelector('#bsLeaderOverview [data-rvlid="' + l.id + '"]'); if(row) row.classList.add('rvSel');
+    var tok = $('bsleader-' + l.id); if(tok) tok.classList.add('rvSel');
+  }
+  RVS.placeMarks = placeMarks;
+  window.rvPlaceCancel = function(){ RVS.place = null; placeMarks(); };
+  function placeTo(type, id){
+    var l = leaderById(RVS.place); RVS.place = null;
+    if(!l || typeof bsMoveTo !== 'function'){ placeMarks(); return; }
+    var cur = l.bsSlot || {};
+    if(cur.slotType === type && String(cur.slotId) === String(id)){ placeMarks(); return; }
+    bsMoveLeaderId = l.id;
+    bsMoveTo(type, id);
+    placeMarks();
+  }
+  function onPlaceClick(e){
+    var pane = $('bs4PaneSetup'); if(!pane || !pane.contains(e.target)) return;
+    var t = e.target;
+    if(RVS.place){
+      var tgt = t.closest('#bsTurretGrid > div, .rvTeam');
+      if(tgt){
+        e.preventDefault(); e.stopPropagation();
+        if(tgt.classList.contains('rvTeam')) placeTo('team', tgt.id.slice('bsteam-'.length));
+        else placeTo('turret', Array.prototype.indexOf.call(tgt.parentNode.children, tgt));
+        return;
+      }
+    }
+    var pick = t.closest('.rvPickB');
+    if(!pick && t.closest('button, input, select, label, a')) return;
+    var row = (pick || t).closest('#bsLeaderOverview .rvLrow, #page-strategy .rvTok');
+    if(!row) return;
+    var id = row.getAttribute('data-rvlid') || (row.id || '').slice('bsleader-'.length);
+    RVS.place = RVS.place === id ? null : id;
+    placeMarks();
+  }
+
+  // ── Battle plan: alliance names are edited on their own panel (bsRenameAlliance) ──
+  RVS.allyHeads = function(){
+    var zones = document.querySelectorAll('#bsAllianceZones .bs4ally');
+    (S.alliances || []).forEach(function(a, i){
+      var z = zones[i], t = z && z.querySelector(':scope > .card-title'); if(!t) return;
+      var h = document.createElement('header'); h.className = 'rvAllyH'; h.style.setProperty('--ac', a.color || '#d9a648');
+      h.innerHTML = '<i class="rvDot" style="background:' + esc(a.color || '#d9a648') + '"></i><input class="rvAllyIn" value="' + esc(a.name) + '" aria-label="Alliance name" onchange="bsRenameAlliance(' + q(a.id) + ',this.value)">';
+      t.parentNode.replaceChild(h, t);
+    });
+  };
+
+  // ── Launch: Several mode uses the same team list (bsMultiToggle / bsMultiSetDelay) ──
+  function multiOpen(){ return typeof BS_MULTI !== 'undefined' && BS_MULTI.open; }
+  RVS.multiTeams = function(){
+    var box = $('bsTeamButtons'); if(!box || typeof S === 'undefined') return;
+    var on = multiOpen(), c = on && typeof bsMultiCurrent === 'function' ? bsMultiCurrent() : null, can = typeof bsMultiCanEdit !== 'function' || bsMultiCanEdit();
+    box.classList.toggle('rvMulti', on);
+    if($('rvModeHint')) $('rvModeHint').textContent = on ? (can ? 'Tap teams to add them. Use the minus and plus buttons to let a team land a few seconds later.' : 'View only: the copied schedule for several teams.')
+      : 'Several teams at once: switch to Several above to land 2 or more teams together.';
+    var btns = box.querySelectorAll(':scope > button');
+    (S.teams || []).forEach(function(t, i){
+      var b = btns[i]; if(!b) return;
+      var sel = on && BS_MULTI.teamIds.indexOf(t.id) >= 0;
+      b.classList.toggle('rvPick', sel);
+      if(on) b.setAttribute('aria-pressed', String(sel));
+      var ct = sel && c && c.teams ? c.teams.find(function(x){ return x.id === t.id; }) : null;
+      var old = b.nextElementSibling && b.nextElementSibling.classList.contains('rvStep') ? b.nextElementSibling : null;
+      var sig = ct && can ? t.id + ':' + (ct.delay || 0) : '';
+      if(old && old._sig === sig) return;
+      if(old) old.parentNode.removeChild(old);
+      if(!sig) return;
+      var d = ct.delay || 0, st = document.createElement('div'); st.className = 'rvStep'; st._sig = sig;
+      st.innerHTML = '<span class="rvSubT">Delay</span><button onclick="bsMultiSetDelay(' + q(t.id) + ',-1)" aria-label="Land 1 second earlier">' + ico('<path d="M5 12h14"></path>', 14) + '</button><b class="mono">' + (d ? '+' + d + 's' : 'on time') + '</b><button onclick="bsMultiSetDelay(' + q(t.id) + ',1)" aria-label="Land 1 second later">' + ico(I('plus'), 14) + '</button>';
+      b.parentNode.insertBefore(st, b.nextSibling);
+    });
+  };
+  function onTeamClick(e){
+    if(!multiOpen()) return;
+    var b = e.target.closest('#bsTeamButtons > button'); if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var i = Array.prototype.indexOf.call($('bsTeamButtons').querySelectorAll(':scope > button'), b), t = S.teams[i];
+    if(t && !b.disabled && typeof bsMultiToggle === 'function') bsMultiToggle(t.id);
+  }
+
+  // ── Ministers: Pick slots / Mark favourites (msTogglePick / msToggleFav) ──
+  RVS.slotMode = 'pick';
+  window.rvSlotMode = function(m){
+    RVS.slotMode = m === 'fav' ? 'fav' : 'pick';
+    document.querySelectorAll('.rvSlotBar [data-m]').forEach(function(b){ var on = b.getAttribute('data-m') === RVS.slotMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    var g = $('msSlotGrid'); if(g) g.classList.toggle('rvFavMode', RVS.slotMode === 'fav');
+  };
+  function onSlotClick(e){
+    if(RVS.slotMode !== 'fav') return;
+    var b = e.target.closest('#msSlotGrid .ms-slot-btn'); if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var m = (b.getAttribute('onclick') || '').match(/msTogglePick[(]([0-9]+)[)]/); if(!m) return;
+    if(!b.classList.contains('pick')){ if(typeof toast === 'function') toast('Pick the slot first, then mark it.'); return; }
+    if(typeof msToggleFav === 'function') msToggleFav(Number(m[1]), null);
+  }
+  RVS.slotCount = function(){
+    var el = $('rvFavCount'); if(!el || typeof msPicks !== 'function') return;
+    var p = msPicks().length, f = typeof msFavs === 'function' ? msFavs().length : 0;
+    el.textContent = p + (p === 1 ? ' slot' : ' slots') + ' picked, ' + f + (f === 1 ? ' favourite' : ' favourites') + ' (up to 2)';
+    var g = $('msSlotGrid'); if(g) g.classList.toggle('rvFavMode', RVS.slotMode === 'fav');
+  };
+  // Manage: the fourth number says where the board stands
+  RVS.boardState = function(){
+    var b = typeof MS !== 'undefined' && MS._manageBoard, el = $('rvMsState'), sub = $('rvMsStateSub'); if(!b || !el) return;
+    var alloc = MS._allocByBoard && MS._allocByBoard[b], dl = typeof msBoardDeadline === 'function' ? msBoardDeadline(b) : null, now = Date.now();
+    if(alloc){ el.textContent = 'Assigned'; sub.textContent = 'automatic run done'; }
+    else if(dl && dl > now){ el.textContent = 'Open'; sub.textContent = 'closes ' + (typeof fmtUTCDateTime === 'function' ? fmtUTCDateTime(dl) : ''); }
+    else { el.textContent = 'Closed'; sub.textContent = 'waiting for the automatic run'; }
+  };
+
+  // ── Attendance: events listed on the left, the open one on the right ──
+  RVS.attSel = {};
+  function evId(card, prefix){
+    var t = card.querySelector('[id^="etab-su-' + prefix + '_"]');
+    return t ? t.id.slice(('etab-su-' + prefix + '_').length) : null;
+  }
+  RVS.attList = function(prefix){
+    var el = $(prefix + 'EventList'), list = $('rvEvList-' + prefix); if(!el || !list) return;
+    var cards = Array.prototype.filter.call(el.children, function(c){ return c.classList.contains('card'); });
+    var ids = cards.map(function(c){ return evId(c, prefix); });
+    var sel = ids.indexOf(RVS.attSel[prefix]) >= 0 ? RVS.attSel[prefix] : ids[0];
+    RVS.attSel[prefix] = sel;
+    list.innerHTML = cards.length ? cards.map(function(c, i){
+      var name = (c.querySelector('.card-title') || {}).textContent || 'Event';
+      var meta = c.querySelector('.card-title') ? c.querySelector('.card-title').nextElementSibling : null;
+      var parts = meta ? meta.textContent.split(' · ') : [];
+      var su = (c.querySelector('[id^="etab-su-"]') || {}).textContent || '', sh = (c.querySelector('[id^="etab-sh-"]') || {}).textContent || '';
+      var n = function(s){ var m = s.match(/[0-9]+/); return m ? m[0] : '0'; };
+      return '<button class="rvEvB' + (ids[i] === sel ? ' on' : '') + '" aria-pressed="' + (ids[i] === sel) + '" onclick="rvAttPick(' + q(prefix) + ',' + q(ids[i]) + ')"><b>' + esc(name) + '</b><small>' + esc(parts[0] || '') + ', ' + n(su) + ' signed, ' + n(sh) + ' showed</small></button>';
+    }).join('') : '<p class="rvEmptyS">No events yet. Create the first one above.</p>';
+    cards.forEach(function(c, i){ c.style.display = ids[i] === sel ? '' : 'none'; skinEvent(c, prefix); });
+  };
+  window.rvAttPick = function(prefix, id){ RVS.attSel[prefix] = id; RVS.attList(prefix); };
+  function skinEvent(card, prefix){
+    if(card._rvSkin) return; card._rvSkin = true;
+    card.classList.add('rvEvent');
+    card.querySelectorAll('[id^="etab-su-"]').forEach(function(t){ if(t.parentNode) t.parentNode.classList.add('rvSeg', 'rvAttTabs'); });
+    card.querySelectorAll('div[style*="max-height:180px"]').forEach(function(box){
+      box.removeAttribute('style'); box.className = 'rvNames';
+      Array.prototype.forEach.call(box.children, function(r){
+        var nm = r.querySelector('span'), x = r.querySelector('button');
+        r.removeAttribute('style'); r.className = 'rvNm';
+        if(nm) nm.removeAttribute('style');
+        if(x){ x.className = 'rvNmX'; x.removeAttribute('style'); x.setAttribute('aria-label', 'Remove ' + (nm ? nm.textContent : 'name')); x.innerHTML = ico(I('x'), 13); }
+      });
+    });
+    card.querySelectorAll('button[onclick*="attOpenScanner"]').forEach(function(b){
+      var shown = (b.getAttribute('onclick') || '').indexOf('showedUp') >= 0;
+      b.className = 'rvDrop'; b.removeAttribute('style');
+      b.innerHTML = ico(I('up'), 26) + '<b>Scan a screenshot</b><small>' + (shown ? 'Battlefield Details, Ally tab' : 'Legion Combatants: names with Join or Voted') + '. You can pick several at once.</small>';
+    });
+    card.querySelectorAll('div').forEach(function(d){
+      if(d.children.length === 0 && /^[^A-Za-z]+How to scan/.test(d.textContent)) d.textContent = d.textContent.replace(/^[^A-Za-z]+/, '');
+    });
+    card.querySelectorAll('button[onclick*="attAddManualName"]').forEach(function(b){ b.textContent = 'Add'; });
+  }
+  // Season summary: fewest showed-up first, with a bar
+  RVS.attSummary = function(prefix){
+    var el = $(prefix + 'SummaryContent'); if(!el) return;
+    var tb = el.querySelector('tbody'); if(tb && !tb._rv){
+      tb._rv = true;
+      var rows = Array.prototype.slice.call(tb.children);
+      rows.sort(function(a, b){ return Number(a.children[2].textContent) - Number(b.children[2].textContent) || a.textContent.localeCompare(b.textContent); });
+      rows.forEach(function(r){
+        tb.appendChild(r);
+        var pc = r.children[3], m = pc && pc.textContent.match(/[0-9]+/), v = m ? Number(m[0]) : 0;
+        if(pc) pc.innerHTML = '<span class="rvAttPct"><span class="rvBar"><i style="width:' + v + '%"></i></span>' + pc.innerHTML + '</span>';
+      });
+      var tbl = tb.parentNode; tbl.classList.add('rvTbl');
+      var cap = document.createElement('p'); cap.className = 'rvSmall'; cap.style.margin = '0 0 10px'; cap.textContent = 'Fewest showed-up first, so the people to talk to are on top.';
+      tbl.parentNode.parentNode.insertBefore(cap, tbl.parentNode);
+    }
+    el.querySelectorAll('span').forEach(function(sp){
+      var f = sp.firstChild;
+      if(f && f.nodeType === 3 && /^[^A-Za-z0-9 ]+ /.test(f.nodeValue)) f.nodeValue = f.nodeValue.replace(/^[^A-Za-z0-9]+ /, '');
+    });
+  };
+
+  // ── Admin: gift-code numbers and log rows from the log the page already loaded ──
+  RVS.giftLog = function(){
+    var log = $('giftRedeemLog'); if(!log) return;
+    var rows = Array.prototype.filter.call(log.children, function(r){ return r.children.length && r.children[0].tagName === 'DIV'; });
+    if(!rows.length){ return; }
+    var first = rows[0].children[0], txt = first.textContent;
+    var when = first.querySelector('span[style*="text3"]'), codes = first.querySelector('strong');
+    var nCodes = codes ? codes.textContent.split(',').filter(function(x){ return x.trim() && x.trim() !== '—'; }).length : 0;
+    var fail = txt.match(/([0-9]+) ✗/);
+    if($('rvGiftLast')) $('rvGiftLast').textContent = when ? when.textContent.replace(/^.*, /, '') : '-';
+    if($('rvGiftCodes')) $('rvGiftCodes').textContent = String(nCodes);
+    if($('rvGiftFail')) $('rvGiftFail').textContent = fail ? fail[1] : '0';
+    rows.forEach(function(r){ r.classList.add('rvLogRow'); r.removeAttribute('style'); });
+  };
+
+  // ── Kingdom: name as the title, sync time, alliances by power, events as cards you open ──
+  function hhmm(ms){ var d = new Date(ms); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
+  RVS.kingdom = function(){
+    var k = typeof KD !== 'undefined' && KD.kingdom && KD.kingdom.overview;
+    if(k && k.name && $('rvKdH1')) $('rvKdH1').textContent = k.name;
+    if(KD.kingdom && KD.kingdom.at && $('rvKdSync')){ $('rvKdSync').style.display = ''; $('rvKdSyncT').textContent = 'Synced ' + hhmm(KD.kingdom.at) + ' UTC'; }
+    var side = document.querySelector('#kdPane-overview .lkSide'); if(!side || !k) return;
+    var b = KD.boardData && KD.boardData.alliance_power;
+    if(!b){
+      if(!KD._rvAp && typeof kdGet === 'function'){ KD._rvAp = true;
+        kdGet('/mp/board?key=alliance_power').then(function(d){ if(d && d.ok){ KD.boardData.alliance_power = d.board; RVS.kingdom(); } }); }
+      return;
+    }
+    var rows = (b.rows || []).slice(0, 8), max = rows.length ? rows[0].s || 1 : 1, ours = typeof KD_OURS !== 'undefined' ? KD_OURS : [];
+    side.innerHTML = '<div class="bstatCardT">Alliances by power <span class="bstatHint">top ' + rows.length + ' of ' + (b.rows || []).length + '</span></div>'
+      + rows.map(function(r){ var me = ours.indexOf(r.t) >= 0;
+        return '<div class="rvApRow' + (me ? ' me' : '') + '"><span class="mono">' + esc(r.r) + '</span><b>' + esc(r.t || '') + '</b><span class="rvBar"><i style="width:' + Math.max(2, (r.s || 0) / max * 100).toFixed(1) + '%"></i></span><span class="mono">' + esc(typeof kdNum === 'function' ? kdNum(r.s) : r.s) + '</span><small>' + (r.m ? esc(r.m) + ' members' : '') + '</small></div>'; }).join('');
+  };
+  RVS.kdEvents = function(){
+    var pane = $('kdPane-events'); if(!pane) return;
+    var wrap = pane.querySelector('.lkWrap'), left = wrap && wrap.querySelector('.lkSide'), right = wrap && wrap.querySelector('.lkList');
+    if(!left || !right) return;
+    wrap.classList.add('rvKdAcc');
+    var open = left.querySelector('.kdAllyRow.on'), rows = right.querySelectorAll('.kdRow');
+    if(open){
+      var box = document.createElement('div'); box.className = 'rvKdMembers';
+      Array.prototype.forEach.call(rows, function(r){ box.appendChild(r); });
+      open.parentNode.insertBefore(box, open.nextSibling);
+      open.setAttribute('aria-expanded', 'true');
+    }
+    right.style.display = 'none';
+    var ev = KD.events && KD.events.events && KD.events.events[KD.evSel || 0];
+    var t = left.querySelector('.bstatCardT');
+    if(t && ev) t.innerHTML = esc(ev.title || 'Event') + ' <span class="bstatHint">' + (ev.rows || []).length + ' players placed. Open an alliance to see who.</span>';
+  };
+
+  // ── install ──
+  function wrapAfter(name, fn){
+    var orig = window[name]; if(typeof orig !== 'function' || orig._rvs2) return;
+    var w = function(){ var r = orig.apply(this, arguments), a = arguments, self = this;
+      if(r && typeof r.then === 'function') r.then(function(){ try{ fn.apply(self, a); }catch(e){} });
+      else { try{ fn.apply(this, arguments); }catch(e){} }
+      return r; };
+    w._rvs2 = true; w._rvs = orig._rvs; w._mx = orig._mx; w._rv = orig._rv; window[name] = w;
+  }
+  RVS.install2 = function(){
+    document.addEventListener('click', onPlaceClick, true);
+    document.addEventListener('click', onTeamClick, true);
+    document.addEventListener('click', onSlotClick, true);
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && RVS.place) window.rvPlaceCancel();
+    });
+    wrapAfter('renderAttEventList', function(p){ RVS.attList(p); });
+    wrapAfter('renderAttSummary', function(p){ RVS.attSummary(p); });
+    wrapAfter('adminLoadGiftLog', RVS.giftLog);
+    wrapAfter('adminRedeemNow', function(){ var b = $('adminRedeemBtn'); if(b && /Redeem/.test(b.textContent)) b.textContent = 'Redeem now for everyone'; });
+    wrapAfter('kdOverview', RVS.kingdom);
+    wrapAfter('kdEvents', RVS.kdEvents);
+    wrapAfter('msRenderSlotGrid', RVS.slotCount);
+    wrapAfter('msRenderManageBoardTabs', RVS.boardState);
+    wrapAfter('msRenderBoard', RVS.boardState);
+    wrapAfter('bsMultiRender', RVS.multiTeams);
+    wrapAfter('bsMultiShow', RVS.multiTeams);
+  };
+  RVS.install2();
 })();
 </script>
 <script id="rvJS">
@@ -9616,6 +10026,8 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
     if($('rvSubSetup')){ $('rvSubSetup').classList.toggle('on', !onL); $('rvSubSetup').setAttribute('aria-pressed', String(!onL)); }
     if($('rvSubLaunch')){ $('rvSubLaunch').classList.toggle('on', onL); $('rvSubLaunch').setAttribute('aria-pressed', String(onL)); }
     if($('rvWinWrap')) $('rvWinWrap').classList.toggle('on', onL);
+    if($('rvHowBtn')) $('rvHowBtn').style.display = onL ? 'none' : '';
+    if(onL && $('rvHowPop')) $('rvHowPop').hidden = true;
     syncWin(); syncMode();
   }
   // Rally window buttons drive the same select (and its onchange) as before
@@ -9673,7 +10085,13 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
       if(t && t.color) b.style.setProperty('--tc', t.color);
       if((b.getAttribute('style') || '').indexOf('outline') >= 0) beam(b);
     });
+    if(window.RVS && RVS.multiTeams) try{ RVS.multiTeams(); }catch(e){}
   }
+  window.rvHowToggle = function(){
+    var p = $('rvHowPop'), b = $('rvHowBtn'); if(!p) return;
+    p.hidden = !p.hidden; if(b) b.setAttribute('aria-expanded', String(!p.hidden));
+    var body = $('bsHowToBody'); if(!p.hidden && body && body.style.display === 'none' && typeof bsToggleHowTo === 'function') bsToggleHowTo();
+  };
 
   // ── Launch: convergence lanes (replaces the mx landing panel) ──
   var LAND = { sig: null, total: 1, st: [], shockAt: 0, landed: false, txt: '', flip: 0 };
@@ -9718,11 +10136,12 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
     b.innerHTML = h; track.appendChild(b); setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); }, 950);
   }
   function lanesHTML(n){
-    var h = ''; for(var i = 0; i < n; i++) h += '<div class="rvLane"><div><b></b><small></small></div><div class="rvTrack"><div class="rz"></div><div class="run rally"></div><div class="run"></div><div class="lt"></div><div class="now"></div><div class="ld"></div></div><div class="rvSt"></div></div>';
+    var h = ''; for(var i = 0; i < n; i++) h += '<div class="rvLane" data-i="' + i + '"><div><b></b><small></small></div><span class="rvLaneAt mono"></span><div class="rvTrack"><div class="rz"></div><div class="run rally"></div><div class="run"></div><div class="lt"></div><div class="now"></div><div class="ld"></div></div><div class="rvSt"></div></div>';
     return h;
   }
   function paintLane(el, r, d, now, pos, i){
-    var st = laneState(r, d.dur, now), L = r.launchSec, M = L + (r.dur || d.dur), tr = el.children[1];
+    var st = laneState(r, d.dur, now), L = r.launchSec, M = L + (r.dur || d.dur), tr = el.children[2];
+    var at = typeof s2hms === 'function' ? s2hms(L) : ''; if(el.children[1].textContent !== at) el.children[1].textContent = at;
     el.children[0].children[0].textContent = r.name;
     el.children[0].children[1].textContent = 'march ' + r.march + 's' + (r.team ? ', ' + r.team : '') + ', at ' + (typeof s2hms === 'function' ? s2hms(L) : '');
     tr.children[0].style.left = pos(L) + '%'; tr.children[0].style.width = Math.max(0, pos(M) - pos(L)).toFixed(2) + '%';
@@ -9730,7 +10149,7 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
     tr.children[2].style.left = pos(M) + '%'; tr.children[2].style.width = Math.max(0, pos(Math.min(now, d.land)) - pos(M)).toFixed(2) + '%';
     tr.children[3].style.left = pos(L) + '%'; tr.children[3].className = 'lt' + (st.k > 0 ? ' go' : '');
     tr.children[4].style.left = pos(now) + '%';
-    var c = el.children[2]; c.textContent = st.txt; if(c.className !== 'rvSt ' + st.cls) c.className = 'rvSt ' + st.cls;
+    var c = el.children[3]; c.textContent = st.txt; if(c.className !== 'rvSt ' + st.cls) c.className = 'rvSt ' + st.cls;
     var prev = LAND.st[i]; LAND.st[i] = st.k;
     if(d.live && prev === 0 && st.k > 0) burst(tr, pos(L) + '%');
     return st;
@@ -9767,6 +10186,11 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
     host.querySelector('.rf').style.strokeDashoffset = (364.4 * (1 - Math.max(0, left) / LAND.total)).toFixed(1);
     q('nowAt').textContent = 'Now ' + (typeof s2hms === 'function' ? s2hms(Math.floor(now)) : '');
     var box = q('lanes'); if(box.children.length !== d.rows.length) box.innerHTML = lanesHTML(d.rows.length);
+    LAND.rows = d.rows;
+    if(!box._rvTap){ box._rvTap = true; box.addEventListener('click', function(e){
+      var ln = e.target.closest('.rvLane'), r = ln && LAND.rows && LAND.rows[Number(ln.getAttribute('data-i'))];
+      if(r && typeof copyText === 'function' && typeof s2hms === 'function') copyText(r.name + ' | Time: ' + s2hms(r.launchSec));
+    }); }
     var hot = false;
     d.rows.forEach(function(r, i){ var st = paintLane(box.children[i], r, d, now, pos, i); if(d.live && st.cls === 'soon') hot = true; });
     document.body.classList.toggle('rvHot', hot && !RM);
@@ -9950,6 +10374,19 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
     el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">' + esc(ev.title || 'Latest event') + '</h2><button class="rvLink" onclick="rvGo(&quot;events&quot;)">Results</button></div>'
       + tags.map(function(t){ return '<div class="rvLi"><span class="rvTag" style="width:48px">' + esc(t || '?') + '</span><div class="rvBar"><i style="width:' + (tally[t] / max * 100).toFixed(0) + '%"></i></div><span class="mono">' + tally[t] + ' placed</span></div>'; }).join('');
   }
+  function homeCta(now){
+    var el = $('rvHomeCta'); if(!el) return;
+    var mine = myEntry(), pick = null;
+    BOARD_ORDER.forEach(function(b){
+      if(pick) return;
+      var dl = typeof msBoardDeadline === 'function' ? msBoardDeadline(b) : null;
+      if(dl && dl > now && !(mine && (mine.boards || []).indexOf(b) >= 0)) pick = { b: b, dl: dl };
+    });
+    if(!pick){ el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.innerHTML = '<div><b>' + (mine ? 'Add ' + esc(boardLabel(pick.b)) + ' to your entry' : 'Apply for ' + esc(boardLabel(pick.b))) + '</b><span class="rvSubT">Closes in <span data-rv-cd="' + pick.dl + '">' + dur(pick.dl - now) + '</span></span></div>'
+      + '<button class="btn btn-primary btn-sm" onclick="rvGo(&quot;minister&quot;)">Open</button>';
+  }
   function homeBattle(now){
     var el = $('rvHomeBattle'), leader = typeof isRallyLeader === 'function' && isRallyLeader(), l = myLeader();
     if(!leader && !l){ el.style.display = 'none'; return; }
@@ -9999,7 +10436,7 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
     if(!$('page-home')) return;
     var now = nowMs(), w = kvkWindow(now);
     RV.homeAt = now;
-    try { homeHead(w, now); homeRib(w, now); homeAgenda(w, now); } catch(e){}
+    try { homeHead(w, now); homeRib(w, now); homeAgenda(w, now); homeCta(now); } catch(e){}
     try { homeKingdom(); } catch(e){}
     try { homeEvents(); } catch(e){}
     try { homeBattle(now); } catch(e){}
@@ -10033,6 +10470,8 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
   function wipe(){
     if(RM) return;
     var w = document.createElement('div'); w.className = 'rvWipe'; w.setAttribute('aria-hidden', 'true');
+    var nm = (typeof verifiedPlayer !== 'undefined' && verifiedPlayer && verifiedPlayer.name) ? verifiedPlayer.name : '';
+    w.innerHTML = '<div class="rvWel"><b>Welcome back' + (nm ? ', ' + esc(nm) : '') + '</b><span>Signed in for 30 days on this device</span></div>';
     if(RV.px != null){ w.style.setProperty('--wx', RV.px + 'px'); w.style.setProperty('--wy', RV.py + 'px'); }
     document.body.appendChild(w); setTimeout(function(){ if(w.parentNode) w.parentNode.removeChild(w); }, 1000);
   }
