@@ -481,7 +481,7 @@ const SITE_HTML=`<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kingdom 1057 — Kingshot</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Cinzel:wght@500;600;700&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg:#171210;--bg2:#1e1712;--bg3:#251c15;--bg4:#2f241a;
@@ -1068,7 +1068,7 @@ document.addEventListener('touchend',function(e){
 </div>
 
 <nav class="nav" id="mainNav" style="display:none">
-  <div class="nav-logo"><svg width="26" height="30" viewBox="0 0 60 68" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0" aria-hidden="true"><path d="M14 12 L20 4 L30 10 L40 4 L46 12 Z" fill="#d9a648"/><path d="M8 16 H52 V38 C52 52 42 60 30 66 C18 60 8 52 8 38 Z" fill="#7e1f26" stroke="#d9a648" stroke-width="3"/><path d="M14 34 L30 24 L46 34 V42 L30 32 L14 42 Z" fill="#d9a648" opacity="0.92"/></svg>KINGDOM<span>1057</span></div>
+  <div class="nav-logo" role="button" tabindex="0" aria-label="Home" title="Home" onclick="showPage('home')"><svg width="26" height="30" viewBox="0 0 60 68" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0" aria-hidden="true"><path d="M14 12 L20 4 L30 10 L40 4 L46 12 Z" fill="#d9a648"/><path d="M8 16 H52 V38 C52 52 42 60 30 66 C18 60 8 52 8 38 Z" fill="#7e1f26" stroke="#d9a648" stroke-width="3"/><path d="M14 34 L30 24 L46 34 V42 L30 32 L14 42 Z" fill="#d9a648" opacity="0.92"/></svg>KINGDOM<span>1057</span></div>
   <span class="navGroup">WAR</span>
   <div class="tab active" onclick="showPage('strategy')">Strategy</div>
   <div class="tab" onclick="showPage('minister')">Ministers</div>
@@ -1087,12 +1087,40 @@ document.addEventListener('touchend',function(e){
 </div>
 <div id="toast">Copied!</div>
 
+<!-- ══════════════════ HOME — default landing after login (revamp) ══════════════════ -->
+<div id="page-home" class="page">
+  <header class="rvHead"><div><h1 class="rvH1" id="rvHomeH1">Kingdom 1057</h1><p class="rvLede" id="rvHomeLede"></p></div></header>
+  <div class="rvSplit">
+    <section class="rvMain">
+      <div class="rvPanel" style="margin-bottom:16px">
+        <div class="rvPh2"><h2 class="rvH2" id="rvHomeKvkT">This KvK</h2><span class="rvSubT">Prep days 1 to 5, then battle day. Gold days have a minister board.</span></div>
+        <div class="rvRib" id="rvHomeRib" role="img"></div>
+      </div>
+      <div class="rvPanel" style="margin-bottom:16px">
+        <div class="rvPh2"><h2 class="rvH2">Coming up</h2><span class="rvSubT">All times UTC</span></div>
+        <div class="rvAgenda" id="rvHomeAgenda"></div>
+      </div>
+      <div class="rvGrid2">
+        <div class="rvPanel" id="rvHomeKd"></div>
+        <div class="rvPanel" id="rvHomeEv"></div>
+      </div>
+    </section>
+    <aside class="rvSide">
+      <div class="rvPanel" id="rvHomeBattle" style="margin-bottom:16px"></div>
+      <div class="rvPanel" id="rvHomeMin" style="margin-bottom:16px"></div>
+      <div class="rvPanel" id="rvHomeNeeds" style="display:none"></div>
+    </aside>
+  </div>
+</div>
+
 <!-- ══════════════════════ RALLY COORDINATOR ══════════════════════ -->
 <!-- ══════════════════ BATTLE STRATEGY — design 4a ══════════════════ -->
 <!-- Replaces the old page-coordinator (Rally Leaders table) and page-setup (Team Setup).
      Every element ID those pages owned that is still read by JS lives on below:
      garrisonAllianceName / attackAllianceName (read by the sync payload + bsEnsureAlliances). -->
 <div id="page-strategy" class="page">
+  <header class="rvHead"><div><h1 class="rvH1" id="rvStratH1">Battle plan</h1><p class="rvLede" id="rvStratLede">Set this up once before the battle: add your rally leaders, then place each one on a turret or in a team. Launch uses this plan.</p></div>
+    <div class="rvHeadR"><nav class="rvSub" aria-label="Strategy sections"><button id="rvSubSetup" class="on" aria-pressed="true" onclick="bsShowTab('setup')">Battle plan</button><button id="rvSubLaunch" aria-pressed="false" onclick="bsShowTab('launch')">Launch</button></nav></div></header>
   <div class="bs4app">
 
     <!-- TOP BAR -->
@@ -1125,41 +1153,11 @@ document.addEventListener('touchend',function(e){
 
     <!-- ══════════ TAB 1 — SETUP ══════════ -->
     <div class="bs4pane" id="bs4PaneSetup">
-      <div class="bs4hint"><span>&#128736;</span>Set this up once at the start of a battle. You won't need to touch it again while rallies are live.</div>
-
-      <!-- HOW TO USE -->
-      <div class="bs4card" style="padding:14px 18px">
-        <div onclick="bsToggleHowTo()" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none">
-          <strong style="color:var(--text);font-size:13px">&#8505;&#65039; How to use</strong>
-          <span id="bsHowToChevron" style="color:var(--text3);font-size:12px">&#9660;</span>
-        </div>
-        <div class="sim-info" id="bsHowToBody" style="margin:10px 0 0 0">
-          Add leaders by Player ID below, then tap <b>+ Add leader</b> on a turret or team — or the &#8646; button on any leader card — to place them. A leader can only occupy one slot at a time. The purple bar is the 2.5h pet buff — tap it to start or stop.
-        </div>
-      </div>
-
-      <!-- ALLIANCES & TEAMS -->
-      <div class="bs4card">
-        <h3>&#127984; Alliances &amp; Teams</h3>
-        <div class="bs4desc">Name each alliance, then create the teams that fight under them.</div>
-        <div class="bs4lbl">Alliances</div>
-        <div id="bsAllianceList" style="margin-bottom:10px"></div>
-        <div class="bs4row" id="bsAddAllianceRow" style="margin-bottom:20px">
-          <input type="text" id="bsNewAllianceName" placeholder="New alliance name…" style="flex:1;min-width:150px">
-          <button class="btn btn-ghost btn-sm" onclick="bsAddAlliance()">+ Add Alliance</button>
-        </div>
-
-        <div class="bs4lbl">Teams</div>
-        <div id="bsTeamList" style="margin-bottom:10px"></div>
-        <div class="bs4row">
-          <input type="text" id="bsNewTeamName" placeholder="New team name…" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter')bsAddTeam()">
-          <button class="btn btn-primary" onclick="bsAddTeam()">+ Create Team</button>
-        </div>
-      </div>
-
+      <div class="rvCols">
+        <div class="rvColL">
       <!-- RALLY LEADERS -->
       <div class="bs4card">
-        <h3>&#128101; Rally Leaders</h3>
+        <h3>Rally leaders</h3>
         <div class="bs4desc">Add each rally leader by Player ID. March time drives the launch calculation.</div>
         <div class="bs4row" style="margin-bottom:10px">
           <div style="flex:1;min-width:150px">
@@ -1180,51 +1178,76 @@ document.addEventListener('touchend',function(e){
         <div class="bs4lbl">All rally leaders</div>
         <div id="bsLeaderOverview" style="margin-bottom:18px"></div>
 
-        <div class="bs4lbl">Rally Leader Pool &#183; unassigned</div>
+        <div class="bs4lbl">Not placed yet</div>
         <div id="bsLeaderPool" style="display:flex;flex-wrap:wrap;gap:10px;min-height:70px;border:2px dashed var(--border);border-radius:8px;padding:12px"></div>
       </div>
 
+      <!-- ALLIANCES & TEAMS -->
+      <div class="bs4card">
+        <h3>Alliances and teams</h3>
+        <div class="bs4desc">Name each alliance, then create the teams that fight under them.</div>
+        <div class="bs4lbl">Alliances</div>
+        <div id="bsAllianceList" style="margin-bottom:10px"></div>
+        <div class="bs4row" id="bsAddAllianceRow" style="margin-bottom:20px">
+          <input type="text" id="bsNewAllianceName" placeholder="New alliance name…" style="flex:1;min-width:150px">
+          <button class="btn btn-ghost btn-sm" onclick="bsAddAlliance()">+ Add Alliance</button>
+        </div>
+
+        <div class="bs4lbl">Teams</div>
+        <div id="bsTeamList" style="margin-bottom:10px"></div>
+        <div class="bs4row">
+          <input type="text" id="bsNewTeamName" placeholder="New team name…" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter')bsAddTeam()">
+          <button class="btn btn-primary" onclick="bsAddTeam()">+ Create Team</button>
+        </div>
+      </div>
+
+      <!-- HOW TO USE -->
+      <div class="bs4card" style="padding:14px 18px">
+        <div onclick="bsToggleHowTo()" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none">
+          <strong style="color:var(--text);font-size:15px">How placing works</strong>
+          <span id="bsHowToChevron" style="color:var(--text3);font-size:12px">&#9660;</span>
+        </div>
+        <div class="sim-info" id="bsHowToBody" style="margin:10px 0 0 0">
+          Add leaders by Player ID below, then tap <b>+ Add leader</b> on a turret or team — or the &#8646; button on any leader card — to place them. A leader can only occupy one slot at a time. The purple bar is the 2.5h pet buff — tap it to start or stop.
+        </div>
+      </div>
+
+              </div>
+        <div class="rvColR">
       <!-- TURRETS -->
       <div class="bs4card">
-        <h3>&#128508; Turret Assignments</h3>
+        <h3>Turrets</h3>
         <div class="bs4desc">Place each leader on a turret with <b>+ Add leader</b>, or the &#8646; button on a card. Tap &#10005; to send them back to the pool.</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px" id="bsTurretGrid"></div>
       </div>
 
       <!-- ALLIANCE ZONES (teams + their placed leaders) -->
       <div id="bsAllianceZones" style="margin-bottom:0"></div>
+        </div>
+      </div>
     </div>
 
     <!-- ══════════ TAB 2 — LAUNCH ══════════ -->
     <div class="bs4pane" id="bs4PaneLaunch" style="display:none">
-      <div class="bs4hint"><span>&#9889;</span>Use this live, seconds before you launch. Set the offset, click a team, call out the launch times.</div>
-
-      <!-- LAUNCH CONSOLE -->
-      <div class="bs4console">
-        <h3 style="margin-bottom:14px">&#9881;&#65039; Launch Console</h3>
-        <div class="bs4grid">
-          <div>
-            <div class="bs4lbl">Rally arrival window</div>
-            <select id="bsDur" style="width:100%" onchange="bsDurChanged()">
+      <div class="bs4console rvConsole">
+        <div class="rvConsoleRow">
+          <div class="rvField rvGrow">
+            <div class="bs4lbl" id="rvOffLbl">First rally launches in</div>
+            <div class="rvSeg" role="group" aria-labelledby="rvOffLbl"><button class="btn btn-gold btn-sm" id="bsOffsetBtn-15" onclick="bsSetOffset(15)">+15s</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-30" onclick="bsSetOffset(30)">+30s</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-45" onclick="bsSetOffset(45)">+45s</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-60" onclick="bsSetOffset(60)">+1m</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-120" onclick="bsSetOffset(120)">+2m</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-180" onclick="bsSetOffset(180)">+3m</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-240" onclick="bsSetOffset(240)">+4m</button></div>
+          </div>
+          <div class="rvField">
+            <label class="bs4lbl" for="bsOffsetManual">Custom seconds</label>
+            <div id="bsCustomOffsetWrap" style="display:flex;align-items:center;gap:8px">
+              <input type="number" id="bsOffsetManual" min="0" placeholder="Seconds" style="width:130px" onkeydown="if(event.key==='Enter')bsSetOffsetManual()">
+              <button class="btn btn-ghost" onclick="bsSetOffsetManual()">Set</button>
+            </div>
+          </div>
+          <div class="rvField">
+            <label class="bs4lbl" for="bsDur">Rally window</label>
+            <select id="bsDur" onchange="bsDurChanged()">
               <option value="300">5 min</option>
               <option value="600">10 min</option>
             </select>
-          </div>
-          <div>
-            <div class="bs4lbl">Launch offset from now</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              <button class="btn btn-gold btn-sm" id="bsOffsetBtn-15" onclick="bsSetOffset(15)">+15s</button>
-              <button class="btn btn-gold btn-sm" id="bsOffsetBtn-30" onclick="bsSetOffset(30)">+30s</button>
-              <button class="btn btn-gold btn-sm" id="bsOffsetBtn-45" onclick="bsSetOffset(45)">+45s</button>
-              <button class="btn btn-gold btn-sm" id="bsOffsetBtn-60" onclick="bsSetOffset(60)">+1m</button>
-              <button class="btn btn-gold btn-sm" id="bsOffsetBtn-120" onclick="bsSetOffset(120)">+2m</button>
-              <button class="btn btn-gold btn-sm" id="bsOffsetBtn-180" onclick="bsSetOffset(180)">+3m</button>
-              <button class="btn btn-gold btn-sm" id="bsOffsetBtn-240" onclick="bsSetOffset(240)">+4m</button>
-            </div>
-            <div id="bsCustomOffsetWrap" style="display:flex;align-items:center;gap:6px;margin-top:8px;padding:4px 8px;border-radius:8px;border:2px solid var(--border2);background:var(--bg3);width:fit-content">
-              <input type="number" id="bsOffsetManual" min="0" placeholder="Custom seconds" style="width:140px;font-size:14px;font-weight:600" onkeydown="if(event.key==='Enter')bsSetOffsetManual()">
-              <button class="btn btn-primary btn-sm" onclick="bsSetOffsetManual()">Set</button>
-            </div>
           </div>
         </div>
         <div class="bs4converge">
@@ -1232,22 +1255,19 @@ document.addEventListener('touchend',function(e){
         </div>
       </div>
 
-      <!-- FINAL CALCULATION -->
-      <div class="bs4card">
-        <h3>&#128203; Final Calculation</h3>
-        <div class="bs4desc">Click a team to calculate launch times for its leaders, using the offset above. The longest march launches first so every rally lands together.</div>
-        <div style="display:flex;gap:14px;align-items:center;margin-bottom:10px;font-size:11px;color:var(--text3)">
-          <span><span class="team-dot free"></span>Free</span>
-          <span><span class="team-dot rallying"></span>Rallying</span>
-        </div>
-        <div id="bsSingleView">
-          <div id="bsTeamButtons" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
-          <div style="margin-bottom:12px">
-            <button class="btn btn-ghost btn-sm" onclick="bsMultiOpen()">&#9889; Multi-team rally</button>
-            <span style="font-size:11px;color:var(--text3);margin-left:8px">Launch 2+ teams onto one landing time.</span>
-          </div>
-          <div id="bsFinalResult">
-            <div style="color:var(--text3);font-size:13px">Select an offset, then click a team to see the schedule.</div>
+      <div class="bs4card rvFinal">
+        <div id="bsSingleView" class="rvLaunchGrid">
+          <aside class="rvTeamsCol">
+            <h3>Teams</h3>
+            <div class="rvLegend"><span><span class="team-dot free"></span>Free</span><span><span class="team-dot rallying"></span>Rallying</span></div>
+            <div id="bsTeamButtons" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
+            <button class="btn btn-ghost btn-sm" onclick="bsMultiOpen()">Several teams at once</button>
+            <p class="rvSmall">Launch 2 or more teams onto one landing time.</p>
+          </aside>
+          <div class="rvConvCol">
+            <div id="bsFinalResult">
+              <div style="color:var(--text3);font-size:13px">Select an offset, then click a team to see the schedule.</div>
+            </div>
           </div>
         </div>
         <!-- Swapped in place of the view above — same card, no overlay. -->
@@ -1256,12 +1276,12 @@ document.addEventListener('touchend',function(e){
 
       <!-- PET ACTIVATION PLAN -->
       <div class="bs4card">
-        <h3>&#128062; Pet Activation Plan</h3>
+        <h3>Pet activation plan</h3>
         <div class="bs4desc">Select leaders, pick a UTC time, and add a plan. At that time their 2.5h pet buff auto-activates for everyone in the plan.</div>
         <div id="bsPetSelChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
         <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px">
           <div class="field" style="margin:0"><label>Activation time (UTC)</label><input type="time" id="bsPetPlanTime" step="60" style="width:130px"></div>
-          <button class="btn btn-primary" onclick="bsAddPetPlan()">+ Add Plan</button>
+          <button class="btn btn-primary" onclick="bsAddPetPlan()">Add plan</button>
         </div>
         <div id="bsPetPlanList"></div>
       </div>
@@ -1278,6 +1298,8 @@ document.addEventListener('touchend',function(e){
 
 <!-- MINISTER SPOTS PAGE -->
 <div id="page-minister" class="page">
+  <header class="rvHead"><div><h1 class="rvH1" id="rvMsH1">Minister spots</h1><p class="rvLede" id="rvMsLede">Apply for a half-hour minister buff on each board. Spots are handed out automatically when the board closes, ranked by the speedups you commit.</p></div>
+    <div class="rvHeadR"><nav class="rvSub" id="rvMsSub" aria-label="Minister sections" style="display:none"><button id="rvMsSignup" class="on" aria-pressed="true" onclick="rvMsSignup()">Sign up</button><button id="rvMsManage" aria-pressed="false" onclick="msOpenManage()">Manage spots</button></nav></div></header>
  <div class="ms2wrap">
 
   <!-- HEADER — crest, identity, deadline strip (design 2a) -->
@@ -6662,7 +6684,7 @@ function kdEmpty(msg){ return '<div class="lkEmpty">' + msg + '</div>'; }
 function kdOverview(){
   var el = document.getElementById('kdPane-overview'); if (!el) return;
   var k = KD.kingdom && KD.kingdom.overview;
-  if (!k){ el.innerHTML = kdEmpty('No kingdom data yet. An admin can press Sync now on the Roster page.'); return; }
+  if (!k){ el.innerHTML = kdEmpty('No kingdom data yet. An admin can press Sync now on the Admin page.'); return; }
   var tiles = [['Total power', kdNum(k.power), 'world rank ' + (k.power_rank || '—')], ['Players', kdNum(k.player_count), (k.active_7d || 0) + ' active this week'],
     ['Alliances', k.alliance_count || '—', kdNum(k.alliance_power) + ' alliance power'], ['Power gain 7d', '+' + kdNum(k.power_gain_7d), (k.tc_pushers_7d || 0) + ' TC pushers'],
     ['Kills', kdNum(k.kills), kdNum(k.alliance_kills) + ' alliance kills'], ['Age', (k.age_days || '—') + ' days', 'opened ' + (k.opened_on || '—')],
@@ -6739,7 +6761,7 @@ async function lkCard(pid){
   h += '<div class="lkStatL" style="margin-top:14px">HEROES · ARENA DEFENCE</div>' + (c.heroes.length ? c.heroes.map(function(x){
     var red = x.gear.some(function(g){ return g.red; });
     return '<div class="kdHero"><div><b>' + lg2Esc(x.name) + '</b> <span class="lkDSub">Lv ' + x.level + ' · ' + x.stars + '★ · skills ' + x.skills.join('/') + '</span></div>'
-      + (x.widget ? '<div class="lkDSub">Widget ' + lg2Esc(x.widget.name) + ' lv ' + x.widget.level + ': ' + x.widget.attrs.map(function(a){ return lg2Esc(a.label) + ' ' + a.value + ' (raw)'; }).join(', ') + '</div>' : '')
+      + (x.widget ? '<div class="lkDSub">Widget ' + lg2Esc(x.widget.name) + ' lv ' + x.widget.level + ': ' + x.widget.attrs.map(function(a){ return lg2Esc(a.label) + ' ' + (typeof rvWidgetPct === 'function' ? rvWidgetPct(x.widget.level, a.value) : a.value); }).join(', ') + '</div>' : '')
       + '<div class="lkDSub">Gear ' + x.gear.map(function(g){ return lg2Esc(g.slot) + ' +' + g.enh + '/r' + g.refine; }).join(' · ') + (red ? ' · <b style="color:#ff8a7a">red</b>' : '') + '</div></div>'; }).join('') : kdEmpty('No heroes on record.'));
   h += '<div class="lkStatL" style="margin-top:14px">KINGDOM RANKINGS</div>' + c.ranks.slice().sort(function(a, b){ return a.rank - b.rank; }).map(function(r){
     return '<div class="rsAud"><span>' + lg2Esc(r.name) + '</span><span><b>#' + r.rank + '</b> <span class="mono">' + lg2Esc(r.label || kdNum(r.value)) + '</span></span></div>'; }).join('');
@@ -6853,8 +6875,7 @@ function enterApp(role) {
   showUserBar(stored, role);
 
   // Default page by role
-if(isMemberOnly) showPageDirect('minister');
-  else showPageDirect('strategy');
+showPageDirect('home');
 }
 
 function showPage(p) { showPageDirect(p); }
@@ -8021,7 +8042,7 @@ function sc2Wire(){
 
 <div id="page-scout" class="page">
   <div class="sc2Top">
-    <div style="flex:1 1 420px"><div class="lkKick">ENEMY SCOUT · MIGHTPULSE · ADMIN</div><h1 class="lkTitle">Scout a kingdom</h1></div>
+    <div style="flex:1 1 420px"><h1 class="lkTitle">Enemy scout</h1><p class="rvLede">Look up any kingdom on MightPulse and compare it with ours. One scout costs one call and is kept for 6 hours.</p></div>
     <form class="sc2Form" id="sc2Form">
       <div><label for="sc2Kid">KINGDOM NUMBER</label><input id="sc2Kid" inputmode="numeric" autocomplete="off" placeholder="924"></div>
       <button type="submit" class="bstatBtnPrimary" style="height:46px">Scout</button>
@@ -8037,7 +8058,7 @@ function sc2Wire(){
 <!-- ADMIN PAGE -->
 <!-- ══════════════ KINGDOM (all players) — cached MightPulse data ══════════════ -->
 <div id="page-kingdom" class="page">
-  <div class="lkHead"><div><div class="lkKick">KINGDOM 1057 · MIGHTPULSE</div><h1 class="lkTitle">Kingdom</h1></div></div>
+  <div class="lkHead"><div><h1 class="lkTitle">Kingdom</h1><p class="rvLede">Kingdom 1057 from MightPulse, synced every night. Your alliances are in gold.</p></div></div>
   <div class="bstatSubtabs">
     <div class="bstatSubtab active" data-p="overview">Overview</div>
     <div class="bstatSubtab" data-p="boards">Leaderboards</div>
@@ -8051,7 +8072,7 @@ function sc2Wire(){
 <!-- ══════════════ PLAYER LOOKUP (rally leader+) ══════════════ -->
 <div id="page-lookup" class="page">
   <div class="lkHead">
-    <div><div class="lkKick">KINGDOM 1057 · OUR DATABASE</div><h1 class="lkTitle">Player Lookup</h1></div>
+    <div><h1 class="lkTitle">Lookup</h1><p class="rvLede">Everyone in Kingdom 1057 from our own roster. Open a player for heroes, gear and kingdom ranks.</p></div>
     <div class="lkSync"><span class="mxLive" aria-hidden="true"></span><span id="lkMeta">Loading...</span></div>
   </div>
   <div class="lkBar">
@@ -8133,7 +8154,7 @@ function sc2Wire(){
 </style>
 
 <div id="page-admin" class="page">
-  <div class="lkHead"><div><div class="lkKick">ADMIN</div><h1 class="lkTitle">Run the kingdom</h1></div></div>
+  <div class="lkHead"><div><h1 class="lkTitle">Roster and settings</h1><p class="rvLede">Who can log in and what they can do, gift codes, and resetting data between KvKs.</p></div></div>
   <div class="bstatSubtabs" id="admTabs" role="tablist">
     <div class="bstatSubtab active" data-p="roster" role="tab" onclick="admTab('roster')">Roster and roles</div>
     <div class="bstatSubtab" data-p="gifts" role="tab" onclick="admTab('gifts')">Gift codes</div>
@@ -8200,7 +8221,7 @@ function sc2Wire(){
 </div>
 
 <div id="page-attendance" class="page">
-  <div class="lkHead"><div><div class="lkKick">ATTENDANCE · R4/R5 EDIT · RALLY LEADERS VIEW</div><h1 class="lkTitle">Who showed up</h1></div>
+  <div class="lkHead"><div><h1 class="lkTitle">Attendance</h1><p class="rvLede">Track who signed up and who showed up. R4/R5 can edit; rally leaders can look.</p></div>
     <div class="bstatSubtabs" id="attTypeTabs" role="tablist" style="margin:0">
       <div class="bstatSubtab active" data-p="sw" role="tab" onclick="attType('sw')">Swordland</div>
       <div class="bstatSubtab" data-p="ta" role="tab" onclick="attType('ta')">Tri Alliance</div>
@@ -8502,6 +8523,352 @@ b.e,em.e{color:#ff9a8e;font-style:normal}b.o,em.o{color:#6fe0a5;font-style:norma
 @media (max-width:860px){.attReg{grid-template-columns:1fr}}
 .v2Danger{border-color:rgba(224,106,94,.35)!important;background:rgba(126,31,38,.14)!important}
 </style>
+<style id="rvCSS">
+/* ═══ REVAMP — Archivo content type, panels, controls, motion kit v2. Top bar keeps Barlow/Cinzel/JetBrains. ═══ */
+@property --rvAng{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{--body:'Archivo',system-ui,sans-serif;--head:'Archivo',system-ui,sans-serif;--mono:'Archivo',system-ui,sans-serif;--num:'Archivo',system-ui,sans-serif;
+  --text3:#8f7f68;--rvS1:rgba(30,22,17,.75);--rvS2:#2b2017;--rvS3:#3a2c1e;--rvWell:rgba(13,10,8,.6);--rvLine:rgba(217,166,72,.14);--rvLine2:rgba(217,166,72,.3);
+  --rvTx2:#a5947a;--rvGold2:#f0c56b;--rvInk:#2a1e0a;--rvEase:cubic-bezier(.2,.8,.2,1)}
+body{font-family:Archivo,system-ui,sans-serif;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}
+body::before,body::after{display:none}
+.mxEmber{display:none}
+
+/* top bar stays exactly as live */
+.nav{position:relative;z-index:3}
+.nav-logo{font-family:Cinzel,serif;cursor:pointer;border-radius:10px}
+.nav-logo:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.nav > .tab{font-family:Barlow,sans-serif}
+#syncStatusNav{font-family:Cinzel,serif!important}
+#kvkLabel,.navMeN,.navMeR,.navOut{font-family:Barlow,sans-serif}
+.navAv{font-family:Cinzel,serif}
+
+/* ambient layer */
+.rvAmb{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.rvAmb .rvAur{position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(30px)}
+.rvAmb .rvA1{top:-38vmax;right:-22vmax;background:radial-gradient(circle,rgba(168,50,44,.38),transparent 62%);animation:rvDr1 26s ease-in-out infinite alternate}
+.rvAmb .rvA2{bottom:-48vmax;left:-26vmax;background:radial-gradient(circle,rgba(217,166,72,.14),transparent 62%);animation:rvDr2 32s ease-in-out infinite alternate}
+@keyframes rvDr1{to{transform:translate(-14vmax,9vmax) scale(1.15)}}
+@keyframes rvDr2{to{transform:translate(12vmax,-8vmax) scale(1.1)}}
+.rvEmber{position:absolute;left:var(--x);bottom:-12px;width:var(--sz);height:var(--sz);border-radius:50%;background:#f6cf7a;box-shadow:0 0 8px 2px rgba(232,120,50,.55);opacity:0;animation:rvEmb var(--d) linear var(--dl) infinite}
+@keyframes rvEmb{0%{transform:translate(0,0);opacity:0}8%{opacity:.85}55%{opacity:.45}100%{transform:translate(var(--sx),-105vh);opacity:0}}
+.rvHotV{position:absolute;inset:0;opacity:0;transition:opacity .4s;box-shadow:inset 0 0 180px rgba(184,66,58,.5)}
+body.rvHot .rvHotV{opacity:1;animation:rvHot 1s ease-in-out infinite}
+@keyframes rvHot{50%{box-shadow:inset 0 0 90px rgba(184,66,58,.25)}}
+.page,#page-landing{position:relative;z-index:1}
+#page-landing{background:transparent!important}
+#toast{z-index:9999}
+
+/* page frame + head */
+.page{max-width:1360px;padding:28px 32px 56px}
+.rvHead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.rvH1,.lkTitle{margin:0;font-family:Archivo,sans-serif;font-size:34px;line-height:1.05;font-weight:800;font-stretch:118%;letter-spacing:-.01em;color:var(--text)}
+.rvLede{margin:8px 0 0;max-width:62ch;color:var(--rvTx2);font-size:15px;line-height:1.5}
+.rvHeadR{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.rvSub,.bstatSubtabs{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:var(--rvWell);border:1px solid var(--rvLine)}
+.rvSub button,.bstatSubtab{position:relative;display:inline-flex;flex-direction:row;align-items:center;gap:8px;min-height:38px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:var(--rvTx2);font:600 14px Archivo,sans-serif;letter-spacing:0;text-transform:none;cursor:pointer;transition:background .24s var(--rvEase),color .24s}
+.rvSub button:hover,.bstatSubtab:hover{color:#f3e7cf}
+.rvSub button.on,.bstatSubtab.active{background:var(--rvS2);color:var(--text);box-shadow:inset 0 0 0 1px var(--rvLine2)}
+.bstatSubtab i{font-size:12px;opacity:.7}
+#page-kingdom .bstatSubtabs{display:inline-flex;gap:2px;border-bottom:1px solid var(--rvLine)}
+#page-kingdom .bstatSubtab{font-family:Archivo,sans-serif;font-size:14px;letter-spacing:0;text-transform:none;padding:0 16px;color:var(--rvTx2);border-bottom:0}
+#page-kingdom .bstatSubtab.active{color:var(--text)}
+.lkHead{margin-bottom:22px;align-items:flex-end}
+.lkTitle{margin-top:0}
+
+/* panels: spotlight follows the pointer */
+.card,.bs4card,.bs4console,.bstatCard,.ms2head,.rvPanel{position:relative;background:radial-gradient(520px circle at var(--px,-999px) var(--py,-999px),rgba(240,197,107,.06),transparent 42%),var(--rvS1);border:1px solid var(--rvLine);border-radius:20px;padding:22px;box-shadow:none;transition:border-color .35s}
+.card:hover,.bs4card:hover,.bs4console:hover,.bstatCard:hover,.rvPanel:hover{border-color:rgba(217,166,72,.24)}
+.card,.bs4card,.bs4console{margin-bottom:16px}
+#page-attendance .card,#page-admin .card{background:radial-gradient(520px circle at var(--px,-999px) var(--py,-999px),rgba(240,197,107,.06),transparent 42%),var(--rvS1)}
+.card-title,.bs4card h3,.bs4console h3,.bstatCardT,.kdHead,.rvH2{font-family:Archivo,sans-serif;font-size:17px;line-height:1.25;font-weight:700;font-stretch:110%;letter-spacing:0;color:var(--text);margin:0 0 12px}
+.bs4card h3{margin-bottom:4px}
+.bs4card .bs4desc,.bstatHint{font-size:13px;color:var(--rvTx2);font-weight:400}
+.bs4card .bs4desc{margin-bottom:16px}
+.sec-title,.bs4lbl{font-family:Archivo,sans-serif;font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--rvTx2);border-left:0;padding-left:0;margin-bottom:6px}
+.lkStatL,.sc2Lbl,.sc2Form label{letter-spacing:.02em;text-transform:lowercase}
+.lkStatL::first-letter,.sc2Lbl::first-letter,.sc2Form label::first-letter{text-transform:uppercase}
+.lkStatL{font-size:12.5px;color:var(--rvTx2)}
+.lkKick{display:none}
+.sim-info,.lkDSub,.sc2Sub{color:var(--rvTx2)}
+.mono{font-variant-numeric:tabular-nums;font-stretch:76%;font-weight:700;letter-spacing:.01em}
+.kdTileV,.lkStatV,.sc2Big,.kdVal,.lkPow b,.rsStats b,.sc2Grade b,.sc2Pulse b{font-family:Archivo,sans-serif;font-stretch:74%;font-weight:800;font-variant-numeric:tabular-nums}
+.kdTileV{font-size:30px;line-height:1.1}
+.kdTile{border-radius:16px;background:var(--rvWell);border:1px solid var(--rvLine);transition:border-color .3s,transform .3s var(--rvEase)}
+.kdTile:hover{border-color:rgba(217,166,72,.3);transform:translateY(-2px)}
+.lkName,.lkDName,.sc2Name,.sc2Verdict,.sc2H2HTop b,.sc2Shield,.lkAv{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;font:700 14.5px/1.1 Archivo,sans-serif;letter-spacing:0;transition:transform .14s,filter .14s,background .2s,border-color .2s}
+.btn{background:var(--rvS2);color:var(--text);border:1px solid var(--rvLine2)}
+.btn:hover{border-color:var(--gold)}
+.btn:active{transform:scale(.97)}
+.btn-sm{min-height:36px;padding:0 12px;font-size:13.5px;border-radius:9px}
+.btn-primary,.bstatBtnPrimary{background:linear-gradient(180deg,#b8423a,#8a2621);color:#fff;border:0;box-shadow:0 6px 18px rgba(184,66,58,.25)}
+.btn-primary:hover{background:linear-gradient(180deg,#c44c43,#952c26)}
+.btn-gold,.bstatBtnGold{background:linear-gradient(180deg,#e3c15f,#b8912f);color:var(--rvInk);border:0;box-shadow:none}
+.btn-gold:hover{background:linear-gradient(180deg,#ebcb6c,#c39b37)}
+.btn-ghost,.bstatBtnGhost{background:transparent;color:var(--rvGold2);border:1px solid var(--rvLine2)}
+.btn-ghost:hover,.bstatBtnGhost:hover{background:var(--rvS2);border-color:var(--rvLine2);color:#f3e7cf}
+.btn-danger{background:rgba(184,66,58,.14);color:#ff9a8e;border:1px solid rgba(224,106,94,.35)}
+.btn-danger:hover{background:rgba(184,66,58,.26)}
+.btn-garrison{background:rgba(42,127,255,.12);color:#8cc4ff;border:1px solid rgba(106,176,255,.35)}
+.btn-attack{background:rgba(46,204,113,.1);color:#6fe0a5;border:1px solid rgba(111,224,165,.3)}
+.btn:disabled,.btn[disabled]{opacity:.45;cursor:default;transform:none}
+.bstatBtnPrimary,.bstatBtnGold,.bstatBtnGhost{border-radius:10px;font-family:Archivo,sans-serif}
+input[type=text],input[type=number],input[type=time],input[type=date],input[type=datetime-local],input[type=password],input[type=search],input:not([type]),select{min-height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--rvLine2);background:var(--rvWell);color:var(--text);font-family:Archivo,sans-serif;font-size:15px;transition:border-color .2s,box-shadow .2s}
+textarea{border-radius:12px;border:1px solid var(--rvLine2);background:var(--rvWell);color:var(--text);font-family:Archivo,sans-serif;padding:10px 12px}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,166,72,.14);outline:none}
+input::placeholder{color:#8f7f68}
+.badge{border-radius:999px;font-family:Archivo,sans-serif;font-weight:700;letter-spacing:0}
+.lkChip,.sc2Chip,.attPill,.ally-pill{border-radius:999px;font-family:Archivo,sans-serif}
+.lkChip.on{background:rgba(217,166,72,.14);border-color:var(--gold);color:var(--text)}
+
+/* ripple from the tap point, border beam */
+.rvRip{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.rvRip i{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:rgba(255,236,200,.38);animation:rvRipple .65s var(--rvEase) forwards}
+@keyframes rvRipple{from{transform:scale(0);opacity:1}to{transform:scale(38);opacity:0}}
+.rvBeam{position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--rvAng),transparent 0 68%,rgba(240,197,107,.95) 80%,rgba(184,66,58,.85) 89%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:rvSpin 3.4s linear infinite}
+@keyframes rvSpin{to{--rvAng:360deg}}
+
+/* entrance: blur in, staggered */
+@keyframes rvRise{from{opacity:0;transform:translateY(18px) scale(.985);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes rvPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes rvFade{from{opacity:0}to{opacity:1}}
+.page.mxEnter .rvHead,.page.mxEnter .lkHead{animation:rvRise .75s var(--rvEase) both}
+.page.mxEnter .card,.page.mxEnter .bstatCard,.page.mxEnter .bs4card,.page.mxEnter .bs4console,.page.mxEnter .ms2wrap,.page.mxEnter .rvPanel{animation:rvRise .75s var(--rvEase) .1s both}
+.page.mxEnter .rvColR .bs4card,.page.mxEnter .rvConvCol,.page.mxEnter .lkSide,.page.mxEnter .rvSide .rvPanel{animation-delay:.2s}
+
+/* ═══ Strategy ═══ */
+.bs4app{max-width:none;margin:0;border:0;border-radius:0;overflow:visible;background:none;box-shadow:none}
+.bs4top,.bs4tabs,.bs4hint{display:none}
+.bs4pane{padding:0}
+.rvCols{display:grid;grid-template-columns:minmax(330px,410px) minmax(0,1fr);gap:16px;align-items:start}
+.rvCols > div{min-width:0}
+#bsLeaderOverview > div:not(:first-child){border-radius:12px!important;background:var(--rvWell)!important;border-color:transparent!important;padding:6px 8px!important;transition:border-color .2s}
+#bsLeaderOverview > div:not(:first-child):hover{border-color:var(--rvLine2)!important}
+#bsLeaderOverview input{width:64px!important;min-height:34px;font-weight:700;font-stretch:80%;text-align:center}
+#bsLeaderPool{border:1px dashed var(--rvLine2)!important;border-radius:16px!important;background:var(--rvWell)}
+.bs-leader-card{position:relative;width:160px;border-radius:14px;background:var(--rvS2);border:1px solid var(--rvLine);padding:9px 10px;box-shadow:0 6px 16px rgba(0,0,0,.25);transition:border-color .2s,box-shadow .2s}
+.bs-leader-card:hover{border-color:var(--rvLine2)}
+.bs-leader-name{font-size:14px;font-weight:700}
+.bs-leader-meta{font-size:12px;color:var(--rvTx2)}
+.bs-pet-label{font-family:Archivo,sans-serif;font-size:11.5px;letter-spacing:0}
+.bs-slot,.bs-team-zone{border:1px dashed var(--rvLine2);border-radius:14px;background:var(--rvWell)}
+.bs-slot-label{font-family:Archivo,sans-serif;font-size:13px;font-weight:700;letter-spacing:0;color:var(--rvTx2);text-align:left}
+.bs-slot .bs-leader-card,.bs-team-zone .bs-leader-card{width:100%}
+.bs-team-box{border-radius:16px!important;background:var(--rvS2)!important;border:1px solid var(--rvLine)!important}
+.bs-team-box > button{border-radius:10px!important;font-family:Archivo,sans-serif!important;letter-spacing:0!important}
+.bs-team-header{font-family:Archivo,sans-serif;font-size:15px;letter-spacing:0;color:var(--text)}
+#bsAllianceZones .bs4ally{padding:18px}
+#bsAllianceZones .card-title{font-size:18px;font-stretch:115%}
+/* turret field: four slots round the castle, supply lines marching in */
+#bsTurretGrid{position:relative;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr)!important;grid-template-areas:". n ." "w c e" ". s .";gap:12px!important;align-items:stretch}
+#bsTurretGrid > div{position:relative;z-index:1}
+#bsTurretGrid > div:nth-of-type(1){grid-area:n}#bsTurretGrid > div:nth-of-type(2){grid-area:e}#bsTurretGrid > div:nth-of-type(3){grid-area:s}#bsTurretGrid > div:nth-of-type(4){grid-area:w}
+#bsTurretGrid::before{content:"";grid-area:c;position:relative;z-index:1;min-height:130px;border-radius:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 140'%3E%3Ccircle cx='70' cy='70' r='30' fill='none' stroke='%23f0c56b' stroke-opacity='.5'%3E%3Canimate attributeName='r' from='26' to='66' dur='2.8s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-opacity' from='.6' to='0' dur='2.8s' repeatCount='indefinite'/%3E%3C/circle%3E%3Ccircle cx='70' cy='70' r='30' fill='none' stroke='%23f0c56b' stroke-opacity='.5'%3E%3Canimate attributeName='r' from='26' to='66' dur='2.8s' begin='1.4s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-opacity' from='.6' to='0' dur='2.8s' begin='1.4s' repeatCount='indefinite'/%3E%3C/circle%3E%3Cg transform='translate%2838 38%29'%3E%3Cpath d='M14 56V28l6 4V20l6 4V14l6-4 6 4v10l6-4v12l6-4v28z' fill='%232b2017' stroke='%23d9a648' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M27 56V44a5 5 0 0 1 10 0v12' fill='%230d0a08' stroke='%23d9a648' stroke-width='2'/%3E%3Cpath d='M32 10V2' stroke='%23d9a648' stroke-width='2'/%3E%3Cpath d='M32 2h12l-3 4 3 4H32z' fill='%23b8423a'%3E%3CanimateTransform attributeName='transform' type='skewY' values='0%3B-8%3B0' dur='1.6s' repeatCount='indefinite'/%3E%3C/path%3E%3C/g%3E%3C/svg%3E") center/120px 120px no-repeat,radial-gradient(circle,rgba(200,68,59,.25),transparent 70%)}
+#bsTurretGrid::after{content:"";grid-area:1/1/4/4;position:relative;z-index:0;margin:36px;pointer-events:none;background-image:linear-gradient(180deg,rgba(240,197,107,.55) 50%,transparent 50%),linear-gradient(90deg,rgba(240,197,107,.55) 50%,transparent 50%);background-size:2px 12px,12px 2px;background-repeat:repeat-y,repeat-x;background-position:50% 0,0 50%;animation:rvAnts 1.2s linear infinite}
+@keyframes rvAnts{to{background-position:50% 24px,24px 50%}}
+#bsTurretGrid .bs-slot{min-height:110px;background:#130f0c}
+.bs4row input,#bsAddPlayerId{min-width:0}
+.rvFlying{z-index:5;position:relative}
+
+/* ═══ Launch ═══ */
+.rvConsole{padding:18px 22px}
+.rvConsoleRow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 18px}
+.rvField{min-width:0}
+.rvGrow{flex:1 1 420px}
+.rvSeg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:var(--rvWell);border:1px solid var(--rvLine)}
+.rvSeg .btn{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:var(--rvTx2);font-size:14px;font-weight:600;box-shadow:none}
+.rvSeg .btn:hover{color:#f3e7cf;background:transparent}
+.rvSeg .btn[style*="--gold"]{background:var(--rvS3)!important;color:var(--text)!important;box-shadow:inset 0 0 0 1px var(--rvLine2)!important}
+#bsDur{min-width:130px}
+#bsCustomOffsetWrap{margin-top:0!important;padding:0!important;border:0!important;background:none!important;gap:8px!important}
+#bsCustomOffsetWrap[style*="--gold"] input{border-color:var(--gold)}
+#bsOffsetManual{width:130px!important;font-size:15px!important}
+.bs4converge{margin-top:12px;padding-top:0;border-top:0}
+#bsOffsetPreview{font-size:13.5px!important;color:var(--rvTx2)!important;font-weight:600}
+.rvLaunchGrid{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);gap:22px;align-items:start}
+.rvTeamsCol h3{margin-bottom:10px}
+.rvLegend{display:flex;gap:14px;margin-bottom:10px;font-size:12.5px;color:var(--rvTx2)}
+.rvSmall{font-size:12.5px;color:var(--rvTx2);margin:6px 0 0}
+#bsTeamButtons{display:flex!important;flex-direction:column;gap:8px!important;margin-bottom:12px!important}
+#bsTeamButtons .btn{position:relative;width:100%;justify-content:flex-start;min-height:54px;padding:0 14px 0 18px;border-radius:12px;border:1px solid var(--rvLine);background:var(--rvWell);color:var(--text);font-size:14.5px;text-align:left;box-shadow:none;outline:0!important;white-space:normal}
+#bsTeamButtons .btn::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--tc,var(--gold))}
+#bsTeamButtons .btn:hover{border-color:var(--rvLine2)}
+#bsTeamButtons .btn[style*="outline"]{border-color:var(--gold);background:rgba(227,179,76,.08)}
+#bsTeamButtons .btn > span:last-child{margin-left:auto}
+#bsFinalResult .copy-line{border-radius:12px;background:var(--rvS2);border:1px solid var(--rvLine);padding:10px 14px;font-family:Archivo,sans-serif;transition:border-color .2s}
+#bsFinalResult .copy-line:hover{border-color:var(--gold);background:var(--rvS2)}
+#bsFinalResult .copy-line .mono{font-size:22px!important;font-stretch:72%;color:var(--rvGold2)!important}
+#bsFinalResult > div:first-child{background:none!important;border:0!important;padding:0!important}
+#bsFinalResult strong{font-family:Archivo,sans-serif}
+/* convergence: one lane per leader, all meeting on the landing line */
+.rvConv{position:relative;overflow:hidden;margin:0 0 16px;padding:18px;border-radius:16px;background:rgba(13,10,8,.55);border:1px solid var(--rvLine)}
+.rvLand{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px}
+.rvBig{font-size:56px;line-height:.9;font-weight:800;font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--text)}
+.rvSubT{font-size:13px;color:var(--rvTx2)}
+.rvRing{position:relative;width:140px;height:140px;flex-shrink:0}
+.rvRing svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.rvRing .rb{fill:none;stroke:var(--rvS3);stroke-width:8}
+.rvRing .rf{fill:none;stroke:url(#rvRgr);stroke-width:8;stroke-linecap:round;stroke-dasharray:364.4;transition:stroke-dashoffset .25s linear;filter:drop-shadow(0 0 6px rgba(240,197,107,.45))}
+.rvRing .rn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rvRing .rn span{display:inline-block;font-size:38px;line-height:1;font-weight:800;font-stretch:72%;color:var(--rvGold2)}
+.rvRing .rn small{font-size:12px;color:var(--rvTx2)}
+.rvFlipA{animation:rvFlipA .38s var(--rvEase)}.rvFlipB{animation:rvFlipB .38s var(--rvEase)}
+@keyframes rvFlipA{from{transform:translateY(-40%);opacity:.15;filter:blur(3px)}}
+@keyframes rvFlipB{from{transform:translateY(-40%);opacity:.15;filter:blur(3px)}}
+.rvLane{display:grid;grid-template-columns:minmax(90px,150px) 1fr 104px;gap:14px;align-items:center;margin-bottom:12px}
+.rvLane b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rvLane small{font-size:12px;color:var(--rvTx2)}
+.rvTrack{position:relative;height:26px;border-radius:8px;background:var(--rvS2)}
+.rvTrack .rz{position:absolute;top:11px;height:4px;border-radius:999px;background:rgba(217,166,72,.18)}
+.rvTrack .run{position:absolute;top:9px;height:8px;border-radius:999px;background:linear-gradient(90deg,#b8423a,#f0c56b,#b8423a);background-size:200% 100%;animation:rvFlow 1.1s linear infinite;transition:width .25s linear;box-shadow:0 0 10px rgba(240,197,107,.35)}
+.rvTrack .run.rally{background:repeating-linear-gradient(90deg,rgba(240,197,107,.55) 0 6px,rgba(240,197,107,.15) 6px 12px);background-size:24px 100%;box-shadow:none}
+@keyframes rvFlow{to{background-position:-200% 0}}
+.rvTrack .lt{position:absolute;top:4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#0d0a08;border:3px solid #b8423a;transition:background .3s}
+.rvTrack .lt.go{background:#b8423a}
+.rvTrack .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);opacity:.55;transition:left .25s linear}
+.rvTrack .ld{position:absolute;right:0;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--rvGold2);box-shadow:0 0 12px rgba(240,197,107,.7);animation:rvLdp 1.6s ease-in-out infinite}
+@keyframes rvLdp{50%{box-shadow:0 0 4px rgba(240,197,107,.3)}}
+.rvSt{justify-self:end;min-width:96px;text-align:center;padding:6px 8px;border-radius:9px;font-size:13px;font-weight:700;background:var(--rvS2);color:var(--rvTx2)}
+.rvSt.soon{background:var(--gold);color:var(--rvInk);animation:rvBlink 1s ease-in-out infinite}
+.rvSt.rally{background:rgba(217,166,72,.14);color:var(--rvGold2)}
+.rvSt.go{background:rgba(77,179,132,.16);color:#7fd3a8}.rvSt.done{background:transparent;color:var(--text3)}
+@keyframes rvBlink{50%{filter:brightness(1.25)}}
+.rvAxis{display:grid;grid-template-columns:minmax(90px,150px) 1fr 104px;gap:14px;font-size:12px;color:var(--text3)}
+.rvAxis div{display:flex;justify-content:space-between}
+.rvBurst{position:absolute;top:13px;width:0;height:0;z-index:2}
+.rvBurst i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;border:2px solid #f0c56b;animation:rvRing1 .9s ease-out forwards}
+.rvBurst b{position:absolute;left:-2px;top:-2px;width:5px;height:5px;border-radius:50%;background:#ffd98a;box-shadow:0 0 8px #ffb347;animation:rvSpark .85s var(--rvEase) forwards}
+@keyframes rvRing1{from{transform:scale(.3);opacity:1}to{transform:scale(2.8);opacity:0}}
+@keyframes rvSpark{from{transform:rotate(var(--r)) translateX(0);opacity:1}to{transform:rotate(var(--r)) translateX(38px);opacity:0}}
+.rvShock{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
+.rvShock::before{content:"";position:absolute;top:0;bottom:0;right:122px;width:4px;background:#f0c56b;box-shadow:0 0 40px 18px rgba(240,197,107,.55);animation:rvShockW 1.4s ease-out forwards}
+@keyframes rvShockW{from{opacity:1;transform:scaleX(1)}to{opacity:0;transform:scaleX(80)}}
+.rvShock b{font-size:72px;font-weight:900;font-stretch:120%;color:#f0c56b;text-shadow:0 0 34px rgba(240,197,107,.6);animation:rvLandTxt 1.5s var(--rvEase) forwards}
+@keyframes rvLandTxt{0%{transform:scale(.6);opacity:0}22%{transform:scale(1.05);opacity:1}75%{opacity:1}100%{transform:scale(1.18);opacity:0}}
+.rvLive{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(217,166,72,.14);color:var(--rvGold2)}
+.rvLive.on{background:rgba(184,66,58,.2);color:#ff9a8e}
+#bsPetPlanList > div[style*="padding"]{border-radius:12px!important;background:var(--rvWell)!important;border-color:var(--rvLine)!important}
+#bsPetSelChips > span{min-height:32px;display:inline-flex;align-items:center;font-family:Archivo,sans-serif;font-weight:600}
+
+/* ═══ Ministers ═══ */
+.ms2head{border-radius:20px;margin-bottom:16px;padding:18px 22px}
+.ms2id{margin-bottom:12px}
+.ms2crest,.ms2title{display:none}
+.ms2who{font-size:13.5px;color:var(--rvTx2)}
+.ms2dl{border-radius:14px;padding:12px 16px}
+.ms2dl .ms2dlv{font-size:22px;font-weight:800;font-stretch:76%;color:var(--rvGold2)}
+.ms2dl .ms2dlt{font-size:12.5px}
+#msScheduleStrip{border-top-color:var(--rvLine)!important}
+#msScheduleStrip > div:last-child > div{border-radius:14px!important;background:var(--rvWell)!important;transition:transform .3s var(--rvEase),border-color .3s}
+#msScheduleStrip > div:last-child > div:hover{transform:translateY(-2px)}
+.ms2stepper{gap:6px;padding:0;margin-bottom:16px}
+.ms2stepper .ms-step-tab{min-height:64px;padding:10px 4px!important;border-radius:14px!important;border:1px solid var(--rvLine)!important;background:var(--rvWell)!important;transition:border-color .3s,background .3s}
+.ms2stepper .ms-step-tab.active{border-color:var(--gold)!important;background:rgba(217,166,72,.08)!important}
+.ms2stepper .ms-step-tab .ms2lab{font-family:Archivo,sans-serif;font-size:12.5px;letter-spacing:0;color:var(--rvTx2)}
+.ms2stepper .ms-step-tab .ms2line{visibility:hidden}
+#page-minister.rvManage .ms2stepper{display:none}
+.ms2stepper .ms-step-tab .ms2dot{font-family:Archivo,sans-serif;font-size:13px}
+#msStepTab5{display:none!important}
+.ms-slot-btn{border-radius:10px;font-family:Archivo,sans-serif;font-size:13px;font-weight:600;font-stretch:88%}
+.ms-slot-btn.selected{background:rgba(217,166,72,.2);color:var(--rvGold2);border-color:var(--gold)}
+#msSlotGrid .ms-slot-btn.rvWave{animation:rvWave .5s var(--rvEase) both}
+@keyframes rvWave{0%{transform:scale(.85);box-shadow:0 0 0 0 rgba(240,197,107,.6)}60%{transform:scale(1.05)}100%{transform:none;box-shadow:0 0 0 8px rgba(240,197,107,0)}}
+#msBoardPickGrid > *{border-radius:16px!important}
+.rvConfetti{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden}
+.rvConfetti i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;animation:rvFall var(--d) cubic-bezier(.25,.6,.4,1) var(--dl) forwards}
+@keyframes rvFall{to{transform:translate(var(--dx),108vh) rotate(var(--rot));opacity:.9}}
+
+/* ═══ Kingdom, Lookup, Scout, Admin, Attendance ═══ */
+.kdRow,.kdAllyRow,.lkRow,.rsRow{border-radius:12px}
+.kdRow{animation:rvRise .5s var(--rvEase) both}
+.kdRow:nth-child(2){animation-delay:.03s}.kdRow:nth-child(3){animation-delay:.06s}.kdRow:nth-child(4){animation-delay:.09s}.kdRow:nth-child(5){animation-delay:.12s}.kdRow:nth-child(6){animation-delay:.15s}.kdRow:nth-child(7){animation-delay:.18s}.kdRow:nth-child(8){animation-delay:.21s}.kdRow:nth-child(n+9){animation-delay:.24s}
+.lkSync{border-radius:999px}
+.lkBar input{min-height:46px}
+.sc2Form input{font-family:Archivo,sans-serif;font-stretch:80%;font-weight:800}
+.sc2Spin{position:relative;width:96px;height:96px;margin:0 auto 14px;border:1px solid rgba(217,166,72,.35);border-radius:50%;background:radial-gradient(circle,transparent 0 30%,rgba(217,166,72,.18) 31% 32%,transparent 33% 62%,rgba(217,166,72,.18) 63% 64%,transparent 65%),conic-gradient(from var(--rvAng),transparent 0 72%,rgba(240,197,107,.05) 75%,rgba(240,197,107,.55) 100%);animation:rvSpin 1.8s linear infinite}
+.sc2Spin::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#f0c56b;box-shadow:0 0 10px #f0c56b}
+.sc2Hero{border-radius:22px}
+.rvScr{position:relative;color:transparent!important}
+.rvScr::after{content:attr(data-scr);position:absolute;left:0;top:0;white-space:nowrap;color:#eadfc9}
+.rvGauge{display:flex;flex-direction:column;align-items:center}
+.rvGauge svg{overflow:visible}
+.rvGauge .ndl{transform-origin:60px 60px;transition:transform 1.4s cubic-bezier(.34,1.3,.64,1)}
+.attSec > .card:first-child{background:none!important}
+
+/* ═══ Home ═══ */
+#page-home .rvSplit{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.rvGrid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.rvPh2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:14px}
+.rvPh2 .rvH2{margin:0}
+.rvLink{color:var(--rvGold2);font-size:13.5px;font-weight:600;background:none;border:0;cursor:pointer;padding:0;font-family:Archivo,sans-serif}
+.rvLink:hover{color:#f3e7cf}
+.rvRib{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:4px 0 26px}
+.rvRib .d{position:relative;height:10px;border-radius:5px;background:var(--rvS3);transform-origin:left;animation:rvGrow .5s var(--rvEase) both}
+.rvRib .d:nth-child(2){animation-delay:.08s}.rvRib .d:nth-child(3){animation-delay:.16s}.rvRib .d:nth-child(4){animation-delay:.24s}.rvRib .d:nth-child(5){animation-delay:.32s}.rvRib .d:nth-child(6){animation-delay:.4s}
+.rvRib .d.done{background:rgba(217,166,72,.5)}.rvRib .d.bat{background:rgba(184,66,58,.45)}
+.rvRib .d em{position:absolute;top:16px;left:0;font-style:normal;font-size:12.5px;color:var(--text3);white-space:nowrap}
+.rvRib .d em.b{color:var(--rvGold2)}
+.rvNeedle{position:absolute;top:-2px;width:3px;height:18px;border-radius:2px;background:var(--rvGold2);box-shadow:0 0 0 4px rgba(240,197,107,.18);animation:rvNeedle 1.1s cubic-bezier(.34,1.3,.64,1) .5s both}
+@keyframes rvNeedle{from{transform:translateY(-14px) scaleY(.2);opacity:0}}
+@keyframes rvGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.rvAgenda{position:relative;padding-left:22px;display:flex;flex-direction:column}
+.rvAgenda::before{content:"";position:absolute;left:5px;top:20px;bottom:20px;width:2px;border-radius:2px;background:linear-gradient(180deg,var(--rvGold2),rgba(217,166,72,.15));transform-origin:top;animation:rvLineDown 1.1s var(--rvEase) .2s both}
+@keyframes rvLineDown{from{transform:scaleY(0)}}
+.rvAg{position:relative;display:grid;grid-template-columns:118px 1fr auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rvLine)}
+.rvAg:last-child{border-bottom:0}
+.rvAg::before{content:"";position:absolute;left:-21px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#0d0a08;border:2px solid var(--gold);animation:rvPop .45s cubic-bezier(.34,1.56,.64,1) both}
+.rvAg:nth-child(1)::before{background:var(--rvGold2);animation:rvPop .45s cubic-bezier(.34,1.56,.64,1) .35s both,rvPing2 2s ease-out 1s infinite}
+.rvAg:nth-child(2)::before{animation-delay:.55s}.rvAg:nth-child(3)::before{animation-delay:.75s}.rvAg:nth-child(n+4)::before{animation-delay:.95s}
+@keyframes rvPing2{70%{box-shadow:0 0 0 10px rgba(240,197,107,0)}0%{box-shadow:0 0 0 0 rgba(240,197,107,.5)}100%{box-shadow:0 0 0 0 rgba(240,197,107,0)}}
+.rvAg time{font-size:30px;line-height:1;font-weight:800;font-stretch:72%}
+.rvAg time small{display:block;font-size:12px;font-weight:600;font-stretch:100%;color:var(--text3);margin-top:4px}
+.rvAg b{display:block;font-size:15px}
+.rvAg:first-child time{color:var(--gold)}
+.rvAg .rvSubT{display:block}
+.rvKv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rvKv b{display:block;font-size:26px;line-height:1.1;font-weight:800;font-stretch:74%}
+.rvKv span{font-size:12.5px;color:var(--rvTx2)}
+.rvLi{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--rvLine);font-size:14px}.rvLi:last-child{border-bottom:0}
+.rvBar{height:8px;border-radius:999px;background:var(--rvS3);overflow:hidden;flex:1}
+.rvBar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#b8423a,#f0c56b);transform-origin:left;animation:rvGrow .7s var(--rvEase) both}
+.rvTag{font-weight:700;color:var(--gold)}
+.rvAv{width:52px;height:52px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;color:var(--rvInk);background:var(--gold);overflow:hidden}
+.rvAv img{width:100%;height:100%;object-fit:cover}
+.rvPet{display:flex;align-items:center;gap:10px;margin:14px 0;padding:10px 12px;border-radius:12px;background:rgba(180,140,255,.1);color:#cdb6ff}
+.rvPill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.rvPill.warn{background:rgba(217,166,72,.14);color:var(--rvGold2)}.rvPill.ok{background:rgba(62,207,130,.12);color:#6fe0a5}.rvPill.mute{background:rgba(165,148,122,.14);color:var(--rvTx2)}
+.rvEmpty{color:var(--rvTx2);font-size:14px}
+.rvTick{display:inline-block;animation:rvFlipA .35s var(--rvEase)}.rvTock{display:inline-block;animation:rvFlipB .35s var(--rvEase)}
+
+/* ═══ Login: crest draws itself, then the app wipes in ═══ */
+.lgWrap{border-radius:22px;border-color:var(--rvLine)}
+.lgWord{font-family:Archivo,sans-serif;font-weight:900;font-stretch:120%;letter-spacing:-.01em}
+.lgKicker,.lgTag{font-family:Archivo,sans-serif;letter-spacing:.02em;text-transform:none}
+.lgQ{font-family:Archivo,sans-serif;font-weight:700;font-stretch:110%;color:var(--text)}
+.lgPri{border-radius:12px;font-family:Archivo,sans-serif;background:linear-gradient(180deg,#b8423a,#8a2621)}
+.lgInput{border-radius:12px;font-family:Archivo,sans-serif;font-weight:700;font-stretch:88%}
+.lg2Pad button{font-family:Archivo,sans-serif;font-stretch:80%;font-weight:700}
+.lgCrest svg path{stroke-dasharray:240;stroke-dashoffset:240;animation:rvDraw 1.6s var(--rvEase) .2s forwards}
+@keyframes rvDraw{to{stroke-dashoffset:0}}
+@property --rvWr{syntax:'<length>';inherits:false;initial-value:0px}
+.rvWipe{position:fixed;inset:0;z-index:9995;pointer-events:none;background:#0d0a08;-webkit-mask:radial-gradient(circle at var(--wx,50%) var(--wy,50%),transparent var(--rvWr),#000 calc(var(--rvWr) + 1px));mask:radial-gradient(circle at var(--wx,50%) var(--wy,50%),transparent var(--rvWr),#000 calc(var(--rvWr) + 1px));animation:rvWipe .9s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes rvWipe{to{--rvWr:160vmax}}
+
+/* ═══ responsive ═══ */
+@media (max-width:1100px){.rvCols,.rvLaunchGrid,#page-home .rvSplit{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.page{padding:20px 14px 48px}.rvH1,.lkTitle{font-size:28px}.rvBig{font-size:44px}.rvRing{width:112px;height:112px}.rvRing .rn span{font-size:30px}
+  .rvLane,.rvAxis{grid-template-columns:84px 1fr 88px;gap:8px}.rvSt{min-width:84px;font-size:12px}
+  #bsTurretGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"n e" "w s"}
+  #bsTurretGrid::before,#bsTurretGrid::after{display:none}
+  .rvAg{grid-template-columns:84px 1fr;gap:12px}.rvAg > :last-child:not(:nth-child(2)){grid-column:2}.rvAg time{font-size:24px}
+  .ms2stepper .ms-step-tab .ms2lab{font-size:11px}
+  .card,.bs4card,.bs4console,.bstatCard,.ms2head,.rvPanel{padding:16px}
+  .rvConv{padding:14px}.rvLand{flex-wrap:nowrap;align-items:center;gap:10px}.rvBig{font-size:36px}.rvRing{width:92px;height:92px}.rvRing .rn span{font-size:24px}.rvRing .rn small{font-size:10.5px}
+  .rvLane{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}.rvLane > .rvTrack{grid-column:1/-1;grid-row:2}.rvAxis{grid-template-columns:minmax(0,1fr)}.rvAxis > span{display:none}
+  .rvRib .d em{display:none}.rvRib .d em.t{display:block}.rvRib .d:nth-child(n+4) em.t{left:auto;right:0}}
+@media (prefers-reduced-motion:reduce){.rvAmb{display:none}.rvBeam{animation:none}}
+</style>
 <script id="mxJS">
 (function(){
   'use strict';
@@ -8677,15 +9044,513 @@ b.e,em.e{color:#ff9a8e;font-style:normal}b.o,em.o{color:#6fe0a5;font-style:norma
     shell(); kvkRing(); embers();
     after('showPageDirect', function(p){ enter(p); setTimeout(refreshIndicators, 0); });
     after('updateKvK', kvkRing);
-    after('bsShowTab', function(){ setTimeout(refreshIndicators, 0); landTick(); });
+    after('bsShowTab', function(){ setTimeout(refreshIndicators, 0); });
     after('admTab', function(){ setTimeout(refreshIndicators, 0); });
     after('attType', function(){ setTimeout(refreshIndicators, 0); });
     after('msGoStep', function(n){ if(n === 4) MSX.ripple = true; msAfterGrid(); });
     around('msTogglePick', function(run, args){ MSX.pop = args[0]; var r = run(); msAfterGrid(); return r; });
     after('msRenderSlotGrid', msAfterGrid);
-    setInterval(landTick, 250);
     window.addEventListener('resize', refreshIndicators);
     setTimeout(refreshIndicators, 300);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script id="rvJS">
+(function(){
+  'use strict';
+  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var RV = { px: null, py: null, scoutSeen: null, msLast: 0, homeAt: 0, kdLoading: false, evLoading: false, adm: null, admAt: 0 };
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return typeof lg2Esc === 'function' ? lg2Esc(s) : String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function pad(n){ return String(n).padStart(2, '0'); }
+  function nowMs(){ return typeof nowSync === 'function' ? nowSync() : Date.now(); }
+  function after(name, hook){
+    var orig = window[name]; if(typeof orig !== 'function' || orig._rv) return;
+    var w = function(){ var r = orig.apply(this, arguments); try{ hook.apply(this, arguments); }catch(e){} return r; };
+    w._rv = true; w._mx = orig._mx; window[name] = w;
+  }
+  function around(name, fn){
+    var orig = window[name]; if(typeof orig !== 'function' || orig._rv) return;
+    var w = function(){ var self = this, args = arguments; return fn(function(){ return orig.apply(self, args); }, args); };
+    w._rv = true; w._mx = orig._mx; window[name] = w;
+  }
+  function pageOn(p){ var el = $('page-' + p); return !!(el && el.classList.contains('active')); }
+  function rnd(i, n){ var x = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+  // ── widget percent by level (18500 raw = 15% at level 10) ──
+  var WIDGET_PCT = { 1: 0, 2: 5, 3: 5, 4: 7.5, 5: 7.5, 6: 10, 7: 10, 8: 12.5, 9: 12.5, 10: 15 };
+  window.rvWidgetPct = function(level, raw){
+    var p = WIDGET_PCT[Number(level)];
+    if(p == null){ var v = Number(raw); if(!isFinite(v)) return String(raw); p = Math.round(v / 18500 * 15 * 2) / 2; }
+    return p + '%';
+  };
+
+  // ── ambient layer: auroras, embers, red edge for the last seconds ──
+  function ambient(){
+    if($('rvAmb')) return;
+    var h = '<i class="rvAur rvA1"></i><i class="rvAur rvA2"></i><i class="rvHotV"></i>';
+    if(!RM) for(var i = 0; i < 22; i++){
+      h += '<i class="rvEmber" style="--x:' + (rnd(i, 1) * 100).toFixed(1) + '%;--d:' + (10 + rnd(i, 2) * 12).toFixed(1) + 's;--dl:-' + (rnd(i, 3) * 20).toFixed(1)
+        + 's;--sx:' + ((rnd(i, 4) - 0.5) * 140).toFixed(0) + 'px;--sz:' + (2 + rnd(i, 5) * 2.6).toFixed(1) + 'px"></i>';
+    }
+    var d = document.createElement('div'); d.id = 'rvAmb'; d.className = 'rvAmb'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = h;
+    document.body.insertBefore(d, document.body.firstChild);
+  }
+
+  // ── pointer kit: spotlight on panels, ripple from the tap point ──
+  var SPOT = '.card,.bs4card,.bs4console,.bstatCard,.rvPanel';
+  var RIP = '.btn,.bstatBtnPrimary,.bstatBtnGold,.bstatBtnGhost,.bstatSubtab,.rvSub button,.attPill,.sc2Chip,.lkChip,.ms-slot-btn,.ms-step-tab,.lgPri,.lg2Pad button,.copy-line,.rsRoleBtn,.kdAllyRow,.nav-logo';
+  function spotlight(e){
+    if(e.pointerType && e.pointerType !== 'mouse') return;
+    var p = e.target.closest && e.target.closest(SPOT); if(!p) return;
+    var r = p.getBoundingClientRect();
+    p.style.setProperty('--px', (e.clientX - r.left).toFixed(0) + 'px'); p.style.setProperty('--py', (e.clientY - r.top).toFixed(0) + 'px');
+  }
+  function ripple(e){
+    RV.px = e.clientX; RV.py = e.clientY;
+    if(RM) return;
+    var b = e.target.closest && e.target.closest(RIP); if(!b || b.disabled) return;
+    if(getComputedStyle(b).position === 'static') b.style.position = 'relative';
+    var r = b.getBoundingClientRect(), w = document.createElement('span');
+    w.className = 'rvRip'; w.innerHTML = '<i style="left:' + (e.clientX - r.left).toFixed(0) + 'px;top:' + (e.clientY - r.top).toFixed(0) + 'px"></i>';
+    b.appendChild(w); setTimeout(function(){ if(w.parentNode) w.parentNode.removeChild(w); }, 700);
+  }
+  function beam(host){
+    if(!host || host.querySelector(':scope > .rvBeam')) return;
+    var s = document.createElement('span'); s.className = 'rvBeam'; s.setAttribute('aria-hidden', 'true');
+    s.style.animationDelay = '-' + ((performance.now() % 3400) / 1000).toFixed(2) + 's';  // keep the light's phase across re-renders
+    if(getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    host.appendChild(s);
+  }
+  function countUp(sel, ms){
+    if(RM || typeof mxTween !== 'function') return;
+    document.querySelectorAll(sel).forEach(function(el){ mxTween(el, 0, ms || 900); });
+  }
+  // Decodes the text in place. The real text stays in the DOM; the scramble is drawn by a pseudo-element.
+  function scramble(el){
+    if(!el || RM) return;
+    var full = el.textContent, CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', t0 = performance.now(), id = (el._rvS = (el._rvS || 0) + 1);
+    el.classList.add('rvScr');
+    (function step(t){
+      if(el._rvS !== id) return;
+      var k = Math.min(1, (t - t0) / 700), keep = Math.floor(full.length * k), out = full.slice(0, keep);
+      for(var i = keep; i < full.length; i++) out += full[i] === ' ' ? ' ' : CH[Math.floor(Math.random() * CH.length)];
+      el.setAttribute('data-scr', out);
+      if(k < 1) requestAnimationFrame(step); else { el.classList.remove('rvScr'); el.removeAttribute('data-scr'); }
+    })(t0);
+  }
+  window.rvBeam = beam; window.rvCountUp = countUp;
+
+  // ── Strategy: page head follows the sub-tab; leader cards fly to their new slot ──
+  var STRAT = {
+    setup: ['Battle plan', 'Set this up once before the battle: add your rally leaders, then place each one on a turret or in a team. Launch uses this plan.'],
+    launch: ['Launch', 'Pick a team, choose when the first rally goes, then call out the times. The longest march launches first so every rally lands on the same second.']
+  };
+  function stratHead(){
+    var lp = $('bs4PaneLaunch'), onL = !!(lp && lp.style.display !== 'none'), t = STRAT[onL ? 'launch' : 'setup'];
+    if($('rvStratH1')) $('rvStratH1').textContent = t[0];
+    if($('rvStratLede')) $('rvStratLede').textContent = t[1];
+    if($('rvSubSetup')){ $('rvSubSetup').classList.toggle('on', !onL); $('rvSubSetup').setAttribute('aria-pressed', String(!onL)); }
+    if($('rvSubLaunch')){ $('rvSubLaunch').classList.toggle('on', onL); $('rvSubLaunch').setAttribute('aria-pressed', String(onL)); }
+  }
+  function leaderRects(){
+    var m = {}, n = 0;
+    document.querySelectorAll('#page-strategy [id^="bsleader-"]').forEach(function(el){ if(el.offsetParent){ m[el.id] = el.getBoundingClientRect(); n++; } });
+    return n ? m : null;
+  }
+  function flyLeaders(before){
+    document.querySelectorAll('#page-strategy [id^="bsleader-"]').forEach(function(el){
+      if(!el.offsetParent || !el.animate) return;
+      var a = before[el.id], b = el.getBoundingClientRect();
+      if(!a){ el.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' }); return; }
+      var dx = a.left - b.left, dy = a.top - b.top; if(Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+      el.classList.add('rvFlying');
+      var an = el.animate([{ transform: 'translate(' + dx.toFixed(0) + 'px,' + dy.toFixed(0) + 'px) scale(1.05) rotate(-2deg)', boxShadow: '0 18px 40px rgba(0,0,0,.5),0 0 24px rgba(240,197,107,.45)' },
+        { transform: 'none', boxShadow: '0 6px 16px rgba(0,0,0,.25)' }], { duration: 560, easing: 'cubic-bezier(.55,0,.25,1)' });
+      an.onfinish = function(){ el.classList.remove('rvFlying'); };
+    });
+  }
+  function wrapStrategy(){
+    around('renderBattleStrategy', function(run){
+      var before = (!RM && pageOn('strategy')) ? leaderRects() : null;
+      var r = run();
+      if(before) flyLeaders(before);
+      return r;
+    });
+    after('bsShowTab', stratHead);
+    after('bsRenderTeamButtons', decorateTeams);
+  }
+  function decorateTeams(){
+    var box = $('bsTeamButtons'); if(!box || typeof S === 'undefined') return;
+    box.querySelectorAll('button').forEach(function(b){
+      var m = (b.getAttribute('onclick') || '').match(/bsSelectTeam[(]'([^']+)'/), t = m && (S.teams || []).find(function(x){ return x.id === m[1]; });
+      if(t && t.color) b.style.setProperty('--tc', t.color);
+      if((b.getAttribute('style') || '').indexOf('outline') >= 0) beam(b);
+    });
+  }
+
+  // ── Launch: convergence lanes (replaces the mx landing panel) ──
+  var LAND = { sig: null, total: 1, st: [], shockAt: 0, landed: false, txt: '', flip: 0 };
+  function landData(){
+    if(typeof BS_CALC === 'undefined' || BS_CALC.selectedTeamId == null || typeof S === 'undefined') return null;
+    var t = (S.teams || []).find(function(x){ return x.id === BS_CALC.selectedTeamId; });
+    var fz = !!(BS_CALC.frozen && BS_CALC.frozen.teamId === BS_CALC.selectedTeamId);
+    var rows = fz ? BS_CALC.frozen.results : (t && t._bsLastCalc ? t._bsLastCalc.results : null);
+    if(!rows || !rows.length) return null;
+    var dur = (t && t._bsLastCalc && t._bsLastCalc.dur) || parseInt(($('bsDur') || {}).value, 10) || 300, land = 0;
+    rows.forEach(function(r){ land = Math.max(land, r.launchSec + dur + r.march); });
+    return { rows: rows, dur: dur, land: land, live: fz, name: t ? t.name : '' };
+  }
+  function landShell(host){
+    host.innerHTML = '<span class="rvBeam" aria-hidden="true"></span>'
+      + '<div class="rvLand"><div><div class="rvSubT" data-rv="lbl"></div><div class="rvBig" data-rv="at"></div><div style="margin-top:8px" data-rv="live"></div></div>'
+      + '<div class="rvRing" role="timer" aria-label="Time until landing"><svg viewBox="0 0 140 140" aria-hidden="true"><defs><linearGradient id="rvRgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c56b"></stop><stop offset="1" stop-color="#b8423a"></stop></linearGradient></defs>'
+      + '<circle class="rb" cx="70" cy="70" r="58"></circle><circle class="rf" cx="70" cy="70" r="58" style="stroke-dashoffset:0"></circle></svg><div class="rn"><span data-rv="in">--:--</span><small>to landing</small></div></div></div>'
+      + '<div data-rv="lanes"></div><div class="rvAxis"><span></span><div><span data-rv="nowAt"></span><span>Landing</span></div><span></span></div>';
+  }
+  function mmss(s){ s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + pad(s % 60); }
+  function laneState(r, dur, now){
+    var L = r.launchSec, M = L + dur, A = M + r.march;
+    if(now < L){ var rem = Math.ceil(L - now); return { k: 0, cls: rem <= 10 ? 'soon' : '', txt: rem > 99 ? 'in ' + mmss(rem) : 'in ' + rem + 's' }; }
+    if(now < M) return { k: 1, cls: 'rally', txt: 'Rally ' + mmss(M - now) };
+    if(now < A) return { k: 2, cls: 'go', txt: 'March ' + mmss(A - now) };
+    return { k: 3, cls: 'done', txt: 'Landed' };
+  }
+  function burst(track, left){
+    if(RM) return;
+    var b = document.createElement('span'); b.className = 'rvBurst'; b.style.left = left;
+    var h = '<i></i>'; for(var a = 0; a < 360; a += 45) h += '<b style="--r:' + a + 'deg"></b>';
+    b.innerHTML = h; track.appendChild(b); setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); }, 950);
+  }
+  function lanesHTML(n){
+    var h = ''; for(var i = 0; i < n; i++) h += '<div class="rvLane"><div><b></b><small></small></div><div class="rvTrack"><div class="rz"></div><div class="run rally"></div><div class="run"></div><div class="lt"></div><div class="now"></div><div class="ld"></div></div><div class="rvSt"></div></div>';
+    return h;
+  }
+  function paintLane(el, r, d, now, pos, i){
+    var st = laneState(r, d.dur, now), L = r.launchSec, M = L + d.dur, tr = el.children[1];
+    el.children[0].children[0].textContent = r.name;
+    el.children[0].children[1].textContent = 'march ' + r.march + 's, at ' + (typeof s2hms === 'function' ? s2hms(L) : '');
+    tr.children[0].style.left = pos(L) + '%'; tr.children[0].style.width = Math.max(0, pos(M) - pos(L)).toFixed(2) + '%';
+    tr.children[1].style.left = pos(L) + '%'; tr.children[1].style.width = Math.max(0, pos(Math.min(now, M)) - pos(L)).toFixed(2) + '%';
+    tr.children[2].style.left = pos(M) + '%'; tr.children[2].style.width = Math.max(0, pos(Math.min(now, d.land)) - pos(M)).toFixed(2) + '%';
+    tr.children[3].style.left = pos(L) + '%'; tr.children[3].className = 'lt' + (st.k > 0 ? ' go' : '');
+    tr.children[4].style.left = pos(now) + '%';
+    var c = el.children[2]; c.textContent = st.txt; if(c.className !== 'rvSt ' + st.cls) c.className = 'rvSt ' + st.cls;
+    var prev = LAND.st[i]; LAND.st[i] = st.k;
+    if(d.live && prev === 0 && st.k > 0) burst(tr, pos(L) + '%');
+    return st;
+  }
+  // Piecewise axis: the launch call-outs get 70% of the track, the rally window and march the last 30%.
+  function axis(S0, d){
+    var K = 0; d.rows.forEach(function(r){ K = Math.max(K, r.launchSec); }); K += 8;
+    var split = K > S0 + 1 && K < d.land - 1;
+    return function(t){
+      var v = split ? (t <= K ? 70 * (t - S0) / (K - S0) : 70 + 30 * (t - K) / (d.land - K)) : (t - S0) / (d.land - S0 || 1) * 100;
+      return Math.max(0, Math.min(100, v));
+    };
+  }
+  function landTick(){
+    var res = $('bsFinalResult'), pane = $('bs4PaneLaunch');
+    var visible = !!(res && pane && pane.style.display !== 'none' && pageOn('strategy') && !(typeof BS_MULTI !== 'undefined' && BS_MULTI.open));
+    var host = $('rvConv'), d = visible ? landData() : null;
+    if(!d){ document.body.classList.remove('rvHot'); if(host && visible) host.parentNode.removeChild(host); return; }
+    if(!host){ host = document.createElement('div'); host.id = 'rvConv'; host.className = 'rvConv'; res.parentNode.insertBefore(host, res); landShell(host); }
+    var now = nowMs() / 1000, left = d.land - now;
+    var sig = BS_CALC.selectedTeamId + '|' + d.live + '|' + d.rows.length + '|' + (d.live ? d.land : '');
+    if(sig !== LAND.sig){ LAND.sig = sig; LAND.total = Math.max(1, left); LAND.st = []; LAND.landed = left <= 0; }
+    LAND.total = Math.max(LAND.total, left);
+    var S0 = d.land - LAND.total, pos = axis(S0, d);
+    var q = function(k){ return host.querySelector('[data-rv="' + k + '"]'); };
+    q('lbl').textContent = (d.name || 'Team') + ' lands at';
+    q('at').textContent = typeof s2hms === 'function' ? s2hms(Math.round(d.land)) : '';
+    var lv = d.live ? '<span class="rvLive on">Live, copied to chat</span>' : '<span class="rvLive">Preview: times move until you copy</span>';
+    if(q('live')._h !== lv){ q('live').innerHTML = lv; q('live')._h = lv; }
+    var txt = mmss(left), sp = q('in');
+    if(txt !== LAND.txt){ LAND.txt = txt; sp.textContent = txt; if(!RM && d.live){ LAND.flip ^= 1; sp.className = LAND.flip ? 'rvFlipA' : 'rvFlipB'; } }
+    host.querySelector('.rf').style.strokeDashoffset = (364.4 * (1 - Math.max(0, left) / LAND.total)).toFixed(1);
+    q('nowAt').textContent = 'Now ' + (typeof s2hms === 'function' ? s2hms(Math.floor(now)) : '');
+    var box = q('lanes'); if(box.children.length !== d.rows.length) box.innerHTML = lanesHTML(d.rows.length);
+    var hot = false;
+    d.rows.forEach(function(r, i){ var st = paintLane(box.children[i], r, d, now, pos, i); if(d.live && st.cls === 'soon') hot = true; });
+    document.body.classList.toggle('rvHot', hot && !RM);
+    if(d.live && left <= 0 && !LAND.landed){ LAND.landed = true; shock(host); }
+    if(left > 0) LAND.landed = false;
+  }
+  function shock(host){
+    if(RM) return;
+    var s = document.createElement('div'); s.className = 'rvShock'; s.setAttribute('aria-live', 'polite'); s.innerHTML = '<b>Landed</b>';
+    host.appendChild(s); setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); }, 1600);
+  }
+
+  // ── Ministers: head + sub-nav, confetti on submit, wave on range pick ──
+  function msHead(){
+    var m5 = $('msStepTab5'), canManage = !!(m5 && m5.style.display !== 'none') || (typeof msCanAccessResults === 'function' && msCanAccessResults());
+    var nav = $('rvMsSub'); if(nav) nav.style.display = canManage ? '' : 'none';
+    var s5 = $('msStep5'), onM = !!(s5 && s5.style.display === 'block');
+    if($('page-minister')) $('page-minister').classList.toggle('rvManage', onM);
+    if(typeof MS !== 'undefined' && MS._currentStep >= 0 && MS._currentStep <= 4) RV.msLast = MS._currentStep;
+    if($('rvMsSignup')){ $('rvMsSignup').classList.toggle('on', !onM); $('rvMsSignup').setAttribute('aria-pressed', String(!onM)); }
+    if($('rvMsManage')){ $('rvMsManage').classList.toggle('on', onM); $('rvMsManage').setAttribute('aria-pressed', String(onM)); }
+    if($('rvMsH1')) $('rvMsH1').textContent = onM ? 'Manage spots' : 'Minister spots';
+    if($('rvMsLede')) $('rvMsLede').textContent = onM
+      ? 'Check the automatic assignment and fix it by hand. Every change is saved for everyone.'
+      : 'Apply for a half-hour minister buff on each board. Spots are handed out automatically when the board closes, ranked by the speedups you commit.';
+  }
+  window.rvMsSignup = function(){
+    if(typeof MS === 'undefined') return;
+    if(MS._submittedEntry && !MS._editing) return msGoStep(0);
+    var hasBoards = !!(MS.draft && MS.draft.boards && MS.draft.boards.length);
+    if(hasBoards && RV.msLast >= 1 && RV.msLast <= 4) return msGoStep(RV.msLast);
+    msGoApply();
+  };
+  function confetti(){
+    if(RM) return;
+    var C = ['#f0c56b', '#d9a648', '#b8423a', '#6fe0a5', '#eadfc9', '#e08d5e'], h = '';
+    for(var i = 0; i < 90; i++){
+      h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + C[i % C.length] + ';--dx:' + ((Math.random() - 0.5) * 260).toFixed(0) + 'px;--rot:' + (Math.random() * 900 - 450).toFixed(0)
+        + 'deg;--d:' + (1.6 + Math.random() * 1.3).toFixed(2) + 's;--dl:' + (Math.random() * 0.35).toFixed(2) + 's"></i>';
+    }
+    var c = document.createElement('div'); c.className = 'rvConfetti'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = h;
+    document.body.appendChild(c); setTimeout(function(){ if(c.parentNode) c.parentNode.removeChild(c); }, 3600);
+  }
+  window.rvConfetti = confetti;
+  function wave(){
+    if(RM) return;
+    document.querySelectorAll('#msSlotGrid .ms-slot-btn.selected').forEach(function(b, i){
+      b.classList.remove('rvWave'); void b.offsetWidth; b.style.animationDelay = (i * 25) + 'ms'; b.classList.add('rvWave');
+    });
+  }
+  function wrapMinisters(){
+    ['msGoStep', 'msOpenManage', 'msGoApply', 'msShowBoardPick', 'msRenderStepTabs', 'msShowOverview'].forEach(function(n){ after(n, msHead); });
+    around('msSubmitEntry', function(run){ var before = typeof MS !== 'undefined' ? MS._submittedEntry : null; var r = run(); if(typeof MS !== 'undefined' && MS._submittedEntry && MS._submittedEntry !== before) confetti(); return r; });
+    after('msSelectRange', wave);
+  }
+
+  // ── Kingdom + Scout ──
+  function scoutFx(){
+    if(typeof SC2 === 'undefined' || !SC2.data || SC2.data === RV.scoutSeen) return;
+    RV.scoutSeen = SC2.data;
+    scramble(document.querySelector('#sc2Head .sc2Name'));
+    countUp('#sc2Head .sc2Big', 1100);
+    gauge();
+  }
+  function gauge(){
+    var hr = document.querySelector('#sc2Head .sc2HeroR'); if(!hr || hr.querySelector('.rvGauge')) return;
+    var bigs = hr.querySelectorAll('.sc2Big'); if(bigs.length < 2) return;
+    var tot = parseFloat(bigs[1].textContent); if(!(tot > 0)) return;
+    var ang = Math.max(-90, Math.min(90, Math.log(tot) / Math.LN2 * 90));
+    var g = document.createElement('div'); g.className = 'rvGauge'; g.setAttribute('aria-hidden', 'true');
+    g.innerHTML = '<svg width="120" height="70" viewBox="0 0 120 70"><defs><linearGradient id="rvGg" x1="0" x2="1"><stop offset="0" stop-color="#3ecf82"></stop><stop offset=".5" stop-color="#f0c56b"></stop><stop offset="1" stop-color="#b8423a"></stop></linearGradient></defs>'
+      + '<path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="url(#rvGg)" stroke-width="10" stroke-linecap="round"></path>'
+      + '<g class="ndl" style="transform:rotate(-90deg)"><path d="M60 60 L60 18" stroke="#eadfc9" stroke-width="3" stroke-linecap="round"></path><circle cx="60" cy="60" r="6" fill="#eadfc9"></circle></g></svg><div class="sc2Sub">power vs 1057</div>';
+    hr.insertBefore(g, hr.firstChild);
+    var n = g.querySelector('.ndl'); requestAnimationFrame(function(){ requestAnimationFrame(function(){ n.style.transform = 'rotate(' + ang.toFixed(1) + 'deg)'; }); });
+  }
+
+  // ── Home ──
+  var DAYMS = 86400000, MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function hhmm(ms){ var d = new Date(ms); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); }
+  function dayLbl(ms, now){
+    var a = Math.floor(ms / DAYMS), b = Math.floor(now / DAYMS), d = new Date(ms);
+    if(a === b) return 'today'; if(a === b + 1) return 'tomorrow';
+    return WD[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()];
+  }
+  function dur(ms){
+    var s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    if(d) return d + 'd ' + h + 'h'; if(h) return h + 'h ' + pad(m) + 'm'; return m + 'm ' + pad(s % 60) + 's';
+  }
+  function kvkWindow(now){
+    var ph = typeof kvkPhase === 'function' ? kvkPhase(now) : null;
+    if(ph) return ph;
+    var day1 = typeof nextKvKStart === 'function' ? nextKvKStart(now) : (typeof currentKvKDay1 === 'function' ? currentKvKDay1(now) : now);
+    return { day1: day1, dayIndex: 0, isBattleDay: false, label: 'Between KvKs', battleStart: day1 + KVK.PREP_DAYS * DAYMS, end: day1 + KVK.TOTAL_DAYS * DAYMS, between: true };
+  }
+  var BOARD_ORDER = ['buildings', 'research', 'troops'];
+  function boardLabel(b){ return (typeof MS_BOARD_META !== 'undefined' && MS_BOARD_META[b]) ? MS_BOARD_META[b].label : b; }
+  function myEntry(){ return (typeof MS !== 'undefined' && MS.submissionsByPlayer && AUTH.pid) ? MS.submissionsByPlayer[AUTH.pid] || null : null; }
+  function myLeader(){ return (typeof S !== 'undefined' && AUTH.pid) ? (S.leaders || []).find(function(l){ return String(l.playerId || '') === String(AUTH.pid); }) || null : null; }
+  function homeHead(w, now){
+    var h1 = w.between ? 'Between KvKs' : w.isBattleDay ? 'Battle day' : 'Prep day ' + w.dayIndex, lede;
+    if(w.between) lede = 'The next KvK starts ' + dayLbl(w.day1, now) + ' at 00:00 UTC. Minister signups open now.';
+    else if(w.isBattleDay) lede = 'Battle day ends at 00:00 UTC, in ' + dur(w.end - now) + '. Launch times are on the Strategy page.';
+    else lede = 'Battle day starts ' + dayLbl(w.battleStart, now) + ' at 00:00 UTC, in ' + dur(w.battleStart - now) + '.';
+    $('rvHomeH1').textContent = h1; $('rvHomeLede').textContent = lede;
+    $('rvHomeKvkT').textContent = w.between ? 'Next KvK' : 'This KvK';
+  }
+  function homeRib(w, now){
+    var BD = KVK.BOARD_DAY || {}, byDay = {}, h = '';
+    BOARD_ORDER.forEach(function(b){ if(BD[b] != null) byDay[BD[b]] = boardLabel(b); });
+    for(var i = 0; i < 6; i++){
+      var cls = 'd' + (i === 5 ? ' bat' : '') + (!w.between && i < w.dayIndex - 1 ? ' done' : ''), lab = i === 5 ? 'Battle day' : (byDay[i] || 'Day ' + (i + 1));
+      if(!w.between && i === w.dayIndex - 1) lab += ', today';
+      var ec = (byDay[i] || i === 5 ? 'b' : '') + (!w.between && i === w.dayIndex - 1 ? ' t' : '');
+      h += '<div class="' + cls + '"><em' + (ec ? ' class="' + ec.trim() + '"' : '') + '>' + esc(lab) + '</em></div>';
+    }
+    if(!w.between){ var f = Math.max(0, Math.min(6, (now - w.day1) / DAYMS)); h += '<div class="rvNeedle" style="left:calc(' + (f / 6 * 100).toFixed(2) + '% - 1px)"></div>'; }
+    var rib = $('rvHomeRib'); rib.innerHTML = h;
+    rib.setAttribute('aria-label', w.between ? 'Next KvK cycle, starts ' + dayLbl(w.day1, now) : 'KvK cycle, today is ' + (w.isBattleDay ? 'battle day' : 'prep day ' + w.dayIndex));
+  }
+  function agendaItems(w, now){
+    var items = [], leader = typeof isRallyLeader === 'function' && isRallyLeader(), mine = myEntry();
+    if(typeof bsPetPlans !== 'undefined') bsPetPlans.forEach(function(p){
+      if(p.fired || !(p.targetMs > now)) return;
+      var names = (p.leaderIds || []).map(function(id){ var l = (S.leaders || []).find(function(x){ return x.id === id; }); return l ? l.name : '?'; }).join(', ');
+      items.push({ at: p.targetMs, t: 'Pet plan starts', s: names + ', 2.5 h buff', act: leader ? ['Open plan', 'rvGo(&quot;launch&quot;)', 1] : null });
+    });
+    BOARD_ORDER.forEach(function(b){
+      var dl = typeof msBoardDeadline === 'function' ? msBoardDeadline(b) : null, al = typeof msBoardAllocAt === 'function' ? msBoardAllocAt(b) : null;
+      var applied = !!(mine && (mine.boards || []).indexOf(b) >= 0);
+      if(dl && dl > now) items.push({ at: dl, t: boardLabel(b) + ' signups close', s: applied ? 'Your entry is in' : 'You have not applied for this board', act: applied ? null : ['Apply', 'rvGo(&quot;minister&quot;)', 0] });
+      if(al && al > now) items.push({ at: al, t: boardLabel(b) + ' spots are assigned', s: 'Automatically, from the speedups each player commits', act: null });
+    });
+    var bs = w.between ? w.battleStart : (w.isBattleDay ? null : w.battleStart);
+    if(bs && bs > now){
+      var nT = (S.teams || []).length, nTur = {}; (S.leaders || []).forEach(function(l){ if(l.bsSlot && l.bsSlot.slotType === 'turret') nTur[l.bsSlot.slotId] = 1; });
+      items.push({ at: bs, t: 'Battle day', s: nT + (nT === 1 ? ' team' : ' teams') + ' and ' + Object.keys(nTur).length + ' turrets planned', act: leader ? ['Review plan', 'rvGo(&quot;setup&quot;)', 1] : null });
+    }
+    if(w.between) items.push({ at: w.day1, t: 'KvK starts', s: 'Prep day 1', act: null });
+    return items.sort(function(a, b){ return a.at - b.at; }).slice(0, 5);
+  }
+  function homeAgenda(w, now){
+    var items = agendaItems(w, now);
+    $('rvHomeAgenda').innerHTML = items.length ? items.map(function(it, i){
+      var when = i === 0 ? 'in <span data-rv-cd="' + it.at + '">' + dur(it.at - now) + '</span>' : dayLbl(it.at, now);
+      var act = it.act ? '<button class="btn btn-sm ' + (it.act[2] ? 'btn-ghost' : 'btn-primary') + '" onclick="' + it.act[1] + '">' + it.act[0] + '</button>' : '<span></span>';
+      return '<div class="rvAg"><time>' + hhmm(it.at) + '<small>' + when + '</small></time><div><b>' + esc(it.t) + '</b><span class="rvSubT">' + esc(it.s) + '</span></div>' + act + '</div>';
+    }).join('') : '<div class="rvEmpty">Nothing scheduled yet.</div>';
+  }
+  function homeKingdom(){
+    var el = $('rvHomeKd'), k = typeof KD !== 'undefined' && KD.kingdom && KD.kingdom.overview;
+    var head = '<div class="rvPh2"><h2 class="rvH2">Kingdom</h2><button class="rvLink" onclick="showPage(&quot;kingdom&quot;)">Open</button></div>';
+    if(!k){
+      el.innerHTML = head + '<div class="rvEmpty">' + (RV.kdLoading ? 'Loading kingdom data.' : 'No kingdom data yet. An admin can press Sync now on the Admin page.') + '</div>';
+      if(!RV.kdLoading && typeof kdGet === 'function' && typeof KD !== 'undefined' && !KD._rvTried){ KD._rvTried = true; RV.kdLoading = true;
+        kdGet('/mp/kingdom').then(function(d){ RV.kdLoading = false; if(d && d.ok){ KD.kingdom = d.kingdom; KD.alliances = d.alliances; } if(pageOn('home')) homeKingdom(); }); }
+      return;
+    }
+    el.innerHTML = head + '<div class="rvKv">'
+      + '<div><b class="rvCount">' + esc(kdNum(k.power)) + '</b><span>total power, world #' + esc(k.power_rank || '?') + '</span></div>'
+      + '<div><b class="rvCount">+' + esc(kdNum(k.power_gain_7d)) + '</b><span>gained in 7 days</span></div>'
+      + '<div><b class="rvCount">' + esc(kdNum(k.active_7d || 0)) + '</b><span>active this week</span></div>'
+      + '<div><b>' + esc(k.health || '?') + '</b><span>kingdom health</span></div></div>';
+    countUp('#rvHomeKd .rvCount', 1000);
+  }
+  function homeEvents(){
+    var el = $('rvHomeEv'), E = typeof KD !== 'undefined' && KD.events && KD.events.events;
+    if(!E || !E.length){
+      el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">Latest event</h2></div><div class="rvEmpty">' + (RV.evLoading ? 'Loading event results.' : 'No event results yet. They arrive with the nightly sync.') + '</div>';
+      if(!RV.evLoading && typeof kdGet === 'function' && typeof KD !== 'undefined' && !KD._rvEvTried){ KD._rvEvTried = true; RV.evLoading = true;
+        kdGet('/mp/events').then(function(d){ RV.evLoading = false; if(d && d.ok) KD.events = d.data; if(pageOn('home')) homeEvents(); }); }
+      return;
+    }
+    var ev = E[0], tally = {};
+    (ev.rows || []).forEach(function(r){ tally[r.t] = (tally[r.t] || 0) + 1; });
+    var tags = Object.keys(tally).sort(function(a, b){ return tally[b] - tally[a]; }).slice(0, 4), max = tags.length ? tally[tags[0]] : 1;
+    el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">' + esc(ev.title || 'Latest event') + '</h2><button class="rvLink" onclick="rvGo(&quot;events&quot;)">Results</button></div>'
+      + tags.map(function(t){ return '<div class="rvLi"><span class="rvTag" style="width:48px">' + esc(t || '?') + '</span><div class="rvBar"><i style="width:' + (tally[t] / max * 100).toFixed(0) + '%"></i></div><span class="mono">' + tally[t] + ' placed</span></div>'; }).join('');
+  }
+  function homeBattle(now){
+    var el = $('rvHomeBattle'), leader = typeof isRallyLeader === 'function' && isRallyLeader(), l = myLeader();
+    if(!leader && !l){ el.style.display = 'none'; return; }
+    el.style.display = '';
+    var h = '<h2 class="rvH2">You in battle</h2>';
+    if(!l){ el.innerHTML = h + '<p class="rvEmpty" style="margin:0 0 14px">You are not on the battle plan yet.</p><button class="btn btn-ghost" style="width:100%" onclick="rvGo(&quot;setup&quot;)">Open battle plan</button>'; return; }
+    var where = 'Not placed yet', sl = l.bsSlot || {};
+    if(sl.slotType === 'team'){ var t = (S.teams || []).find(function(x){ return x.id === sl.slotId; }); var a = t && (S.alliances || []).find(function(x){ return x.id === t.alliance; }); where = (t ? t.name : 'Team') + (a ? ', ' + a.name : ''); }
+    if(sl.slotType === 'turret' && typeof BS_TURRETS !== 'undefined' && BS_TURRETS[sl.slotId]) where = BS_TURRETS[sl.slotId].name + ' turret';
+    var av = l.avatar ? '<img src="' + esc(l.avatar) + '" alt="">' : esc(String(l.name || '?').charAt(0));
+    var pet = '', p = l.pet || {};
+    var rem = (p.active && p.startMs && typeof PET_DUR !== 'undefined') ? PET_DUR - (now - p.startMs) : 0;
+    if(rem > 0) pet = '<div class="rvPet"><span>Pet buff running</span><b class="mono" style="margin-left:auto;font-size:18px">' + dur(rem) + '</b></div>';
+    else { var plan = typeof bsPetPlans !== 'undefined' && bsPetPlans.find(function(x){ return !x.fired && (x.leaderIds || []).indexOf(l.id) >= 0; });
+      pet = plan ? '<div class="rvPet"><span>Pet plan at</span><b class="mono" style="margin-left:auto;font-size:18px">' + hhmm(plan.targetMs) + '</b></div>' : '<div style="height:14px"></div>'; }
+    el.innerHTML = h + '<div style="display:flex;align-items:center;gap:12px;margin-top:12px"><div class="rvAv">' + av + '</div><div style="min-width:0"><b>' + esc(where) + '</b><div class="rvSubT">' + esc(l.name) + ', march ' + l.march + ' s</div></div></div>'
+      + pet + '<button class="btn btn-primary" style="width:100%" onclick="rvGo(&quot;launch&quot;)">Open launch</button>';
+  }
+  function homeMin(){
+    var el = $('rvHomeMin'), mine = myEntry(), byB = (typeof MS !== 'undefined' && MS._allocByBoard) || {}, now = Date.now();
+    var rows = BOARD_ORDER.map(function(b){
+      var alloc = byB[b], applied = !!(mine && (mine.boards || []).indexOf(b) >= 0), st;
+      var got = alloc && mine && (alloc.assignments || []).find(function(a){ return a.entry && a.entry.ign === mine.ign && a.entry.alliance === mine.alliance; });
+      if(got) st = '<span class="mono" style="color:var(--rvGold2)">' + esc(typeof msSlotDateTimeLabel === 'function' ? msSlotDateTimeLabel(b, got.slot) : '#' + got.slot) + '</span>';
+      else if(alloc && applied) st = '<span class="rvPill mute">No slot</span>';
+      else if(applied) st = '<span class="rvPill ok">Applied</span>';
+      else { var dl = typeof msBoardDeadline === 'function' ? msBoardDeadline(b) : null; st = dl && dl > now ? '<span class="rvPill warn">Not applied</span>' : '<span class="rvPill mute">Closed</span>'; }
+      return '<div class="rvLi"><span style="flex:1">' + esc(boardLabel(b)) + '</span>' + st + '</div>';
+    }).join('');
+    el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">Your minister spots</h2><button class="rvLink" onclick="rvGo(&quot;minister&quot;)">Open</button></div>' + rows;
+  }
+  function homeNeeds(){
+    var el = $('rvHomeNeeds'); if(!(typeof isAdmin === 'function' && isAdmin())){ el.style.display = 'none'; return; }
+    if(!RV.adm || Date.now() - RV.admAt > 60000){
+      RV.admAt = Date.now();
+      fetch('/admin/roster', { headers: stateHeaders({}) }).then(function(r){ return r.json(); }).then(function(d){ if(d && d.ok){ RV.adm = d; if(pageOn('home')) homeNeeds(); } }).catch(function(){});
+      if(!RV.adm) return;
+    }
+    var reqs = (RV.adm.players || []).filter(function(p){ return p.resetReq; }).length, m = RV.adm.meta || {}, ls = m.lastSync || {};
+    var rows = '';
+    if(reqs) rows += '<div class="rvLi"><span style="flex:1">' + reqs + (reqs === 1 ? ' player asked' : ' players asked') + ' for a PIN reset</span><button class="rvLink" onclick="showPage(&quot;admin&quot;)">Review</button></div>';
+    rows += '<div class="rvLi"><span style="flex:1">' + (m.syncedAt ? 'Roster synced ' + esc(typeof lkAgo === 'function' ? lkAgo(m.syncedAt) : '') + ', ' + (ls.joined || 0) + ' joined, ' + (ls.left || 0) + ' left' : 'Roster never synced') + '</span></div>';
+    el.style.display = '';
+    el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">Needs you</h2><span class="rvPill warn">Admin</span></div>' + rows;
+  }
+  function homeRender(){
+    if(!$('page-home')) return;
+    var now = nowMs(), w = kvkWindow(now);
+    RV.homeAt = now;
+    try { homeHead(w, now); homeRib(w, now); homeAgenda(w, now); } catch(e){}
+    try { homeKingdom(); } catch(e){}
+    try { homeEvents(); } catch(e){}
+    try { homeBattle(now); } catch(e){}
+    try { homeMin(); } catch(e){}
+    try { homeNeeds(); } catch(e){}
+  }
+  function homeTick(){
+    if(!pageOn('home')) return;
+    var now = nowMs();
+    if(now - RV.homeAt > 30000) return homeRender();
+    document.querySelectorAll('#page-home [data-rv-cd]').forEach(function(s){
+      var at = Number(s.getAttribute('data-rv-cd')); if(at <= now) return homeRender();
+      s.textContent = dur(at - now);
+    });
+  }
+  window.rvHomeRender = homeRender;
+  window.rvGo = function(where){
+    if(where === 'launch' || where === 'setup'){ showPage('strategy'); if(typeof bsShowTab === 'function') bsShowTab(where); return; }
+    if(where === 'events'){ showPage('kingdom'); if(typeof kdShow === 'function') kdShow('events'); return; }
+    showPage(where);
+  };
+
+  // ── Login: the app wipes in from where you tapped ──
+  function wipe(){
+    if(RM) return;
+    var w = document.createElement('div'); w.className = 'rvWipe'; w.setAttribute('aria-hidden', 'true');
+    if(RV.px != null){ w.style.setProperty('--wx', RV.px + 'px'); w.style.setProperty('--wy', RV.py + 'px'); }
+    document.body.appendChild(w); setTimeout(function(){ if(w.parentNode) w.parentNode.removeChild(w); }, 1000);
+  }
+
+  // ── wire everything ──
+  function init(){
+    ambient();
+    document.addEventListener('pointermove', spotlight, { passive: true });
+    document.addEventListener('pointerdown', ripple, { passive: true });
+    var logo = document.querySelector('.nav-logo');
+    if(logo) logo.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); showPage('home'); } });
+    after('showPageDirect', function(p){
+      if(p === 'home') homeRender();
+      if(p === 'strategy') stratHead();
+      if(p === 'minister') msHead();
+      if(p !== 'strategy') document.body.classList.remove('rvHot');
+    });
+    wrapStrategy(); wrapMinisters();
+    after('kdOverview', function(){ countUp('#kdPane-overview .kdTileV', 900); });
+    after('sc2Render', scoutFx);
+    after('lg2Finish', wipe);
+    stratHead(); msHead();
+    setInterval(landTick, 250);
+    setInterval(homeTick, 1000);
+    if(pageOn('home')) homeRender();
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
