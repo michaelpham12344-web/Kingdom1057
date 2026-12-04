@@ -299,7 +299,7 @@ function msScheduleSrv(now, override){
 function msBoardAllocAtSrv(state, sched, b){
   try {
     var o = state.msBoardAllocAt && state.msBoardAllocAt[b];
-    if(o){ var t = new Date(o).getTime(); if(!isNaN(t)) return t; }
+    if(o){ var t = new Date(o).getTime(); if(!isNaN(t) && t >= sched.openAt) return t; }
   } catch(e){}
   return sched.boards[b] ? sched.boards[b].allocAt : Infinity;
 }
@@ -1089,7 +1089,8 @@ document.addEventListener('touchend',function(e){
 
 <!-- ══════════════════ HOME — default landing after login (revamp) ══════════════════ -->
 <div id="page-home" class="page">
-  <header class="rvHead"><div><h1 class="rvH1" id="rvHomeH1">Kingdom 1057</h1><p class="rvLede" id="rvHomeLede"></p></div></header>
+  <header class="rvHead"><div><h1 class="rvH1" id="rvHomeH1">Kingdom 1057</h1><p class="rvLede" id="rvHomeLede"></p></div>
+    <div class="rvHeadR"><button class="crMeBtn" id="crHomeMe" onclick="showPage('profile')"><span class="crMeAv" id="crHomeAv" aria-hidden="true"></span><span><b>Your profile</b><small id="crHomeMeSub">Account, spots, battle</small></span></button></div></header>
   <div class="rvSplit">
     <section class="rvMain">
       <div class="rvPanel rvCta" id="rvHomeCta" style="display:none"></div>
@@ -1114,6 +1115,23 @@ document.addEventListener('touchend',function(e){
   </div>
 </div>
 
+<!-- ══════════════════ PROFILE — opened from the avatar in the top bar or Home ══════════════════ -->
+<div id="page-profile" class="page">
+  <header class="rvHead"><div><h1 class="rvH1" id="prH1">Your profile</h1><p class="rvLede" id="prLede">Your account, your place in the battle plan and your minister spots.</p></div>
+    <div class="rvHeadR"><button class="btn btn-ghost" onclick="showPage('home')">Back to Home</button></div></header>
+  <div class="rvSplit">
+    <section class="rvMain">
+      <div class="rvPanel prId" id="prId" style="margin-bottom:16px"></div>
+      <div class="rvPanel" id="prHeroes"></div>
+    </section>
+    <aside class="rvSide">
+      <div class="rvPanel" id="prBattle" style="margin-bottom:16px"></div>
+      <div class="rvPanel" id="prMin" style="margin-bottom:16px"></div>
+      <div class="rvPanel" id="prAtt" style="margin-bottom:16px"></div>
+      <div class="rvPanel" id="prSec"></div>
+    </aside>
+  </div>
+</div>
 <!-- ══════════════════════ RALLY COORDINATOR ══════════════════════ -->
 <!-- ══════════════════ BATTLE STRATEGY — design 4a ══════════════════ -->
 <!-- Replaces the old page-coordinator (Rally Leaders table) and page-setup (Team Setup).
@@ -1198,6 +1216,7 @@ document.addEventListener('touchend',function(e){
 
               </div>
         <div class="rvColR">
+      <section id="crTeams" class="crTeams" aria-label="Teams"></section>
       <div id="rvPlaceHint" class="rvPlaceHint" role="status" hidden><span id="rvPlaceTxt"></span><button class="btn btn-ghost btn-sm" onclick="rvPlaceCancel()">Cancel</button></div>
       <!-- TURRETS -->
       <div class="bs4card">
@@ -1523,10 +1542,11 @@ document.addEventListener('touchend',function(e){
       </div>
       <div class="rvFeed"><h3 class="rvH3">Recent changes</h3><div id="msAuditFeed"></div></div>
     </div>
-    <details class="rvAdm" id="rvMsAdm" style="display:none">
-      <summary>Schedule and allocation <span class="rvPill warn">Admin</span><span class="rvSubT">Times, run allocation, clear entries</span></summary>
-      <div class="rvAdmBody">
-        <div id="msBoardTimersPanel" style="display:flex;flex-direction:column;gap:8px"></div>
+    <section id="crMsAdmin" class="crMsAdmin" hidden aria-label="Overview">
+      <div class="rvPh2"><h2 class="rvH2">Overview</h2><span class="rvSubT">Every entry, the schedule and the admin tools for this KvK.</span></div>
+      <div class="rvStats" id="crMsAdmStats"></div>
+      <div class="card crMsCard" id="crMsOpen"></div>
+      <div class="card crMsCard"><h3 class="rvH3">Timers and admin tools</h3><div id="msBoardTimersPanel" class="crTimers"></div>
       <div id="msAdminGuard" style="display:none;background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:14px;margin-bottom:10px">
         <div style="font-size:13px;color:var(--text2);margin-bottom:10px">🔒 Admin password required to manage results.</div>
         <div style="display:flex;gap:8px">
@@ -1551,7 +1571,8 @@ document.addEventListener('touchend',function(e){
         </div>
       </div>
       </div>
-    </details>
+      <div class="card crMsCard"><div class="rvPh2"><h3 class="rvH3">All entries</h3><span class="rvSubT" id="crMsEntN"></span></div><div id="crMsEntries"></div></div>
+    </section>
   </div>
 
 </div>
@@ -9181,6 +9202,214 @@ details.rvAllyEdit .bs4row{margin-top:4px}
   .rvApRow{grid-template-columns:24px 46px minmax(0,1fr) 60px}
   .rvStepFoot > .rvSubT{order:3;flex-basis:100%;margin:0;text-align:left}
 }
+/* Corrections round (4 Dec 2026): Profile, Teams strip, Ministers dates and Overview, Scout whales, Kingdom history, Lookup pictures */
+/* ── Profile entry points ── */
+.crNavMe{cursor:pointer;border-radius:10px;transition:background .2s}
+#navMeN.crNavMe,.crNavMe:hover{background:rgba(217,166,72,.08)}
+.navAv.crNavMe{position:relative;transition:box-shadow .2s}
+.navAv.crNavMe:hover,.navAv.crNavMe:focus-visible{box-shadow:0 0 0 3px rgba(240,197,107,.35)}
+.navAv .crAvImg{position:absolute;inset:0}
+.crMeBtn{display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;border-radius:999px;border:1px solid var(--rvLine2);background:var(--rvS1);color:var(--text);cursor:pointer;font:inherit;text-align:left;transition:border-color .2s,background .2s}
+.crMeBtn:hover{border-color:var(--gold);background:rgba(227,179,76,.08)}
+.crMeBtn b{display:block;font-size:14.5px;font-weight:700}
+.crMeBtn small{display:block;font-size:12px;color:var(--rvTx2);max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crMeAv,.crAvBig{position:relative;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--rvInk);background:linear-gradient(135deg,var(--rvGold2),var(--gold));overflow:hidden}
+.crMeAv{width:38px;height:38px;font-size:16px}
+.crAvBig{width:84px;height:84px;font-size:34px;box-shadow:0 0 0 4px rgba(240,197,107,.14)}
+.crAvImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#page-profile .rvSplit{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media (max-width:1100px){#page-profile .rvSplit{grid-template-columns:minmax(0,1fr)}}
+.prTop{display:flex;align-items:center;gap:18px;margin-bottom:18px}
+.prName{font-size:30px;line-height:1.1;font-weight:800;font-stretch:84%;color:var(--text);overflow-wrap:anywhere}
+.prChips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.prKv{grid-template-columns:repeat(4,minmax(0,1fr))}
+.prPin{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px}
+.prPin label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--rvTx2)}
+.prPin input{letter-spacing:.3em;font-family:'JetBrains Mono',var(--mono)}
+.prRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.prOk{color:#6fe0a5}.prErr{color:#ff9a8e}
+.prOut{width:100%}
+#prMin .rvLi,#prBattle .rvLi,#prAtt .rvLi{gap:10px}
+/* ── Heroes and gear pictures (Lookup, Profile, Scout) ── */
+.crHeroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:8px}
+.crHero{display:flex;gap:12px;padding:12px;border-radius:14px;background:var(--rvWell);border:1px solid var(--rvLine)}
+.crPort{position:relative;width:62px;height:62px;flex-shrink:0;border-radius:16px;display:grid;place-items:center;overflow:visible;background:radial-gradient(circle at 30% 25%,rgba(240,197,107,.35),transparent 70%),var(--rvS3);border:1px solid var(--rvLine2)}
+.crPort > b{font-size:26px;font-weight:800;font-stretch:80%;color:var(--rvGold2)}
+.crPimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:15px}
+.crLv{position:absolute;right:-6px;bottom:-6px;min-width:26px;height:22px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font:700 11.5px 'JetBrains Mono',var(--mono);color:var(--rvInk);background:var(--gold);box-shadow:0 0 0 3px var(--rvS2)}
+.crHeroB{min-width:0;flex:1}
+.crHeroT{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crHeroT b{font-size:15.5px;font-weight:800;font-stretch:104%;color:var(--text)}
+.crStars{display:inline-flex;gap:1px;font-size:12px}
+.crStars i{font-style:normal;color:rgba(165,148,122,.35)}.crStars i.on{color:var(--rvGold2)}
+.crGear{display:flex;flex-wrap:wrap;gap:14px 9px;margin-top:12px;padding-top:2px}
+.crGt{--gc:#8d8270;position:relative;width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:var(--gc);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--gc) 28%,transparent),transparent 75%),rgba(13,10,8,.7);border:1.5px solid color-mix(in srgb,var(--gc) 70%,transparent)}
+.crGt.red{--gc:#e0574c}.crGt.gold{--gc:#e3b34c}.crGt.purple{--gc:#a77bf3}.crGt.blue{--gc:#5b9be0}.crGt.green{--gc:#5dbb72}
+.crGimg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain}
+.crGt em,.crWico em{position:absolute;top:-7px;right:-8px;padding:0 4px;border-radius:999px;font:700 10px/16px 'JetBrains Mono',var(--mono);font-style:normal;color:#fff;background:var(--gc,#8d8270);box-shadow:0 0 0 2px var(--rvS2)}
+.crGt i{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);padding:0 4px;border-radius:999px;font:700 9.5px/15px 'JetBrains Mono',var(--mono);font-style:normal;color:var(--text);background:var(--rvS3);box-shadow:0 0 0 2px var(--rvS2)}
+.crWid{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--text2)}
+.crWid small{display:block;color:var(--rvTx2);font-size:12px}
+.crWico{--gc:#e3b34c;position:relative;width:34px;height:34px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;color:var(--gc);border:1.5px solid color-mix(in srgb,var(--gc) 70%,transparent);background:rgba(13,10,8,.7)}
+/* ── Strategy: Teams strip ── */
+.crTeams{margin-bottom:16px;padding:16px 18px;border-radius:18px;border:1px solid var(--rvLine);background:var(--rvS1)}
+.crTeamsH{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.crTeamsH h3{margin:0;font-size:17px;font-weight:800;font-stretch:110%;color:var(--text)}
+.crTeamsH .rvSmall{margin:2px 0 0}
+.crTplace{display:none}
+body.rvPlacing .crTplace{display:inline;color:var(--rvGold2);font-weight:600}
+body.rvPlacing .crTnorm{display:none}
+.crTeamList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+.crTeam{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px 8px 14px;border-radius:12px;border:1px solid var(--rvLine);border-left:3px solid var(--tc);background:var(--rvWell);color:var(--text);cursor:pointer;text-align:left;font:inherit;transition:border-color .2s,background .2s}
+.crTeam:hover{border-color:color-mix(in srgb,var(--tc) 60%,transparent)}
+.crTd{width:10px;height:10px;flex-shrink:0;border-radius:50%;background:var(--tc);box-shadow:0 0 0 3px color-mix(in srgb,var(--tc) 22%,transparent)}
+body.rvPlacing .crTeam{border-style:dashed;border-color:var(--gold);animation:rvGlow 1.4s ease-in-out infinite}
+.crNewTeam{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;padding:10px;border-radius:12px;background:var(--rvWell)}
+.crNewTeam input{flex:1 1 180px;min-width:0}
+.crNewTeam select{flex:0 1 160px}
+.crFlash{animation:crFlash 1.2s var(--rvEase)}
+@keyframes crFlash{0%{box-shadow:0 0 0 0 rgba(240,197,107,.7)}40%{box-shadow:0 0 0 6px rgba(240,197,107,.35)}100%{box-shadow:0 0 0 0 rgba(240,197,107,0)}}
+.crLaunchTeams{margin:-4px 0 12px}
+/* ── Ministers: board cards with pictures, live day, next KvK ── */
+.crBIco{display:grid;place-items:center;flex-shrink:0;width:46px;height:46px;border-radius:13px;color:var(--bc,var(--gold));background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--bc,#d9a648) 30%,transparent),transparent 72%),rgba(255,255,255,.03);border:1px solid color-mix(in srgb,var(--bc,#d9a648) 40%,transparent)}
+.crBpick .crBIco{width:42px;height:42px}
+.msSpotName .crBIco,.rvLi .crBIco{width:28px;height:28px;border-radius:8px;display:inline-grid;vertical-align:middle}
+.crBdTop{display:flex;align-items:center;gap:12px}
+.crBdT{flex:1;min-width:0}
+.crBd.next{opacity:.85}
+.crBd.live{border-color:rgba(111,224,165,.55);box-shadow:0 0 0 1px rgba(111,224,165,.25),0 12px 30px -18px rgba(62,207,130,.6)}
+.crLive{position:relative;padding-left:20px}
+.crLive::before{content:'';position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#6fe0a5;animation:crPulse 1.6s ease-in-out infinite}
+@keyframes crPulse{0%,100%{box-shadow:0 0 0 0 rgba(111,224,165,.6)}50%{box-shadow:0 0 0 5px rgba(111,224,165,0)}}
+.crBpick > .rvPill{margin-left:auto;flex-shrink:0}
+#msStep5.crAdmOn > .rvStats,#msStep5.crAdmOn #msManagePanel,#msStep5.crAdmOn #msR4NoticeBanner{display:none!important}
+.crMsAdmin{display:flex;flex-direction:column;gap:16px}
+.crMsAdmin[hidden]{display:none}
+.crMsAdmin > .rvPh2{margin:0}
+.crMsCard{margin:0!important}
+.crTimers{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.crTimers > div{flex:1 1 240px}
+.crOpenTbl td{vertical-align:middle}
+.crOpenTbl input[type=datetime-local]{min-width:200px}
+.crMsBtns{display:flex;gap:6px;flex-wrap:wrap}
+.crEnt{width:100%;border-collapse:collapse;font-size:13.5px}
+.crEnt th{text-align:left;font-size:12px;font-weight:600;color:var(--text3);padding:8px 10px;border-bottom:1px solid var(--rvLine);white-space:nowrap}
+.crEnt td{padding:9px 10px;border-bottom:1px solid var(--rvLine);vertical-align:top}
+.crEnt td small{display:block;color:var(--rvTx2);font-size:12px}
+.crEnt .num{text-align:right;font-family:'JetBrains Mono',var(--mono);white-space:nowrap}
+.crBchip{display:inline-block;margin:0 4px 4px 0;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--bc);background:color-mix(in srgb,var(--bc) 16%,transparent);white-space:nowrap}
+/* ── Enemy Scout: whales, players table, rosters ── */
+.crLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 14px;font-size:13.5px;color:var(--rvTx2)}
+.crLine b{color:var(--rvGold2);font-family:'JetBrains Mono',var(--mono)}
+.crLine input{width:140px}
+.crLine label{font-weight:600;color:var(--text2)}
+.crNote{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:rgba(217,166,72,.08);border:1px solid rgba(217,166,72,.22);font-size:13px;color:var(--text2)}
+.crWls{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.crWl h4{margin:0 0 8px;font-size:13px;letter-spacing:.06em;color:var(--rvTx2)}
+.crWr{display:grid;grid-template-columns:24px minmax(0,1fr) 46px 72px 64px;gap:8px;align-items:center;padding:6px 8px;border-radius:9px;font-size:13.5px}
+.crWr:nth-child(even){background:rgba(13,10,8,.35)}
+.crWr .t{color:var(--rvTx2);font-weight:700;font-size:12px}
+.crWr .num{text-align:right;font-family:'JetBrains Mono',var(--mono)}
+.crWr.e .num{color:#ff9a8e}.crWr.o .num{color:#6fe0a5}
+.crPl{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.crPl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.crTc{flex-shrink:0;padding:0 6px;border-radius:6px;font:600 11px/18px 'JetBrains Mono',var(--mono);color:var(--rvGold2);background:rgba(217,166,72,.12)}
+.crFlag{flex-shrink:0;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;line-height:18px}
+.crFlag.w{color:#ffd28a;background:rgba(227,179,76,.18)}
+.crFlag.b{color:#ffb3a8;background:rgba(224,106,94,.16)}
+.crBloat{margin-top:14px;padding-top:12px;border-top:1px solid var(--rvLine);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.crBl{padding:4px 10px;border-radius:999px;background:rgba(224,106,94,.1);font-size:12.5px;color:var(--text2)}
+.crRoster{margin-left:0}
+.crRR{grid-template-columns:minmax(0,1.6fr) 90px 90px 96px 40px;align-items:center}
+.crRR .num{text-align:right;font-family:'JetBrains Mono',var(--mono)}
+.crRH{color:var(--rvTx2);font-size:11.5px;font-weight:600;border-bottom-color:var(--rvLine2);font-family:Archivo,sans-serif}
+.crRR .crPl b{font-family:Archivo,sans-serif;text-align:left;font-weight:700;color:var(--text)}
+.crW{color:var(--rvGold2);font-size:12px;line-height:1}
+.crPlHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.crSide .btn{min-width:72px}
+.crPlWrap{overflow-x:auto;max-width:100%}
+.crPlTbl{min-width:1180px}
+.crPlTbl th{white-space:nowrap}
+.crTh{background:none;border:0;padding:0;font:inherit;font-size:11.5px;letter-spacing:.04em;color:var(--rvTx2);cursor:pointer;white-space:nowrap}
+.crTh.on{color:var(--rvGold2)}
+.crTh.on::after{content:' ▾'}
+.crPlTbl td:nth-child(1),.crPlTbl th:nth-child(1){position:sticky;left:0;background:var(--rvS2);z-index:1}
+.crPlTbl td:nth-child(2),.crPlTbl th:nth-child(2){position:sticky;left:36px;background:var(--rvS2);z-index:1;min-width:210px;max-width:260px}
+.crPlTbl .crPl{flex-wrap:nowrap}
+.crPlTbl td{white-space:nowrap}
+.sc2Two .sc2Part{grid-template-columns:96px 1fr 150px}
+.crPlTbl tr.on td{background:rgba(217,166,72,.1)}
+.crPlTbl tr.on td:nth-child(1),.crPlTbl tr.on td:nth-child(2){background:#3a2b1c}
+.crPlTbl tr.o td.t{color:#6fe0a5}
+.crSideTag{padding:0 6px;border-radius:6px;font-size:10.5px;font-weight:700}
+.crSideTag.e{color:#ff9a8e;background:rgba(224,106,94,.14)}.crSideTag.o{color:#6fe0a5;background:rgba(111,224,165,.12)}
+.crDet > td{padding:0 0 10px!important;border-top:0!important}
+.crDet .sc2Card{position:sticky;left:0;max-width:min(1100px,calc(100vw - 120px))}
+.crDetIn{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:18px;padding:14px;border-radius:14px;background:rgba(13,10,8,.6);border:1px solid var(--rvLine2)}
+.crWs{display:flex;align-items:baseline;gap:10px;margin:10px 0 8px}
+.crWs b{font-size:28px;font-weight:800;font-stretch:74%;color:var(--rvGold2)}
+.crWs span{font-size:12.5px;color:var(--rvTx2)}
+.crPart{display:grid;grid-template-columns:104px 1fr 62px;gap:8px;align-items:center;font-size:12.5px;padding:2px 0}
+.crPart span:first-child{color:var(--rvTx2)}
+.crPart b{text-align:right;font-family:'JetBrains Mono',var(--mono);font-weight:500}
+.crPb{height:6px;border-radius:999px;background:rgba(255,255,255,.05);overflow:hidden}
+.crPb i{display:block;height:100%;border-radius:999px;background:var(--gold)}
+.crTally{text-align:center;margin:-2px 0 10px;font-size:13.5px;color:var(--rvTx2)}
+.crTally b.e{color:#ff9a8e}.crTally b.o{color:#6fe0a5}
+.sc2H2H .m small{display:block;font-size:10.5px;letter-spacing:0;font-weight:500;color:var(--text3)}
+/* ── Kingdom: months, event cards, simpler boards ── */
+.crMonths{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:thin}
+.crMon{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-start;padding:8px 14px;border-radius:12px;border:1px solid var(--rvLine);background:var(--rvWell);color:var(--text2);font:600 14px Archivo,sans-serif;cursor:pointer}
+.crMon small{font-size:11.5px;font-weight:500;color:var(--rvTx2)}
+.crMon.on{border-color:var(--gold);color:var(--text);background:rgba(227,179,76,.1)}
+.crEvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px;margin-bottom:14px}
+.crEv{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:12px;border:1px solid var(--rvLine);background:var(--rvS1);color:var(--text);text-align:left;font:inherit;cursor:pointer}
+.crEv b{font-size:15px;font-weight:800;font-stretch:104%}
+.crEv small{font-size:12px;color:var(--rvTx2)}
+.crEv span{margin-top:4px;font-size:12px;color:var(--rvGold2);font-weight:600}
+.crEv.on{border-color:var(--gold);background:rgba(227,179,76,.08)}
+.crEvWrap{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:16px;align-items:start}
+.crEvWrap .bstatCard{margin:0}
+.crEvWrap .kdAllyRow{grid-template-columns:56px minmax(0,1fr) 78px 76px;white-space:nowrap}
+.crKdBar{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.crKdBar .btn small{opacity:.7;font-size:11.5px;margin-left:4px}
+.crKdPick{display:flex;flex-direction:column;gap:4px;flex:1 1 220px;max-width:360px}
+.crStands{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--rvLine)}
+.crStands .sc2K{margin-right:4px}
+.crStand{padding:3px 10px;border-radius:999px;background:rgba(217,166,72,.1);font-size:12.5px;color:var(--text2)}
+.crStand b{color:var(--rvGold2)}
+.crStand.me{background:rgba(217,166,72,.22)}
+.crKr.top{font-size:15px;padding:9px 10px}
+.crKr.top b{font-weight:800}
+/* ── Lookup: kingdom total, active, hidden alliances ── */
+#lkMeta{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.crMeta{font-size:13.5px;color:var(--rvTx2)}
+.crMeta b{font-size:17px;font-weight:800;color:var(--text);font-stretch:90%}
+.crMetaS{flex-basis:100%;font-size:12px;color:var(--text3)}
+.crHid{align-self:center;font-size:12px;color:var(--text3);margin-left:4px}
+@media (max-width:760px){
+  .crMeBtn small{display:none}
+  .crMeBtn{padding:6px 12px 6px 6px}
+  .crMeAv{width:32px;height:32px;font-size:14px}
+  .prKv{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .crAvBig{width:64px;height:64px;font-size:26px}
+  .prName{font-size:24px}
+  .crWls{grid-template-columns:1fr}
+  .crEvWrap{grid-template-columns:minmax(0,1fr)}
+  .crDetIn{grid-template-columns:1fr}
+  .crDet .sc2Card{max-width:calc(100vw - 56px)}
+  .crRR{grid-template-columns:minmax(0,1fr) 70px 70px;font-size:12.5px}
+  .crRR > span:nth-child(3),.crRR > i{display:none}
+  .crTeamsH{flex-wrap:wrap}
+  .crOpenTbl input[type=datetime-local]{min-width:0;width:100%}
+  .crOpenTbl,.crOpenTbl tbody,.crOpenTbl tr,.crOpenTbl td{display:block;width:100%}
+  .crOpenTbl tr:first-child{display:none}
+  .crOpenTbl tr{padding:10px 0;border-bottom:1px solid var(--rvLine)}
+  .crOpenTbl td{padding:4px 0;border:0}
+  .crOpenTbl .rvPill{white-space:normal}
+  .crRR .crPl{flex-wrap:nowrap}
+}
+@media (prefers-reduced-motion:reduce){.crLive::before,.crFlash,body.rvPlacing .crTeam{animation:none}}
 </style>
 <script id="mxJS">
 (function(){
@@ -9633,8 +9862,8 @@ details.rvAllyEdit .bs4row{margin-top:4px}
     if(typeof renderPetPlanList === 'function') window.renderPetPlanList = RVS.petList;
     wrapAfter('bsCalcTeam', RVS.result); wrapAfter('bsRenderFrozen', RVS.result);
     wrapAfter('bsMultiRender', RVS.multi);
-    wrapAfter('msRenderScheduleStrip', RVS.boards);
-    wrapAfter('msRenderBoardPick', RVS.boardPick);
+    wrapAfter('msRenderScheduleStrip', function(){ RVS.boards(); });
+    wrapAfter('msRenderBoardPick', function(){ RVS.boardPick(); });
     wrapAfter('msRenderSlotGrid', RVS.slots);
     wrapAfter('msRenderManageBoardTabs', RVS.manageTabs);
     wrapAfter('msRenderBench', RVS.bench);
@@ -9926,6 +10155,930 @@ details.rvAllyEdit .bs4row{margin-top:4px}
     wrapAfter('bsMultiShow', RVS.multiTeams);
   };
   RVS.install2();
+})();
+(function(){
+  'use strict';
+  // Corrections round (4 Dec 2026): Profile, Teams strip, Ministers schedule and Overview tab,
+  // Enemy Scout whale model, Kingdom event history and simpler boards, Lookup pictures and activity.
+  // Buttons call the existing functions wherever one exists (bsAddTeamTo, bsMoveTo, msSetSpotTime, ...).
+  var CR = window.CR = window.CR || {};
+  var RVS = window.RVS = window.RVS || {};
+  var DAY = 86400000, MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return typeof lg2Esc === 'function' ? lg2Esc(s) : String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function q(s){ return '&quot;' + String(s).replace(/["']/g, '') + '&quot;'; }
+  function num(v){ v = Number(v); return isFinite(v) ? v : 0; }
+  function big(v){ v = num(v); var a = Math.abs(v); if(a >= 1e9) return (v / 1e9).toFixed(2) + 'B'; if(a >= 1e6) return (v / 1e6).toFixed(1) + 'M'; if(a >= 1e4) return (v / 1e3).toFixed(1) + 'K'; return Math.round(v).toLocaleString('en-US'); }
+  function pad(n){ return String(n).padStart(2, '0'); }
+  function hhmm(ms){ var d = new Date(ms); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); }
+  function dShort(ms){ var d = new Date(ms); return WD[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; }
+  function dLong(ms){ return dShort(ms) + ', ' + hhmm(ms) + ' UTC'; }
+  function inTxt(ms){ return RVS.inTxt ? RVS.inTxt(ms) : Math.round(ms / 60000) + 'm'; }
+  function ago(ts){ return typeof lkAgo === 'function' ? lkAgo(ts) : ''; }
+  function pageOn(p){ var e = $('page-' + p); return !!(e && e.classList.contains('active')); }
+  function isAdm(){ return typeof isAdmin === 'function' && isAdmin(); }
+  function isR4(){ return typeof isR4R5 === 'function' && isR4R5(); }
+  function isRL(){ return typeof isRallyLeader === 'function' && isRallyLeader(); }
+  function after(name, fn){
+    var o = window[name]; if(typeof o !== 'function' || o._cr) return;
+    var w = function(){ var r = o.apply(this, arguments); try { fn.apply(this, arguments); } catch(e){ if(window.console) console.error('cr ' + name, e); } return r; };
+    w._cr = true; w._rv = o._rv; w._rvs = o._rvs; w._rvs2 = o._rvs2; w._mx = o._mx; window[name] = w;
+  }
+  function getJSON(path, opt){ return fetch(path, Object.assign({ headers: stateHeaders({ 'Content-Type': 'application/json' }) }, opt || {})).then(function(r){ return r.json(); }); }
+
+  // ── Pictures: our own line drawings (no game art) ──
+  function svg(vb, body, w){ return '<svg width="' + w + '" height="' + w + '" viewBox="' + vb + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>'; }
+  var BOARD_ART = {
+    buildings: '<rect x="6" y="30" width="36" height="12" rx="1.5"></rect><path d="M6 36h36M18 30v6M30 30v6M12 36v6M24 36v6M36 36v6"></path><path d="M13 27L27 13" stroke-width="3.2"></path><path d="M35.1 14.8l-4.3 4.3-9.9-9.9 4.3-4.4z" fill="currentColor" fill-opacity=".28"></path>',
+    research: '<path d="M19 6h10M21 6v12L10 38a3 3 0 0 0 2.6 4.5h22.8a3 3 0 0 0 2.6-4.5L27 18V6"></path><path d="M13.6 31.5h20.8L38 38a3 3 0 0 1-2.6 4.5H12.6A3 3 0 0 1 10 38z" fill="currentColor" fill-opacity=".3" stroke="none"></path><circle cx="22" cy="26" r="1.6"></circle><circle cx="26.5" cy="21.5" r="1.2"></circle><circle cx="24" cy="36" r="1.8"></circle>',
+    troops: '<path d="M9 7l20 20M39 7L19 27" stroke-width="2.6"></path><path d="M26 30l6-6M16 24l6 6"></path><path d="M30 28l6 6M18 28l-6 6" stroke-width="3"></path><circle cx="37.4" cy="35.4" r="1.9"></circle><circle cx="10.6" cy="35.4" r="1.9"></circle>'
+  };
+  CR.boardIco = function(b, size){ return '<span class="crBIco" aria-hidden="true">' + svg('0 0 48 48', BOARD_ART[b] || '', size || 30) + '</span>'; };
+  var GEAR_ART = {
+    helmet: '<path d="M5 15a7 7 0 0 1 14 0v4h-4v-3H9v3H5z"></path><path d="M12 8v6"></path>',
+    chest: '<path d="M8 4L4 7v6l3 1v7h10v-7l3-1V7l-4-3-2 2h-4z"></path>',
+    glove: '<path d="M8 21v-8L6 10V7a1.5 1.5 0 0 1 3 0v2V5a1.5 1.5 0 0 1 3 0v4V5.5a1.5 1.5 0 0 1 3 0V10V7.5a1.5 1.5 0 0 1 3 0V15l-2 6z"></path>',
+    boot: '<path d="M7 3h6v10l5 2a2 2 0 0 1 1.5 2V20H5v-3l2-2z"></path>',
+    weapon: '<path d="M19 3l2 2-11 11-2-2z"></path><path d="M6 13l5 5M7 17l-3 3"></path>',
+    ring: '<circle cx="12" cy="14" r="5.5"></circle><path d="M9.5 6.5L12 4l2.5 2.5L12 8.5z"></path>',
+    other: '<path d="M12 3l8 9-8 9-8-9z"></path>'
+  };
+  function has(s, words){ for(var i = 0; i < words.length; i++) if(s.indexOf(words[i]) >= 0) return true; return false; }
+  function gearKind(slot){
+    var s = String(slot || '').toLowerCase();
+    if(has(s, ['helm', 'head', 'hat', 'crown', 'hood'])) return 'helmet';
+    if(has(s, ['glove', 'hand', 'gauntlet', 'bracer'])) return 'glove';
+    if(has(s, ['boot', 'foot', 'feet', 'shoe', 'leg', 'greave'])) return 'boot';
+    if(has(s, ['chest', 'armor', 'armour', 'body', 'plate', 'robe', 'mail'])) return 'chest';
+    if(has(s, ['weapon', 'sword', 'blade', 'bow', 'staff', 'spear', 'axe'])) return 'weapon';
+    if(has(s, ['ring', 'neck', 'amulet', 'accessor', 'charm', 'trinket'])) return 'ring';
+    return 'other';
+  }
+  function gearTier(g){
+    if(g.red) return 'red';
+    var s = String(g.q || '').toLowerCase();
+    if(has(s, ['red', 'myth'])) return 'red';
+    if(has(s, ['legend', 'gold', 'orange'])) return 'gold';
+    if(has(s, ['epic', 'purple'])) return 'purple';
+    if(has(s, ['rare', 'blue'])) return 'blue';
+    if(has(s, ['uncommon', 'green'])) return 'green';
+    return 'grey';
+  }
+  function safeImg(u){ return typeof u === 'string' && u.indexOf('https://') === 0 ? u : null; }
+  function imgTag(u, cls){ return '<img class="' + cls + '" src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">'; }
+  CR.gearTile = function(g){
+    var k = gearKind(g.slot), t = gearTier(g), u = safeImg(g.img), enh = g.enh != null && g.enh !== '' ? '+' + g.enh : '', rf = g.refine != null && g.refine !== '' ? 'R' + g.refine : '';
+    var title = [g.slot, g.name, enh ? 'enhancement ' + enh : '', rf ? 'refine ' + g.refine : '', g.q].filter(Boolean).join(', ');
+    return '<span class="crGt ' + t + '" title="' + esc(title) + '">' + svg('0 0 24 24', GEAR_ART[k], 22) + (u ? imgTag(u, 'crGimg') : '')
+      + (enh ? '<em>' + esc(enh) + '</em>' : '') + (rf ? '<i>' + esc(rf) + '</i>' : '') + '</span>';
+  };
+  function widgetPct(w, a){ return typeof rvWidgetPct === 'function' ? rvWidgetPct(w.level, a.value) : a.value; }
+  CR.heroCard = function(x){
+    var u = safeImg(x.img), g = x.gear || [], red = g.filter(function(i){ return i.red; }).length, stars = '';
+    for(var i = 0; i < 5; i++) stars += '<i class="' + (i < num(x.stars) ? 'on' : '') + '">★</i>';
+    var port = '<span class="crPort"><b>' + esc(String(x.name || '?').charAt(0).toUpperCase()) + '</b>' + (u ? imgTag(u, 'crPimg') : '') + '<span class="crLv" title="Hero level">' + (x.level != null ? esc(x.level) : '-') + '</span></span>';
+    var w = x.widget;
+    var wid = w ? '<div class="crWid"><span class="crWico">' + (safeImg(w.img) ? imgTag(w.img, 'crGimg') : '') + svg('0 0 24 24', GEAR_ART.ring, 18) + '<em>' + esc(w.level) + '</em></span><span><b>' + esc(w.name) + '</b> lv ' + esc(w.level)
+      + ((w.attrs || []).length ? '<small>' + w.attrs.map(function(a){ return esc(a.label) + ' ' + esc(widgetPct(w, a)); }).join(', ') + '</small>' : '') + '</span></div>' : '';
+    var line = 'lv ' + (x.level || '-') + (x.stars != null ? ' · ' + x.stars + ' stars' : '') + (g.length ? ' · gear ' + red + '/' + g.length + ' red' : '') + (x.skills && x.skills.length ? ' · skills ' + x.skills.join('/') : '');
+    return '<div class="crHero">' + port + '<div class="crHeroB"><div class="crHeroT"><b>' + esc(x.name) + '</b><span class="crStars" aria-label="' + num(x.stars) + ' stars">' + stars + '</span></div>'
+      + '<div class="rvSubT">' + esc(line) + '</div>' + wid + (g.length ? '<div class="crGear">' + g.map(CR.gearTile).join('') + '</div>' : '') + '</div></div>';
+  };
+  CR.heroesHTML = function(hs){ return hs && hs.length ? '<div class="crHeroes">' + hs.map(CR.heroCard).join('') + '</div>' : '<div class="rvEmpty">No heroes on record.</div>'; };
+  // Full MightPulse card (Lookup and Profile): stats, heroes and gear with pictures, ranks, governor gear.
+  CR.cardHTML = function(c, opt){
+    var b = c.base || {}, st = function(l, v){ return typeof lkStat === 'function' ? lkStat(l, v) : '<div><b>' + v + '</b> ' + l + '</div>'; };
+    var h = opt && opt.noStats ? '' : '<div class="lkGrid">' + st('Kills', big(b.kills)) + st('In-game rank', esc(b.rank || '-')) + st('Position', 'X ' + esc(b.x) + ' · Y ' + esc(b.y)) + st('Alliance', '[' + esc(b.tag) + '] ' + esc(b.allyName)) + '</div>';
+    h += '<div class="lkStatL" style="margin-top:16px">HEROES · ARENA DEFENCE</div>' + CR.heroesHTML(c.heroes || []);
+    h += '<div class="lkStatL" style="margin-top:16px">KINGDOM RANKINGS</div>' + ((c.ranks || []).slice().sort(function(a, x){ return a.rank - x.rank; }).map(function(r){
+      return '<div class="rsAud"><span>' + esc(r.name) + '</span><span><b>#' + esc(r.rank) + '</b> <span class="mono">' + esc(r.label || big(r.value)) + '</span></span></div>'; }).join('') || '<div class="rvEmpty">None.</div>');
+    h += '<div class="lkStatL" style="margin-top:16px">GOVERNOR GEAR</div>' + (!c.gov ? '<div class="rvEmpty">-</div>' : c.gov.hidden ? '<div class="lkDSub">Hidden by the player.</div>'
+      : (c.gov.items || []).map(function(i){ return '<div class="rsAud"><span>' + esc(i.slot) + ' ' + esc(i.name || '') + '</span><span class="mono">T' + esc(i.tier) + ' ★' + esc(i.star) + ' str ' + esc(i.str) + ' · ' + esc(i.gems) + ' gems</span></div>'; }).join(''));
+    return h + '<div class="lkDSub" style="margin-top:10px">MightPulse data ' + Math.round(num(c.ageS) / 60) + ' min old when fetched · kept 2 h</div>';
+  };
+
+  // ════════ PROFILE ════════
+  CR.pr = { me: null, card: null, cardAt: 0, cardFor: null, loading: false, cardBusy: false };
+  function prMe(){
+    var vp = (typeof verifiedPlayer !== 'undefined' && verifiedPlayer) || {}, me = CR.pr.me || {};
+    return { id: String(AUTH.pid || vp.id || ''), name: me.name || vp.name || AUTH.pid || '', tag: me.tag || vp.alliance || AUTH.alliance || '', power: me.power, tc: me.tc || vp.level,
+      kills: me.kills, avatar: me.avatar || vp.avatar, role: AUTH.role, igRank: me.igRank, lastLogin: me.lastLogin };
+  }
+  function avInner(p){ return esc(String(p.name || '?').charAt(0).toUpperCase()) + (safeImg(p.avatar) ? imgTag(p.avatar, 'crAvImg') : ''); }
+  function crNavMe(){
+    var av = $('navAv'), nm = $('navMeN');
+    [av, nm && nm.parentNode].forEach(function(el){
+      if(!el || el._cr) return; el._cr = true;
+      el.setAttribute('role', 'button'); el.tabIndex = 0; el.title = 'Your profile'; el.setAttribute('aria-label', 'Open your profile'); el.classList.add('crNavMe');
+      el.addEventListener('click', function(){ showPage('profile'); });
+      el.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); showPage('profile'); } });
+    });
+    var p = prMe(), h = $('crHomeAv'); if(h) h.innerHTML = avInner(p);
+    var sub = $('crHomeMeSub'); if(sub) sub.textContent = p.name ? p.name + (p.tag ? ' [' + p.tag + ']' : '') : 'Account, spots, battle';
+    if(av && safeImg(p.avatar) && !av.querySelector('img')) av.innerHTML = avInner(p);
+  }
+  CR.navMe = crNavMe;
+  CR.prOpen = function(){
+    prRender();
+    if(!CR.pr.loading && AUTH.token){
+      CR.pr.loading = true;
+      getJSON('/whoami').then(function(d){ CR.pr.loading = false; if(d && d.ok && d.player) CR.pr.me = d.player; if(pageOn('profile')) prRender(); crNavMe(); }).catch(function(){ CR.pr.loading = false; });
+    }
+    prCard(false);
+  };
+  function prCard(force){
+    var pid = String(AUTH.pid || ''); if(!pid) return;
+    if(!force && CR.pr.cardFor === pid && Date.now() - CR.pr.cardAt < 600000) return prHeroes();
+    if(CR.pr.cardBusy) return; CR.pr.cardBusy = true; prHeroes();
+    getJSON('/mp/player?id=' + encodeURIComponent(pid)).then(function(d){ CR.pr.cardBusy = false; CR.pr.card = d; CR.pr.cardFor = pid; CR.pr.cardAt = Date.now(); if(pageOn('profile')) prHeroes(); })
+      .catch(function(e){ CR.pr.cardBusy = false; CR.pr.card = { ok: false, error: e.message }; CR.pr.cardFor = pid; CR.pr.cardAt = Date.now(); if(pageOn('profile')) prHeroes(); });
+  }
+  function prRender(){
+    if(!$('prId')) return;
+    prIdCard(); prHeroes(); prBattle(); prMin(); prAtt(); prSec();
+  }
+  function prIdCard(){
+    var p = prMe(), roleL = (typeof LG2_ROLE_LABEL !== 'undefined' && LG2_ROLE_LABEL[p.role]) || 'Member';
+    $('prId').innerHTML = '<div class="prTop"><span class="crAvBig">' + avInner(p) + '</span><div style="min-width:0"><div class="prName">' + esc(p.name || 'Player') + '</div>'
+      + '<div class="rvSubT">' + (p.tag ? '[' + esc(p.tag) + '] · ' : '') + 'Player ID <span class="mono">' + esc(p.id) + '</span></div>'
+      + '<div class="prChips"><span class="rvPill ok">' + esc(roleL) + '</span>' + (p.igRank ? '<span class="rvPill mute">In-game ' + esc(p.igRank) + '</span>' : '') + '</div></div></div>'
+      + '<div class="rvKv prKv"><div><b>' + (p.power ? big(p.power) : '-') + '</b><span>power</span></div><div><b>' + (p.tc ? 'TC ' + esc(p.tc) : '-') + '</b><span>town center</span></div>'
+      + '<div><b>' + (p.kills ? big(p.kills) : '-') + '</b><span>kills</span></div><div><b>' + (p.lastLogin ? esc(ago(p.lastLogin)) : 'now') + '</b><span>last sign-in here</span></div></div>';
+  }
+  function prHeroes(){
+    var el = $('prHeroes'); if(!el) return;
+    var head = '<div class="rvPh2"><h2 class="rvH2">Heroes and gear</h2><button class="rvLink" onclick="CR.prReload()">Refresh</button></div>';
+    var d = CR.pr.card;
+    if(CR.pr.cardBusy && !d) return void (el.innerHTML = head + '<div class="rvEmpty">Loading your heroes from MightPulse.</div>');
+    if(!d) return void (el.innerHTML = head + '<div class="rvEmpty">Not loaded yet.</div>');
+    if(!d.ok) return void (el.innerHTML = head + '<div class="rvEmpty">Your full profile is not available (' + esc(d.error || 'error') + ').</div>');
+    el.innerHTML = head + CR.cardHTML(d.card, { noStats: true });
+  }
+  CR.prReload = function(){ prCard(true); };
+  function myLeader(){ return (typeof S !== 'undefined' && AUTH.pid) ? (S.leaders || []).find(function(l){ return String(l.playerId || '') === String(AUTH.pid); }) || null : null; }
+  function prBattle(){
+    var el = $('prBattle'), l = myLeader(); if(!el) return;
+    if(!isRL() && !l){ el.style.display = 'none'; return; }
+    el.style.display = '';
+    var h = '<div class="rvPh2"><h2 class="rvH2">You in battle</h2>' + (isRL() ? '<button class="rvLink" onclick="rvGo(&quot;setup&quot;)">Battle plan</button>' : '') + '</div>';
+    if(!l){ el.innerHTML = h + '<div class="rvEmpty">You are not on the battle plan yet.</div>'; return; }
+    var where = 'Not placed yet', sl = l.bsSlot || {};
+    if(sl.slotType === 'team'){ var t = (S.teams || []).find(function(x){ return x.id === sl.slotId; }), a = t && (S.alliances || []).find(function(x){ return x.id === t.alliance; }); where = (t ? t.name : 'Team') + (a ? ', ' + a.name : ''); }
+    if(sl.slotType === 'turret' && typeof BS_TURRETS !== 'undefined' && BS_TURRETS[sl.slotId]) where = BS_TURRETS[sl.slotId].name + ' turret';
+    el.innerHTML = h + '<div class="rvLi"><span style="flex:1">Placed</span><b>' + esc(where) + '</b></div><div class="rvLi"><span style="flex:1">March time</span><b class="mono">' + esc(l.march) + ' s</b></div>';
+  }
+  function prMin(){
+    var el = $('prMin'); if(!el || typeof MS === 'undefined') return;
+    var mine = MS.submissionsByPlayer && AUTH.pid ? MS.submissionsByPlayer[AUTH.pid] : null, now = Date.now();
+    var rows = ['buildings', 'research', 'troops'].map(function(b){
+      var st = CR.boardState(b, now) || { k: 'closed' }, alloc = MS._allocByBoard && MS._allocByBoard[b], cur = alloc && typeof msAllocIsCurrent === 'function' ? msAllocIsCurrent(b) : !!alloc;
+      var applied = !!(mine && (mine.boards || []).indexOf(b) >= 0), got = cur && gotSlot(b, mine), s;
+      if(got) s = '<span class="mono rvGoldT">' + esc(typeof msSlotDateTimeLabel === 'function' ? msSlotDateTimeLabel(b, got.slot) : '#' + got.slot) + '</span>';
+      else if(cur && applied) s = '<span class="rvPill mute">No slot</span>';
+      else if(applied) s = '<span class="rvPill ok">Applied</span>';
+      else if(st.k === 'open') s = '<span class="rvPill warn">Not applied</span>';
+      else if(st.k === 'soon' || st.k === 'next') s = '<span class="rvPill mute">Opens ' + esc(dShort(st.openAt)) + '</span>';
+      else s = '<span class="rvPill mute">' + (st.k === 'live' ? 'Live today' : 'Closed') + '</span>';
+      return '<div class="rvLi">' + CR.boardIco(b, 20) + '<span style="flex:1">' + esc(MS_BOARD_META[b].label) + '</span>' + s + '</div>';
+    }).join('');
+    el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">Your minister spots</h2><button class="rvLink" onclick="showPage(&quot;minister&quot;)">Open</button></div>' + rows;
+  }
+  function attOf(prefix, pid, name){
+    var ev = (typeof ATT !== 'undefined' && ATT[prefix] && ATT[prefix].events) || [], r = { s: 0, sh: 0, n: ev.length };
+    var me = function(x){ return x && (String(x.id) === pid || (name && String(x.name || '').toLowerCase() === name)); };
+    ev.forEach(function(e){ if((e.signedUp || []).some(me)) r.s++; if((e.showedUp || []).some(me)) r.sh++; });
+    return r;
+  }
+  function prAtt(){
+    var el = $('prAtt'); if(!el) return;
+    var p = prMe(), nm = String(p.name || '').toLowerCase(), rows = [['sw', 'Swordland'], ['ta', 'Tri Alliance']].map(function(x){
+      var r = attOf(x[0], p.id, nm); if(!r.n) return '';
+      var pct = r.s ? Math.round(r.sh / r.s * 100) : 0;
+      return '<div class="rvLi"><span style="flex:1">' + x[1] + '<small class="rvSubT" style="display:block">signed up ' + r.s + ' of ' + r.n + ' events</small></span><div class="rvBar" style="width:80px"><i style="width:' + pct + '%"></i></div><b class="mono">' + r.sh + ' showed</b></div>';
+    }).join('');
+    el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">Attendance</h2></div>' + (rows || '<div class="rvEmpty">No attendance recorded for you yet.</div>');
+  }
+  function prSec(){
+    var el = $('prSec'); if(!el) return;
+    var pinRole = AUTH.role && AUTH.role !== 'member';
+    el.innerHTML = '<h2 class="rvH2">Sign-in</h2>' + (pinRole
+      ? '<p class="rvSmall" style="margin:0 0 12px">Change your 6-digit PIN. Your other devices are signed out afterwards.</p>'
+        + '<div class="prPin"><label>Current PIN<input id="prPinOld" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></label>'
+        + '<label>New PIN<input id="prPinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>'
+        + '<label>New PIN again<input id="prPinNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label></div>'
+        + '<div class="prRow"><button class="btn btn-primary" id="prPinBtn" onclick="crChangePin()">Change PIN</button><span class="rvSubT" id="prPinMsg" role="status"></span></div>'
+      : '<p class="rvSmall" style="margin:0 0 12px">Members sign in with their Player ID only. No PIN is needed.</p>')
+      + '<button class="btn btn-ghost prOut" onclick="logOut()">Sign out on this device</button>';
+  }
+  window.crChangePin = function(){
+    var o = ($('prPinOld') || {}).value || '', n = ($('prPinNew') || {}).value || '', n2 = ($('prPinNew2') || {}).value || '', msg = $('prPinMsg'), btn = $('prPinBtn');
+    var say = function(t, good){ if(msg){ msg.textContent = t; msg.className = 'rvSubT ' + (good ? 'prOk' : 'prErr'); } };
+    var six = function(x){ return x.length === 6 && !/[^0-9]/.test(x); };
+    if(!six(o)) return say('Enter your current 6-digit PIN.');
+    if(!six(n)) return say('The new PIN must be 6 digits.');
+    if(n !== n2) return say('The two new PINs are not the same.');
+    if(n === o) return say('The new PIN is the same as the current one.');
+    if(btn) btn.disabled = true; say('Saving...', true);
+    fetch('/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ playerId: String(AUTH.pid), pin: o, newPin: n }) })
+      .then(function(r){ return r.json(); }).then(function(d){
+        if(btn) btn.disabled = false;
+        if(d && d.ok && d.token){ authSaveToken(d.token); ['prPinOld', 'prPinNew', 'prPinNew2'].forEach(function(id){ if($(id)) $(id).value = ''; }); say('PIN changed. Your other devices are signed out.', true); if(typeof toast === 'function') toast('PIN changed'); return; }
+        var s = d && d.status;
+        say(s === 'bad-pin' ? 'That is not your current PIN.' + (d.left != null ? ' ' + d.left + ' tries left before a 15-minute lock.' : '')
+          : s === 'locked' ? 'Too many wrong PINs. Try again after ' + hhmm(d.until) + ' UTC.'
+          : s === 'bad-new-pin' ? 'The new PIN must be 6 digits.' : 'Could not change the PIN (' + (s || (d && d.error) || 'error') + ').');
+      }).catch(function(){ if(btn) btn.disabled = false; say('Network error. Try again.'); });
+  };
+
+  // ════════ STRATEGY: one team list for Battle plan and Launch ════════
+  function teamLeaders(id){ return (S.leaders || []).filter(function(l){ return l.bsSlot && l.bsSlot.slotType === 'team' && l.bsSlot.slotId === id; }); }
+  function allyOf(t){ return (S.alliances || []).find(function(a){ return a.id === t.alliance; }) || null; }
+  CR.teams = function(){
+    var box = $('crTeams'); if(!box || typeof S === 'undefined') return;
+    var teams = S.teams || [], can = isRL(), allies = S.alliances || [];
+    var chips = teams.map(function(t){
+      var n = teamLeaders(t.id).length, a = allyOf(t), st;
+      if(typeof bsTeamRallying === 'function' && bsTeamRallying(t.id)) st = '<span class="rvPill bad">Rallying</span>';
+      else st = n ? '<span class="rvPill ok">Free</span>' : '<span class="rvPill mute">Empty</span>';
+      return '<button class="crTeam" data-crt="team" data-id="' + esc(t.id) + '" style="--tc:' + esc(t.color || '#d9a648') + '"><span class="rvTb"><b>' + esc(t.name) + '</b><small>'
+        + (a ? '[' + esc(a.name) + '] ' : '') + n + (n === 1 ? ' leader' : ' leaders') + '</small></span>' + st + '</button>';
+    }).join('');
+    var form = CR.newTeam && can ? '<div class="crNewTeam"><input id="crNewTeamName" placeholder="Team name (optional)" maxlength="40" aria-label="Team name">'
+      + '<select id="crNewTeamAlly" aria-label="Alliance">' + allies.map(function(a){ return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '</select>'
+      + '<button class="btn btn-primary btn-sm" data-crt="add">Add team</button><button class="btn btn-ghost btn-sm" data-crt="cancel">Cancel</button></div>' : '';
+    var h = '<div class="crTeamsH"><div><h3>Teams</h3><p class="rvSmall"><span class="crTnorm">The same teams you pick in Launch. Tap one to jump to it.</span><span class="crTplace">Tap a team to place the leader there.</span></p></div>'
+      + (can ? '<button class="btn btn-primary btn-sm" data-crt="new" aria-expanded="' + !!CR.newTeam + '">New team</button>' : '') + '</div>' + form
+      + (teams.length ? '<div class="crTeamList">' + chips + '</div>' : '<p class="rvEmptyS">No teams yet. Make one with New team, then place leaders in it.</p>');
+    if(box._h === h) return;
+    box._h = h; box.innerHTML = h;
+    if(CR.newTeam && CR.newTeamFocus && $('crNewTeamName')){ CR.newTeamFocus = false; $('crNewTeamName').focus(); }
+  };
+  function crAddTeam(ally, name){
+    var inp = ally && $('bsQuickTeam-' + ally);
+    if(inp && typeof bsAddTeamTo === 'function'){ inp.value = name; bsAddTeamTo(ally); return; }
+    var el = $('bsNewTeamName');
+    if(el && typeof bsAddTeam === 'function'){ el.value = name; bsAddTeam(); var t = S.teams[S.teams.length - 1]; if(t && ally){ t.alliance = ally; renderBattleStrategy(); syncQueuePush(); } }
+  }
+  function onTeamsClick(e){
+    var b = e.target.closest && e.target.closest('#crTeams [data-crt]'); if(!b) return;
+    var a = b.getAttribute('data-crt');
+    if(a === 'new'){ CR.newTeam = !CR.newTeam; CR.newTeamFocus = CR.newTeam; return CR.teams(); }
+    if(a === 'cancel'){ CR.newTeam = false; return CR.teams(); }
+    if(a === 'add'){ var ally = ($('crNewTeamAlly') || {}).value, name = (($('crNewTeamName') || {}).value || '').trim(); CR.newTeam = false; crAddTeam(ally, name); return CR.teams(); }
+    if(a !== 'team') return;
+    var id = b.getAttribute('data-id');
+    if(RVS.place){
+      var l = (S.leaders || []).find(function(x){ return x.id === RVS.place; }); RVS.place = null;
+      var cur = (l && l.bsSlot) || {};
+      if(l && !(cur.slotType === 'team' && String(cur.slotId) === String(id)) && typeof bsMoveTo === 'function'){ bsMoveLeaderId = l.id; bsMoveTo('team', id); }
+      if(RVS.placeMarks) RVS.placeMarks();
+      return;
+    }
+    var box = $('bsteam-' + id);
+    if(box){ box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.classList.remove('crFlash'); void box.offsetWidth; box.classList.add('crFlash'); }
+  }
+  CR.launchHint = function(){
+    var box = $('bsTeamButtons'); if(!box || !box.parentNode || typeof S === 'undefined') return;
+    var h = $('crLaunchTeams');
+    if(!h){ h = document.createElement('p'); h.id = 'crLaunchTeams'; h.className = 'rvSmall crLaunchTeams'; box.parentNode.insertBefore(h, box.nextSibling); }
+    var teams = S.teams || [], empty = teams.filter(function(t){ return !teamLeaders(t.id).length; }).length;
+    var txt = !teams.length ? 'No teams yet. Teams are made in the Battle plan.' : empty ? empty + (empty === 1 ? ' team has no leaders, so it cannot launch.' : ' teams have no leaders, so they cannot launch.') + ' Place leaders in the Battle plan.' : 'Teams and their leaders come from the Battle plan.';
+    var html = esc(txt) + ' <button class="rvLink" onclick="crEditTeams()">Edit teams</button>';
+    if(h._h !== html){ h._h = html; h.innerHTML = html; }
+  };
+  window.crEditTeams = function(){ if(typeof bsShowTab === 'function') bsShowTab('setup'); setTimeout(function(){ var t = $('crTeams'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); };
+
+  // ════════ MINISTERS: rolling dates, live day, admin open and close ════════
+  function mineEntry(){ return (typeof MS !== 'undefined' && MS.submissionsByPlayer && AUTH.pid) ? MS.submissionsByPlayer[AUTH.pid] || null : null; }
+  function gotSlot(b, mine){
+    var al = MS._allocByBoard && MS._allocByBoard[b]; if(!al || !mine) return null;
+    return (al.assignments || []).find(function(a){ return a.entry && a.entry.ign === mine.ign && a.entry.alliance === mine.alliance; }) || null;
+  }
+  function openCfg(b){ return (typeof MS !== 'undefined' && MS.boardOpen && MS.boardOpen[b]) || {}; }
+  function openAtOf(b){ var o = openCfg(b), t = o.openAt ? Date.parse(o.openAt) : NaN; return isNaN(t) ? null : t; }
+  // Closed by an admin, or not open yet: closed. Otherwise the deadline decides, as before.
+  var origClosed = window.msBoardClosed;
+  if(typeof origClosed === 'function'){
+    window.msBoardClosed = function(b){ var o = openCfg(b); if(o.mode === 'closed') return true; var oa = openAtOf(b); if(oa && Date.now() < oa) return true; return origClosed(b); };
+  }
+  // A close or assignment time set for an earlier KvK (before this cycle's signups opened) no longer applies:
+  // fall back to the schedule. The server ignores stale assignment times the same way.
+  ['msBoardDeadline', 'msBoardAllocAt'].forEach(function(fn){
+    var o = window[fn]; if(typeof o !== 'function') return;
+    window[fn] = function(b){
+      var v = o(b);
+      try { var s = msSchedule(Date.now()); if(v != null && v < s.openAt && s.boards[b]) return fn === 'msBoardDeadline' ? s.boards[b].deadline : s.boards[b].allocAt; } catch(e){}
+      return v;
+    };
+  });
+  // One board's state now: live (its buff day), next (day passed, shows the next KvK), soon, open or closed.
+  CR.boardState = function(b, now){
+    if(typeof msSchedule !== 'function' || typeof KVK === 'undefined') return null;
+    now = now || Date.now();
+    var sched = msSchedule(now), bs = sched.boards[b]; if(!bs) return null;
+    var off = KVK.BOARD_DAY[b], dayStart = bs.dayStart, dayEnd = dayStart + DAY, cfg = openCfg(b);
+    var dl = msBoardDeadline(b), at = msBoardAllocAt(b), oa = openAtOf(b), closed = msBoardClosed(b);
+    var st = { b: b, dayNo: off + 1, dayStart: dayStart, dl: dl, at: at, openAt: oa, forced: cfg.mode === 'closed', k: 'closed' };
+    if(now >= dayStart && now < dayEnd){ st.k = 'live'; st.nextOpen = sched.endAt; return st; }
+    if(now >= dayEnd){
+      var nd = sched.day1 + KVK.CYCLE_MS + off * DAY;
+      st.dayStart = nd;
+      if(!closed && dl && dl > now){ st.k = 'open'; st.next = true; return st; }
+      st.k = 'next'; st.dl = dl && dl > now ? dl : nd - KVK.CLOSE_LEAD_MS - 60000; st.at = at && at > now ? at : nd - KVK.CLOSE_LEAD_MS; st.openAt = oa && oa > now ? oa : sched.endAt;
+      return st;
+    }
+    if(cfg.mode === 'closed') return st;
+    if(oa && now < oa){ st.k = 'soon'; return st; }
+    if(!closed && dl != null && now < dl) st.k = 'open';
+    return st;
+  };
+  function cd(at, now){ return '<span class="rvGoldT mono" data-rv-cd="' + at + '">in ' + inTxt(at - now) + '</span>'; }
+  function allocNow(b){ var a = MS._allocByBoard && MS._allocByBoard[b]; return a && (typeof msAllocIsCurrent !== 'function' || msAllocIsCurrent(b)) ? a : null; }
+  function boardCard(b, now, mine){
+    var m = MS_BOARD_META[b], st = CR.boardState(b, now); if(!st) return '';
+    var alloc = allocNow(b), applied = !!(mine && (mine.boards || []).indexOf(b) >= 0), got = alloc && gotSlot(b, mine), rows = '', pill, cls = '';
+    var you = got ? '<dt>Your spot</dt><dd class="rvGoldT">' + esc(msSlotDateTimeLabel(b, got.slot)) + '</dd>' : (alloc && applied) ? '<dt>Your spot</dt><dd class="rvMutedT">Not selected this time</dd>' : applied && st.k !== 'next' ? '<dt>Your entry</dt><dd>Sent</dd>' : '';
+    if(st.k === 'live'){ pill = '<span class="rvPill ok crLive">Live today</span>'; cls = ' open live';
+      rows = you + '<dt>Buff day</dt><dd>Today, until 24:00 UTC</dd><dt>Next signups</dt><dd>' + esc(dLong(st.nextOpen)) + '</dd>'; }
+    else if(st.k === 'next'){ pill = '<span class="rvPill mute">Next KvK</span>'; cls = ' next';
+      rows = '<dt>Signups open</dt><dd>' + esc(dLong(st.openAt)) + ' ' + cd(st.openAt, now) + '</dd><dt>Closes</dt><dd>' + esc(dLong(st.dl)) + '</dd><dt>Assigned at</dt><dd>' + esc(dLong(st.at)) + '</dd>'; }
+    else if(st.k === 'soon'){ pill = '<span class="rvPill warn">Opens ' + esc(dShort(st.openAt)) + '</span>';
+      rows = '<dt>Opens</dt><dd>' + esc(dLong(st.openAt)) + ' ' + cd(st.openAt, now) + '</dd>' + (st.dl ? '<dt>Closes</dt><dd>' + esc(dLong(st.dl)) + '</dd>' : '') + (st.at ? '<dt>Assigned at</dt><dd>' + esc(dLong(st.at)) + '</dd>' : ''); }
+    else if(st.k === 'open'){ pill = '<span class="rvPill ok">Open</span>'; cls = ' open';
+      rows = you + '<dt>Closes</dt><dd>' + esc(dLong(st.dl)) + ' ' + cd(st.dl, now) + '</dd>' + (st.at ? '<dt>Assigned at</dt><dd>' + esc(dLong(st.at)) + '</dd>' : ''); }
+    else { pill = '<span class="rvPill mute">' + (alloc ? 'Assigned' : st.forced ? 'Closed by admin' : 'Closed') + '</span>';
+      rows = you + (st.dl && !st.forced ? '<dt>Closed</dt><dd>' + esc(dLong(st.dl)) + '</dd>' : '') + (st.at ? '<dt>' + (alloc ? 'Assigned' : 'Assigned at') + '</dt><dd>' + esc(dLong(st.at)) + '</dd>' : '') + '<dt>Buff day</dt><dd>' + esc(dShort(st.dayStart)) + '</dd>'; }
+    var sub = 'Prep day ' + st.dayNo + ' · ' + (st.k === 'live' ? 'today' : dShort(st.dayStart)) + (st.k === 'next' ? ', next KvK' : '');
+    return '<div class="rvBd crBd' + cls + '" style="--bc:' + m.color + '"><div class="crBdTop">' + CR.boardIco(b, 30) + '<div class="crBdT"><div class="rvBdH"><h3>' + esc(m.label) + '</h3>' + pill + '</div>'
+      + '<div class="rvSubT">' + esc(sub) + '</div></div></div><dl>' + rows + '</dl></div>';
+  }
+  RVS.boards = function(){
+    var el = $('msScheduleStrip'); if(!el || typeof MS_BOARD_META === 'undefined' || typeof msSchedule !== 'function') return;
+    var now = Date.now(), mine = mineEntry();
+    el.style.display = '';
+    el.innerHTML = '<div class="rvBoards">' + ['buildings', 'research', 'troops'].map(function(b){ return boardCard(b, now, mine); }).join('') + '</div>';
+  };
+  RVS.boardPick = function(){
+    var el = $('msBoardPickGrid'); if(!el || typeof MS_BOARDS === 'undefined') return;
+    var now = Date.now(), picked = (MS.draft && MS.draft.boards) || [];
+    el.innerHTML = MS_BOARDS.map(function(b){
+      var m = MS_BOARD_META[b], st = CR.boardState(b, now) || { k: 'closed' }, off = msBoardClosed(b), on = !off && picked.indexOf(b) >= 0, note, pill = '';
+      if(!off) note = m.blurb + (st.dl ? '. Closes ' + dLong(st.dl) : '');
+      else if(st.k === 'soon'){ note = 'Opens ' + dLong(st.openAt); pill = '<span class="rvPill warn">Opens ' + esc(dShort(st.openAt)) + '</span>'; }
+      else if(st.k === 'next'){ note = 'Next KvK. Signups open ' + dLong(st.openAt); pill = '<span class="rvPill mute">Next KvK</span>'; }
+      else if(st.k === 'live'){ note = 'Live today, prep day ' + st.dayNo + '. Next signups open ' + dLong(st.nextOpen); pill = '<span class="rvPill ok">Live today</span>'; }
+      else { note = st.forced ? 'Closed by an admin' : 'Closed' + (st.dl ? ', deadline was ' + dLong(st.dl) : ''); pill = '<span class="rvPill mute">Closed</span>'; }
+      var attrs = off ? ' aria-disabled="true"' : ' role="checkbox" aria-checked="' + on + '" tabindex="0" onclick="msToggleBoardPick(' + q(b) + ')"';
+      return '<div class="rvBpick crBpick' + (off ? ' off' : '') + (on ? ' on' : '') + '" style="--bc:' + m.color + '"' + attrs + '><span class="rvCk" aria-hidden="true">' + (on ? '✓' : '') + '</span>'
+        + CR.boardIco(b, 26) + '<span class="rvBpT"><b>' + esc(m.label) + '</b><small>' + esc(note) + '</small></span>' + pill + '</div>';
+    }).join('');
+  };
+  function msRefreshAll(){
+    ['msRenderScheduleStrip', 'msRenderBoardPick', 'msRenderSpotSchedule', 'msUpdateDeadlineBanners', 'msRenderBoardTimers'].forEach(function(f){ if(typeof window[f] === 'function'){ try { window[f](); } catch(e){} } });
+    CR.msAdmRender();
+  }
+  function setOpenCfg(b, o){
+    MS.boardOpen = Object.assign({}, MS.boardOpen || {});
+    if(o && Object.keys(o).length) MS.boardOpen[b] = o; else delete MS.boardOpen[b];
+  }
+  window.crMsSetOpen = function(b, mode){
+    if(!isAdm()) return;
+    var o = Object.assign({}, openCfg(b)), label = MS_BOARD_META[b].label, now = Date.now(), note = '';
+    if(mode === 'closed'){ o.mode = 'closed'; note = label + ' closed now'; }
+    else {
+      delete o.mode; delete o.openAt;
+      note = label + (mode === 'auto' ? ' back on the KvK schedule' : ' open now');
+      if(mode === 'open'){
+        var dl = msBoardDeadline(b), at = msBoardAllocAt(b);
+        if(!(dl > now)){
+          var ndl = at && at - 60000 > now + 600000 ? at - 60000 : now + DAY;
+          MS.boardDeadlines = Object.assign({}, MS.boardDeadlines || {}); MS.boardDeadlines[b] = new Date(ndl).toISOString(); MS.deadline = null;
+          if(!(at && at > ndl)){ MS.boardAllocAt = Object.assign({}, MS.boardAllocAt || {}); MS.boardAllocAt[b] = new Date(ndl + 60000).toISOString(); }
+          note += ', closes ' + dLong(ndl);
+        }
+      }
+    }
+    setOpenCfg(b, o); syncQueuePush(); msRefreshAll();
+    if(typeof toast === 'function') toast(note);
+  };
+  window.crMsSetOpenAt = function(b, v){
+    if(!isAdm()) return;
+    var ms = v ? _msDTout(v) : null;
+    if(v && ms == null){ if(typeof toast === 'function') toast('Could not read that date and time.'); return; }
+    var o = Object.assign({}, openCfg(b));
+    if(ms == null) delete o.openAt; else { o.openAt = new Date(ms).toISOString(); delete o.mode; }
+    setOpenCfg(b, o); syncQueuePush(); msRefreshAll();
+    if(typeof toast === 'function') toast(MS_BOARD_META[b].label + (ms == null ? ' opens on the KvK schedule' : ' opens ' + dLong(ms)));
+  };
+
+  // Manage spots: Overview tab with the counts, schedule, admin tools and every entry.
+  CR.msAdm = false;
+  CR.manageTabs = function(){
+    var el = $('msManageBoardTabs'); if(!el || !(isR4() || isAdm())) return;
+    var t = el.querySelector('.crAdmTab');
+    if(!t){ t = document.createElement('button'); t.className = 'rvUTab crAdmTab'; t.setAttribute('role', 'tab'); t.textContent = 'Overview'; t.addEventListener('click', function(){ CR.msAdmOpen(true); }); el.appendChild(t); }
+    t.classList.toggle('on', CR.msAdm); t.setAttribute('aria-selected', String(CR.msAdm));
+    if(CR.msAdm) el.querySelectorAll('.rvUTab:not(.crAdmTab)').forEach(function(x){ x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); });
+  };
+  CR.msAdmOpen = function(on){
+    CR.msAdm = !!on;
+    var s5 = $('msStep5'); if(s5) s5.classList.toggle('crAdmOn', CR.msAdm);
+    var sec = $('crMsAdmin'); if(sec) sec.hidden = !CR.msAdm;
+    if(CR.msAdm && typeof msInitResultsTab === 'function'){ try { msInitResultsTab(); } catch(e){} }
+    CR.manageTabs();
+    if(CR.msAdm) CR.msAdmRender();
+  };
+  CR.msAdmRender = function(){
+    if(!CR.msAdm || typeof MS === 'undefined' || !$('crMsAdmStats')) return;
+    var subs = MS.submissions || [], filled = 0;
+    var cnt = MS_BOARDS.map(function(b){ var a = allocNow(b); if(a) filled += (a.winners || []).length; return subs.filter(function(e){ return !e.boards || !e.boards.length || e.boards.indexOf(b) >= 0; }).length; });
+    $('crMsAdmStats').innerHTML = '<div><b>' + subs.length + '</b><span>entries</span></div>' + MS_BOARDS.map(function(b, i){ return '<div><b>' + cnt[i] + '</b><span>applied for ' + esc(MS_BOARD_META[b].label) + '</span></div>'; }).join('')
+      + '<div><b>' + filled + '</b><span>spots filled, of ' + (MS_BOARDS.length * MS_TOTAL_SLOTS) + '</span></div>';
+    openTable();
+    if(typeof msRenderBoardTimers === 'function') msRenderBoardTimers();
+    if(isAdm() && typeof msRenderSpotSchedule === 'function') msRenderSpotSchedule();
+    entries();
+  };
+  function openTable(){
+    var el = $('crMsOpen'); if(!el) return;
+    var now = Date.now(), adm = isAdm();
+    var rows = MS_BOARDS.map(function(b){
+      var m = MS_BOARD_META[b], st = CR.boardState(b, now) || { k: 'closed' }, cfg = openCfg(b), oa = openAtOf(b);
+      var state = st.k === 'live' ? 'Live today' : st.k === 'open' ? 'Open, closes ' + dLong(st.dl) : st.k === 'soon' ? 'Opens ' + dLong(st.openAt) : st.k === 'next' ? 'Next KvK, opens ' + dLong(st.openAt) : st.forced ? 'Closed by admin' : 'Closed';
+      var tone = st.k === 'open' || st.k === 'live' ? 'ok' : st.k === 'soon' ? 'warn' : 'mute';
+      var ctl = !adm ? '' : '<td><input type="datetime-local" aria-label="' + esc(m.label) + ' opens at, UTC" value="' + (oa ? _msDTin(oa) : '') + '" onchange="crMsSetOpenAt(' + q(b) + ',this.value)">'
+        + '<div class="msSpotDef">' + (oa ? 'set by admin' : st.k === 'next' ? 'next KvK: opens when this KvK ends' : 'opens when the last KvK ends') + '</div></td><td class="crMsBtns">'
+        + '<button class="btn btn-primary btn-sm" onclick="crMsSetOpen(' + q(b) + ',&quot;open&quot;)"' + (st.k === 'open' || st.k === 'next' || st.k === 'live' ? ' disabled' : '') + (st.k === 'next' ? ' title="Signups for the next KvK open when this KvK ends. Entries sent before then are cleared automatically."' : '') + '>Open now</button>'
+        + '<button class="btn btn-ghost btn-sm" onclick="crMsSetOpen(' + q(b) + ',&quot;closed&quot;)"' + (cfg.mode === 'closed' ? ' disabled' : '') + '>Close now</button>'
+        + '<button class="btn btn-ghost btn-sm" onclick="crMsSetOpen(' + q(b) + ',&quot;auto&quot;)"' + (cfg.mode || cfg.openAt ? '' : ' disabled') + '>Back to schedule</button></td>';
+      return '<tr><td class="msSpotName">' + CR.boardIco(b, 22) + ' ' + esc(m.label) + '</td><td><span class="rvPill ' + tone + '">' + esc(state) + '</span></td>' + ctl + '</tr>';
+    }).join('');
+    el.innerHTML = '<div class="rvPh2"><h3 class="rvH3">Open and close</h3>' + (adm ? '<span class="rvPill warn">Admin</span>' : '') + '</div>'
+      + '<div class="sc2TblWrap"><table class="msSpotTbl crOpenTbl"><tr><th>Board</th><th>Now</th>' + (adm ? '<th>Opens at (UTC)</th><th></th>' : '') + '</tr>' + rows + '</table></div>'
+      + (adm ? '<p class="rvSmall">Open now also moves a passed deadline 24 hours ahead. Exact close and assignment times are in Spot timings below. '
+        + 'Signups for the next KvK cannot open early: every entry is cleared automatically when this KvK ends.</p>' : '');
+  }
+  function slotTime(s){ s = num(s); return pad(Math.floor(s / 2)) + ':' + (s % 2 ? '30' : '00'); }
+  function entries(){
+    var el = $('crMsEntries'); if(!el) return;
+    var subs = (MS.submissions || []).slice().sort(function(a, b){ return (Date.parse(b.submittedAt) || 0) - (Date.parse(a.submittedAt) || 0); });
+    if($('crMsEntN')) $('crMsEntN').textContent = subs.length + (subs.length === 1 ? ' entry' : ' entries') + ', newest first';
+    if(!subs.length){ el.innerHTML = '<div class="rvEmpty">No entries yet.</div>'; return; }
+    var slotOf = {};
+    MS_BOARDS.forEach(function(b){ var a = allocNow(b); if(a) (a.assignments || []).forEach(function(x){ if(x.entry) slotOf[x.entry.ign + '|' + b] = x.slot; }); });
+    var chip = function(b, txt){ return '<span class="crBchip" style="--bc:' + MS_BOARD_META[b].color + '">' + esc(txt) + '</span>'; };
+    el.innerHTML = '<div class="sc2TblWrap"><table class="crEnt"><thead><tr><th>Player</th><th>Boards</th><th class="num">Construction</th><th class="num">Research</th><th class="num">Troops</th><th>Spots</th><th>Sent (UTC)</th></tr></thead><tbody>'
+      + subs.map(function(e){
+        var bs = e.boards && e.boards.length ? e.boards : MS_BOARDS, sc = e.scores || {}, ch = e.committedHours || {}, t = Date.parse(e.submittedAt);
+        var spots = MS_BOARDS.map(function(b){ var s = slotOf[e.ign + '|' + b]; return s != null ? chip(b, MS_BOARD_META[b].label.charAt(0) + ' ' + slotTime(s)) : ''; }).join('');
+        return '<tr><td><b>' + esc(e.ign || '?') + '</b><small>' + esc(e.alliance || '') + (e.playerId ? ' · ' + esc(e.playerId) : '') + '</small></td><td>' + bs.map(function(b){ return chip(b, MS_BOARD_META[b].label); }).join('') + '</td>'
+          + '<td class="num">' + (bs.indexOf('buildings') >= 0 ? big(sc.buildings) : '-') + '</td><td class="num">' + (bs.indexOf('research') >= 0 ? big(sc.research) : '-') + '</td>'
+          + '<td class="num">' + (bs.indexOf('troops') >= 0 ? num(ch.training).toFixed(1) + ' h' : '-') + '</td><td>' + (spots || '<span class="rvMutedT">-</span>') + '</td>'
+          + '<td class="mono">' + (t ? esc(dShort(t) + ' ' + hhmm(t)) : '-') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  // ════════ ENEMY SCOUT: whale model ════════
+  // Whale score = (building + research + hero equip + hero without equip + governor gear + governor charm
+  // + pets + island prosperity + masters + migrant score) / 10, per player, from the top-100 boards.
+  var PARTS = [
+    ['building', 'Building', ['building_power'], ['building']],
+    ['research', 'Research', ['research_power'], ['research']],
+    ['heroEquip', 'Hero equip', ['hero_equip', 'hero_equip_power'], ['hero equip']],
+    ['heroBase', 'Hero w/o equip', ['hero_without_equip', 'hero_no_equip', 'hero_power_no_equip', 'hero_base'], ['without equip', 'no equip', 'w/o equip']],
+    ['gear', 'Gov gear', ['governor_gear_power', 'governor_gear'], ['governor gear', 'gov gear']],
+    ['charm', 'Gov charm', ['governor_charm_power', 'governor_charm'], ['charm']],
+    ['pet', 'Pets', ['pet_power'], ['pet']],
+    ['island', 'Island', ['island_prosperity', 'island_power', 'prosperity'], ['island', 'prosperity']],
+    ['master', 'Masters', ['master_power', 'master_total_power'], ['master']],
+    ['migrant', 'Migrant', ['migrant_score', 'migrant'], ['migrant']]
+  ];
+  var EXTRA = [
+    ['power', 'Power', ['personal_power', 'gov_power', 'governor_power'], ['personal power', 'governor power']],
+    ['troop', 'Troops', ['troop_power'], ['troop']],
+    ['tc', 'TC', ['town_center', 'town_center_level'], ['town center']],
+    ['mt', 'Mystic Trial', ['mystic_trial'], ['mystic']]
+  ];
+  // Overview (kingdom totals) field for each part, for Head-to-head.
+  var OV = { building: ['building_power'], research: ['research_power'], heroEquip: ['hero_equip'], heroBase: ['hero_without_equip', 'hero_no_equip'], gear: ['governor_gear_power'],
+    charm: ['governor_charm_power'], pet: ['pet_power'], island: ['island_prosperity'], master: ['master_power'], migrant: ['migrant_score'] };
+  var SCX = CR.scx = { line: 0, side: 'e', rosterAll: {}, editLine: false };
+  try { var ln0 = Number(localStorage.getItem('ks1057_sc2WhaleLine')); if(ln0 > 0) SCX.line = ln0; } catch(e){}
+  function findBoard(side, keys, names){
+    var bs = (side && side.boards) || [], i, j;
+    for(i = 0; i < keys.length; i++) for(j = 0; j < bs.length; j++) if(bs[j].key === keys[i]) return bs[j];
+    for(j = 0; j < bs.length; j++){
+      if(bs[j].kind === 'alliance') continue;
+      var nm = String(bs[j].name || bs[j].key || '').toLowerCase().split('_').join(' ');
+      for(i = 0; i < names.length; i++) if(nm.indexOf(names[i]) >= 0) return bs[j];
+    }
+    return null;
+  }
+  function model(side){
+    if(!side) return null;
+    if(side._crM) return side._crM;
+    var P = {}, found = {};
+    PARTS.concat(EXTRA).forEach(function(d){
+      var b = findBoard(side, d[2], d[3]); if(!b) return; found[d[0]] = b;
+      (b.rows || []).forEach(function(r){ var k = String(r.g || r.n); var p = P[k] || (P[k] = { id: k, g: r.g || null, n: r.n, t: r.t || '' }); p[d[0]] = r.s; if(!p.t && r.t) p.t = r.t; });
+    });
+    var byName = {}, list = Object.keys(P).map(function(k){
+      var p = P[k], s = 0, c = 0;
+      PARTS.forEach(function(d){ if(p[d[0]] != null){ s += num(p[d[0]]); c++; } });
+      p.whale = s / 10; p.cover = c; byName[String(p.n || '').toLowerCase()] = p; return p;
+    }).sort(function(a, b){ return b.whale - a.whale || num(b.power) - num(a.power); });
+    var m = { list: list, map: P, byName: byName, found: found, parts: PARTS.filter(function(d){ return found[d[0]]; }).length };
+    try { Object.defineProperty(side, '_crM', { value: m, enumerable: false, configurable: true }); } catch(e){}
+    return m;
+  }
+  function lineVal(){
+    if(SCX.line > 0) return SCX.line;
+    var o = model(SC2.ours), e = model(SC2.data), top = o && o.parts && o.list[0] ? o.list[0].whale : (e && e.list[0] ? e.list[0].whale : 0);
+    return top * 0.5;
+  }
+  function stats(m, line){
+    if(!m) return null;
+    var whales = m.parts && line > 0 ? m.list.filter(function(p){ return p.whale >= line; }) : [];
+    var top = m.parts ? m.list.slice(0, 20) : [], avg = top.length ? top.reduce(function(s, p){ return s + p.whale; }, 0) / top.length : 0;
+    var tro = whales.map(function(p){ return num(p.troop); }).filter(Boolean).sort(function(a, b){ return a - b; });
+    var tLine = tro.length ? tro[Math.floor(tro.length / 2)] : 0;
+    if(!tLine && m.parts){ var tb = m.list.map(function(p){ return num(p.troop); }).filter(Boolean).sort(function(a, b){ return b - a; }); tLine = tb.length ? tb[Math.min(19, tb.length - 1)] : 0; }
+    var bloated = m.parts && tLine > 0 ? m.list.filter(function(p){ return num(p.troop) >= tLine && p.whale < line; }).sort(function(a, b){ return num(b.troop) - num(a.troop); }) : [];
+    return { whales: whales.length, whaleList: whales, avg20: avg, bloated: bloated.length, bloatedList: bloated, tLine: tLine, top: m.list[0] || null };
+  }
+  CR.whale = { model: model, stats: stats, line: lineVal, parts: PARTS };
+  if(typeof SC2 !== 'undefined'){
+    if(SC2.board === 'personal_power') SC2.board = 'whale';
+    window.SC2_VIEWS = [['overview', 'Threat overview', 'verdict · whales · pulse'], ['alliances', 'Alliances', 'blocs · rosters'], ['players', 'Players', 'every board · compare'], ['h2h', 'Head-to-head', 'them vs 1057']];
+    var anOrig = window.sc2Analyze;
+    window.sc2Analyze = function(side){
+      var a = anOrig(side); if(!a) return a;
+      var m = model(side), st = stats(m, lineVal());
+      a.m = m; a.st = st; a.whales = st.whales; a.rally = st.whales; a.avg20 = st.avg20; a.bloated = st.bloated;
+      return a;
+    };
+    window.sc2Verdict = function(E, O){
+      if(!O || !O.power) return { label: 'NO BASELINE', col: 'var(--text3)', gap: 0, tot: 0 };
+      var gap = O.avg20 > 0 && E.avg20 > 0 ? E.avg20 / O.avg20 : 0, tot = E.power / O.power, s = Math.max(gap, tot);
+      var v = s >= 1.5 ? ['DANGEROUS', '#ff7a6b'] : s >= 1.1 ? ['STRONGER', '#e08d5e'] : s >= 0.9 ? ['EVEN', 'var(--gold)'] : ['WEAKER', '#6fe0a5'];
+      return { label: v[0], col: v[1], gap: gap, tot: tot };
+    };
+    window.sc2Allies = function(side){
+      var st = stats(model(side), lineVal()), wh = {};
+      (st ? st.whaleList : []).forEach(function(p){ if(p.t) wh[p.t] = (wh[p.t] || 0) + 1; });
+      return sc2Rows(side, 'alliance_power').slice(0, 10).map(function(a){ return { tag: a.t, name: a.n, power: a.s, members: a.m, rally: wh[a.t] || 0 }; });
+    };
+    window.sc2Call = function(V, allies){
+      var a1 = allies[0] ? allies[0].tag : 'their top alliance';
+      var soft = allies.slice(1, 5).filter(function(a){ return !a.rally; }).map(function(a){ return a.tag; }).slice(0, 2).join(' and ');
+      if(V.label === 'DANGEROUS') return 'Their whales outweigh ours. Hold the castle, avoid open-field trades with ' + a1 + ', and counter-rally when their top whales are committed.';
+      if(V.label === 'STRONGER') return 'They are heavier overall. Avoid ' + a1 + (soft ? ' and pressure ' + soft + ', who have no whales' : '') + '.';
+      if(V.label === 'EVEN') return 'Close match. Rally discipline decides it; watch ' + a1 + (soft ? ' and farm ' + soft : '') + '.';
+      if(V.label === 'WEAKER') return 'We outweigh them. Press early and keep rallies on ' + a1 + '.';
+      return 'Our own kingdom has no synced data yet. Run Admin, Sync now, to compare.';
+    };
+    window.sc2Head = function(E, V){
+      var ov = E.ov, chips = [];
+      if(ov.player_count) chips.push(Number(ov.player_count).toLocaleString('en-US') + ' players');
+      if(ov.alliance_count) chips.push(ov.alliance_count + ' alliances');
+      if(ov.age_days) chips.push(ov.age_days + ' days old');
+      return '<div class="sc2Hero"><div class="sc2HeroL"><div class="sc2Shield">' + esc(SC2.kid) + '</div><div><div class="sc2Name">' + esc(ov.name || ('Kingdom ' + SC2.kid)) + '</div><div class="sc2Chips">'
+        + chips.map(function(c){ return '<span>' + esc(c) + '</span>'; }).join('') + (ov.health ? '<span class="h">Health ' + esc(ov.health) + '</span>' : '') + '</div></div></div>'
+        + '<div class="sc2HeroR"><div><div class="sc2K">THREAT</div><div class="sc2Verdict" style="color:' + V.col + '">' + V.label + '</div></div>'
+        + (V.tot ? '<div><div class="sc2Big" style="color:' + V.col + '">' + (V.gap ? V.gap.toFixed(1) + 'x' : '-') + '</div><div class="sc2Sub">their top-20 whales vs ours</div></div>'
+          + '<div><div class="sc2Big" style="color:' + V.col + '">' + V.tot.toFixed(2) + 'x</div><div class="sc2Sub">total power vs 1057</div></div>' : '') + '</div></div>';
+    };
+    window.sc2ViewOverview = scOverview;
+    window.sc2ViewAllies = scAllies;
+    window.sc2ViewPlayers = scPlayers;
+    window.sc2ViewH2H = scH2H;
+  }
+  function tcChip(tc){ return tc ? '<span class="crTc">TC ' + esc(tc) + '</span>' : ''; }
+  function lineEditor(line, auto){
+    if(SCX.editLine) return '<div class="crLine"><label for="crLineIn">Whale line</label><input id="crLineIn" inputmode="decimal" placeholder="for example 45M" value="' + (SCX.line ? esc(big(SCX.line)) : '') + '">'
+      + '<button class="bstatBtnGold" data-sc2x="lineSave">Save</button><button class="bstatBtnGhost" data-sc2x="lineReset">Use half of our #1</button><button class="bstatBtnGhost" data-sc2x="lineCancel">Cancel</button></div>';
+    return '<div class="crLine"><span>Whale line <b>' + (line ? big(line) : '-') + '</b> whale score' + (auto ? ', half of our #1' : ', set by an admin') + '</span><button class="rvLink" data-sc2x="lineEdit">Change</button></div>';
+  }
+  function scOverview(E, O){
+    var V = sc2Verdict(E, O), allies = sc2Allies(SC2.data), line = lineVal(), es = E.st, os = O ? O.st : null, none = !E.m.parts;
+    var grades = [['WHALES', es.whales, os ? os.whales : '-', 'whale score ' + (line ? big(line) : '-') + ' or more'],
+      ['WHALES TOP 20', none ? '-' : big(es.avg20), os && O.m.parts ? big(os.avg20) : '-', 'average whale score, best 20'],
+      ['BLOATED WHALES', es.bloated, os ? os.bloated : '-', 'troops at whale level, whale score under the line'],
+      ['ACTIVE 7 DAYS', E.active, O ? O.active : '-', 'players seen this week']];
+    var g = '<div class="bstatCard"><div class="bstatCardT">Threat read <span class="bstatHint">from their boards · enemy vs 1057</span></div>' + lineEditor(line, !(SCX.line > 0))
+      + (none ? '<div class="crNote">This scout has none of the 10 whale boards, so whales cannot be counted.</div>' : '') + '<div class="sc2Grades">'
+      + grades.map(function(x){ return '<div class="sc2Grade"><div class="sc2K">' + x[0] + '</div><div><b class="e">' + esc(x[1]) + '</b> <span>vs</span> <b class="o">' + esc(x[2] == null ? '-' : x[2]) + '</b></div><div class="sc2Sub">' + x[3] + '</div></div>'; }).join('')
+      + '</div><div class="sc2Call"><span>CALL</span>' + esc(sc2Call(V, allies)) + '</div></div>';
+    var wl = function(m, st, cls, title){
+      if(!m || !m.parts) return '<div class="crWl"><h4>' + title + '</h4><div class="rvEmpty">No whale boards.</div></div>';
+      var bl = {}; st.bloatedList.forEach(function(p){ bl[p.id] = 1; });
+      return '<div class="crWl"><h4>' + title + '</h4>' + m.list.slice(0, 8).map(function(p, i){ var isW = p.whale >= line && line > 0;
+        return '<div class="crWr ' + cls + '"><span class="mono">' + (i + 1) + '</span><span class="crPl"><b>' + esc(p.n) + '</b>' + tcChip(p.tc) + '</span><span class="t">' + esc(p.t) + '</span><b class="num">' + big(p.whale) + '</b>'
+          + (bl[p.id] ? '<span class="crFlag b">Bloated</span>' : isW ? '<span class="crW" title="Whale" aria-label="Whale">◆</span>' : '<span></span>') + '</div>'; }).join('') + '</div>';
+    };
+    var bloat = es.bloatedList.slice(0, 6);
+    var whales = '<div class="bstatCard"><div class="bstatCardT">Top whales <span class="bstatHint">whale score = the 10 skill boards added up, divided by 10</span></div><div class="crWls">'
+      + wl(E.m, es, 'e', 'K' + esc(SC2.kid)) + wl(O ? O.m : null, os, 'o', 'K1057') + '</div>'
+      + (bloat.length ? '<div class="crBloat"><div class="sc2K">THEIR BLOATED WHALES</div>' + bloat.map(function(p){ return '<span class="crBl"><b>' + esc(p.n) + '</b> ' + esc(p.t) + ' · troops ' + big(p.troop) + ' · score ' + big(p.whale) + '</span>'; }).join('') + '</div>' : '') + '</div>';
+    var P = [['Troops', 'troop_power'], ['Hero total', 'hero_total'], ['Hero equip', 'hero_equip'], ['Research', 'research_power'], ['Buildings', 'building_power'], ['Masters', 'master_power'], ['Pets', 'pet_power'],
+      ['Gov. gear', 'governor_gear_power'], ['Gov. charm', 'governor_charm_power'], ['Island', 'island_prosperity'], ['Migrant', 'migrant_score']];
+    var eo = E.ov, oo = (O && O.ov) || {}, max = 1;
+    P.forEach(function(p){ max = Math.max(max, num(eo[p[1]]), num(oo[p[1]])); });
+    var parts = '<div class="bstatCard"><div class="bstatCardT">Where their power sits <span class="bstatHint">kingdom totals · enemy / ours</span></div>'
+      + P.filter(function(p){ return num(eo[p[1]]) || num(oo[p[1]]); }).map(function(p){ var e = num(eo[p[1]]), w = num(oo[p[1]]);
+        return '<div class="sc2Part"><span>' + p[0] + '</span><div><i class="e" style="width:' + (e / max * 100).toFixed(1) + '%"></i><i class="o" style="width:' + (w / max * 100).toFixed(1) + '%"></i></div><b><em class="e">' + big(e) + '</em> / <em class="o">' + big(w) + '</em></b></div>'; }).join('') + '</div>';
+    var K = [['TOTAL POWER', sc2F(eo.power), sc2F(oo.power)], ['POWER GAIN 7D', sc2F(eo.power_gain_7d, '+'), sc2F(oo.power_gain_7d, '+')], ['KILLS', sc2F(eo.kills), sc2F(oo.kills)],
+      ['TC PUSHERS 7D', eo.tc_pushers_7d || '-', oo.tc_pushers_7d || '-'], ['ACTIVE 30D', eo.active_30d || '-', oo.active_30d || '-'], ['HEALTH', eo.health || '-', oo.health || '-']];
+    var pulse = '<div class="bstatCard"><div class="bstatCardT">Kingdom pulse <span class="bstatHint">enemy / ours</span></div><div class="sc2Pulse">'
+      + K.map(function(k){ return '<div><div class="sc2K">' + k[0] + '</div><b class="e">' + esc(k[1]) + '</b> <b class="o sm">/ ' + esc(k[2]) + '</b></div>'; }).join('') + '</div></div>';
+    return g + whales + '<div class="sc2Two">' + parts + pulse + '</div>';
+  }
+  function scAllies(){
+    var allies = sc2Allies(SC2.data), max = allies.length ? allies[0].power : 1, m = model(SC2.data), line = lineVal(), st = stats(m, line), bl = {};
+    if(!allies.length) return '<div class="bstatCard"><div class="lkEmpty">No alliance board in this scout.</div></div>';
+    st.bloatedList.forEach(function(p){ bl[p.id] = 1; });
+    var roster = function(tag, r){
+      var mem = r.members || [], lim = SCX.rosterAll[tag] ? mem.length : Math.min(10, mem.length);
+      return '<div class="sc2Roster crRoster"><div class="sc2K">ROSTER · ' + (SCX.rosterAll[tag] ? 'ALL ' : 'TOP ' + lim + ' OF ') + (r.count || mem.length) + ' · LOADED ' + sc2Time(r.at) + '</div>'
+        + '<div class="sc2RosterRow crRR crRH"><span>Player</span><span class="num">Power</span><span class="num">Mystic Trial</span><span class="num">Whale score</span><i>Rank</i></div>'
+        + mem.slice(0, lim).map(function(x){
+          var p = m.map[String(x.id)] || m.byName[String(x.name || '').toLowerCase()] || {}, w = num(p.whale), isW = line > 0 && w >= line;
+          return '<div class="sc2RosterRow crRR"><span class="crPl"><b>' + esc(x.name) + '</b>' + tcChip(x.tc || p.tc) + (isW ? '<span class="crFlag w">Whale</span>' : bl[p.id] ? '<span class="crFlag b">Bloated</span>' : '') + '</span>'
+            + '<span class="num">' + big(x.power) + '</span><span class="num">' + (p.mt != null ? big(p.mt) : '-') + '</span><span class="num">' + (w ? big(w) : '-') + '</span><i>' + esc(x.igRank || '') + '</i></div>';
+        }).join('')
+        + (mem.length > 10 ? '<button class="bstatBtnGhost" data-sc2x="rall" data-tag="' + esc(tag) + '" style="margin-top:8px">' + (SCX.rosterAll[tag] ? 'Top 10 only' : 'Show all ' + mem.length) + '</button>' : '')
+        + '<div class="sc2Sub" style="margin-top:6px">Mystic Trial and whale score come from the top-100 boards. A dash means the player is not on that board.</div></div>';
+    };
+    return '<div class="bstatCard"><div class="bstatCardT">Alliance blocs <span class="bstatHint">alliance power board · open one to load its roster (+1 call, kept 6 h)</span></div>'
+      + allies.map(function(a, i){ var open = SC2.open === a.tag, r = SC2.allies[a.tag];
+        var inner = !open ? '' : !r ? '<div class="sc2Roster"><div class="sc2Sub">Loading roster...</div></div>' : r.error ? '<div class="sc2Roster"><div class="sc2Sub">Roster unavailable: ' + esc(sc2Err(r.error)) + '</div></div>' : roster(a.tag, r);
+        return '<button class="sc2Ally' + (open ? ' on' : '') + '" data-sc="ally" data-tag="' + esc(a.tag) + '" aria-expanded="' + open + '"><span class="r">' + (i + 1) + '</span><span class="t">' + esc(a.tag) + '</span>'
+          + '<span class="mxScoreBar' + (i ? ' dim' : '') + '"><i style="width:' + (a.power / max * 100).toFixed(1) + '%"></i></span><b>' + big(a.power) + '</b><span>' + (a.members || '-') + ' mem</span><span class="rl">' + a.rally + (a.rally === 1 ? ' whale' : ' whales') + '</span><span>' + (open ? '-' : '+') + '</span></button>' + inner; }).join('')
+      + '<div class="sc2Sub" style="margin-top:8px">Whales = whale score at or above the line (' + (line ? big(line) : '-') + ').</div></div>';
+  }
+  var COLS = [['whale', 'Whale score', 'whale'], ['power', 'Power', 'personal_power'], ['building', 'Building', 'building_power'], ['research', 'Research', 'research_power'],
+    ['heroEquip', 'Hero equip', 'hero_equip'], ['heroBase', 'Hero w/o equip', 'hero_without_equip'], ['gear', 'Gov gear', 'governor_gear_power'], ['charm', 'Gov charm', 'governor_charm_power'],
+    ['pet', 'Pets', 'pet_power'], ['island', 'Island', 'island_prosperity'], ['master', 'Masters', 'master_power'], ['migrant', 'Migrant', 'migrant_score'], ['troop', 'Troops', 'troop_power'], ['mt', 'Mystic Trial', 'mystic_trial']];
+  function sortCol(){ for(var i = 0; i < COLS.length; i++) if(COLS[i][2] === SC2.board || COLS[i][0] === SC2.board) return COLS[i]; return COLS[0]; }
+  function scPlayers(E, O){
+    var me = E.m, mo = O ? O.m : null, side = SCX.side, both = side === 'both', rows = [];
+    if(side !== 'o') me.list.forEach(function(p){ rows.push({ p: p, s: 'e' }); });
+    if(side !== 'e' && mo) mo.list.forEach(function(p){ rows.push({ p: p, s: 'o' }); });
+    var col = sortCol(), k = col[0];
+    rows.sort(function(a, b){ return num(b.p[k]) - num(a.p[k]) || num(b.p.power) - num(a.p.power); });
+    var cols = COLS.filter(function(c){ return c[0] === 'whale' || c[0] === 'power' || rows.some(function(r){ return r.p[c[0]] != null; }); });
+    var useW = me.parts && mo && mo.parts, ourTop = mo ? (useW ? (mo.list[0] ? mo.list[0].whale : 0) : num(O.top)) : 0;
+    var line = lineVal(), es = E.st, os = O ? O.st : null, bl = {};
+    es.bloatedList.forEach(function(p){ bl['e:' + p.id] = 1; }); if(os) os.bloatedList.forEach(function(p){ bl['o:' + p.id] = 1; });
+    var lim = SC2.all ? rows.length : Math.min(25, rows.length), sel = SC2.sel;
+    var seg = '<div class="rvSeg crSide" role="group" aria-label="Which kingdom"><button class="btn' + (side === 'e' ? ' on' : '') + '" data-sc2x="side" data-s="e" aria-pressed="' + (side === 'e') + '">K' + esc(SC2.kid) + '</button>'
+      + '<button class="btn' + (side === 'o' ? ' on' : '') + '" data-sc2x="side" data-s="o" aria-pressed="' + (side === 'o') + '"' + (mo ? '' : ' disabled') + '>K1057</button>'
+      + '<button class="btn' + (both ? ' on' : '') + '" data-sc2x="side" data-s="both" aria-pressed="' + both + '"' + (mo ? '' : ' disabled') + '>Both</button></div>';
+    var th = cols.map(function(c){ var on = c === col; return '<th class="num"><button class="crTh' + (on ? ' on' : '') + '" data-sc="board" data-b="' + c[2] + '" aria-sort="' + (on ? 'descending' : 'none') + '">' + esc(c[1]) + '</button></th>'; }).join('');
+    var tr = rows.slice(0, lim).map(function(r, i){
+      var p = r.p, id = r.s === 'e' ? String(p.g || p.n) : 'o:' + String(p.g || p.n), on = String(sel) === id, isW = line > 0 && p.whale >= line && (r.s === 'e' ? me.parts : mo && mo.parts);
+      var base = useW ? p.whale : num(p.power), ratio = ourTop && base ? base / ourTop : 0;
+      var flag = isW ? '<span class="crW" title="Whale: score at or above the line" aria-label="Whale">◆</span>' : bl[r.s + ':' + p.id] ? '<span class="crFlag b">Bloated</span>' : '';
+      var row = '<tr class="sc2Tr ' + r.s + (on ? ' on' : '') + '" data-sc="player" data-id="' + esc(id) + '" tabindex="0" aria-expanded="' + on + '"><td class="mono">' + (i + 1) + '</td><td class="crPl"><b>' + esc(p.n) + '</b>' + tcChip(p.tc) + flag + '</td>'
+        + '<td class="t">' + esc(p.t) + (both ? ' <span class="crSideTag ' + r.s + '">' + (r.s === 'e' ? 'K' + esc(SC2.kid) : '1057') + '</span>' : '') + '</td>'
+        + cols.map(function(c){ var v = p[c[0]]; return '<td class="num' + (c === col ? ' g' : '') + '">' + (v == null || (c[0] === 'whale' && !v) ? '-' : big(v)) + '</td>'; }).join('')
+        + '<td class="num">' + (ratio ? '<span class="sc2Ratio ' + (ratio >= 1 ? 'hi' : 'lo') + '">' + ratio.toFixed(ratio >= 1 ? 1 : 2) + 'x</span>' : '-') + '</td></tr>';
+      return row + (on ? '<tr class="crDet"><td colspan="' + (cols.length + 4) + '">' + playerDetail(p, r.s, line) + '</td></tr>' : '');
+    }).join('');
+    var note = !me.parts ? '<div class="crNote">This scout has none of the 10 whale boards. Showing what it has.</div>' : '';
+    return '<div class="bstatCard"><div class="crPlHead"><div><div class="bstatCardT" style="margin:0">Players <span class="bstatHint">every top-100 board, one row per player · tap a column to sort</span></div></div>' + seg + '</div>' + note
+      + '<div class="sc2TblWrap crPlWrap"><table class="sc2Tbl crPlTbl"><thead><tr><th>#</th><th>PLAYER</th><th>ALLY</th>' + th + '<th class="num">VS OUR #1</th></tr></thead><tbody>' + tr + '</tbody></table></div>'
+      + (rows.length > 25 ? '<button class="bstatBtnGhost" data-sc="all" style="margin-top:10px">' + (SC2.all ? 'Top 25 only' : 'Show all ' + rows.length) + '</button>' : '')
+      + '<div class="sc2Sub" style="margin-top:8px">Whale score = (Building + Research + Hero equip + Hero w/o equip + Gov gear + Gov charm + Pets + Island + Masters + Migrant) / 10. A dash means the player is not in the top 100 of that board.</div></div>';
+  }
+  function playerDetail(p, s, line){
+    var tot = 0; PARTS.forEach(function(d){ tot += num(p[d[0]]); });
+    var bars = PARTS.map(function(d){ var v = p[d[0]]; return '<div class="crPart"><span>' + d[1] + '</span><span class="crPb"><i style="width:' + (tot && v ? (num(v) / tot * 100).toFixed(1) : 0) + '%"></i></span><b>' + (v == null ? '-' : big(v)) + '</b></div>'; }).join('');
+    var c = p.g && SC2.cards[p.g], heroes = '';
+    if(p.g){
+      if(!c) heroes = '<button class="sc2Load" data-sc="card" data-id="' + esc(p.g) + '">Load heroes and gear · 1 call</button>';
+      else if(c.busy) heroes = '<div class="sc2Sub">Loading card...</div>';
+      else if(c.error) heroes = '<div class="sc2Sub">Card unavailable: ' + esc(sc2Err(c.error)) + '</div>';
+      else heroes = CR.heroesHTML((c.heroes || []).slice(0, 5)) + '<div class="sc2Sub" style="margin-top:8px">' + (c.base && c.base.tc ? 'Town Center ' + esc(c.base.tc) + ' · ' : '') + 'Loaded ' + sc2Time(c.at) + ' · kept 2 h</div>';
+    }
+    return '<div class="sc2Card crDetIn"><div class="crDetL"><div class="sc2K">' + (s === 'e' ? 'K' + esc(SC2.kid) : 'K1057') + ' · PLAYER CARD</div><div class="lkDName">' + esc(p.n) + '</div>'
+      + '<div class="lkDSub">[' + esc(p.t || '-') + ']' + (p.g ? ' · ID ' + esc(p.g) : '') + ' · on ' + p.cover + ' of 10 whale boards</div>'
+      + '<div class="crWs"><b>' + (p.whale ? big(p.whale) : '-') + '</b><span>whale score' + (line ? (p.whale >= line ? ', above the line' : ', under the line (' + big(line) + ')') : '') + '</span></div>' + bars + '</div>'
+      + '<div class="crDetR">' + heroes + '</div></div>';
+  }
+  function scH2H(E, O){
+    if(!O) return '<div class="bstatCard"><div class="lkEmpty">Our own kingdom has no synced data yet. Run Admin, Sync now, then scout again.</div></div>';
+    var eo = E.ov, oo = O.ov, es = E.st, os = O.st;
+    var ovv = function(ov, key){ var f = OV[key] || [], v = 0; f.forEach(function(x){ if(!v) v = num(ov[x]); }); if(!v && key === 'heroBase' && num(ov.hero_total) && num(ov.hero_equip)) v = num(ov.hero_total) - num(ov.hero_equip); return v; };
+    var H = [['TOTAL POWER', E.power, O.power, 1], ['WHALES', es.whales, os.whales, 0], ['WHALES TOP 20 AVG', es.avg20, os.avg20, 1], ['BLOATED WHALES', es.bloated, os.bloated, 0, 1],
+      ['#1 WHALE SCORE', es.top && E.m.parts ? es.top.whale : 0, os.top && O.m.parts ? os.top.whale : 0, 1]];
+    PARTS.forEach(function(d){ H.push([d[1].toUpperCase(), ovv(eo, d[0]), ovv(oo, d[0]), 1]); });
+    H.push(['TROOPS', eo.troop_power, oo.troop_power, 1], ['ACTIVE 7D', E.active, O.active, 0]);
+    H = H.filter(function(r, i){ return i < 4 || num(r[1]) || num(r[2]); });
+    var won = 0, lost = 0;
+    var rows = H.map(function(r){
+      var e = num(r[1]), o = num(r[2]), m = Math.max(e, o, 1), ew = r[4] ? e < o : e > o, ow = r[4] ? o < e : o > e, f = function(v){ return r[3] ? big(v) : String(v); };
+      if(ew) won++; if(ow) lost++;
+      return '<div class="sc2H2H"><div class="l"><b class="' + (ew ? 'e' : 'n') + '">' + f(e) + '</b><span class="bar rtl"><i class="' + (ew ? 'e' : 'n') + '" style="width:' + (e / m * 100).toFixed(1) + '%"></i></span></div><div class="m">' + r[0] + (r[4] ? '<small>fewer is better</small>' : '') + '</div>'
+        + '<div class="l"><span class="bar"><i class="' + (ow ? 'o' : 'n') + '" style="width:' + (o / m * 100).toFixed(1) + '%"></i></span><b class="' + (ow ? 'o' : 'n') + '">' + f(o) + '</b></div></div>';
+    }).join('');
+    return '<div class="bstatCard"><div class="sc2H2HTop"><div><b class="e">K' + esc(SC2.kid) + ' ' + esc(eo.name || '') + '</b><div class="sc2Sub">scouted ' + sc2Time(SC2.data.at) + '</div></div><div class="sc2Vs">VS</div>'
+      + '<div class="r"><b class="o">K1057 ' + esc(oo.name || '') + '</b><div class="sc2Sub">nightly copy · ' + sc2Time(SC2.ours.at) + '</div></div></div>'
+      + '<div class="crTally">They lead on <b class="e">' + won + '</b> of ' + H.length + ' · we lead on <b class="o">' + lost + '</b></div>' + rows
+      + '<div class="sc2Sub" style="margin-top:8px">Whale numbers come from the top-100 boards of each side; the 10 skill rows are whole-kingdom totals.</div></div>';
+  }
+  function parseBig(s){
+    s = String(s || '').trim().toUpperCase().split(',').join('').split(' ').join('');
+    var mul = 1, last = s.charAt(s.length - 1);
+    if(last === 'B'){ mul = 1e9; s = s.slice(0, -1); } else if(last === 'M'){ mul = 1e6; s = s.slice(0, -1); } else if(last === 'K'){ mul = 1e3; s = s.slice(0, -1); }
+    var n = Number(s); return isFinite(n) && n > 0 ? n * mul : 0;
+  }
+  function onScoutCapture(e){
+    var r = e.target.closest && e.target.closest('.sc2Tr');
+    if(r && !e.target.closest('button') && String(SC2.sel) === r.getAttribute('data-id')){ e.stopPropagation(); SC2.sel = null; sc2Render(); }
+  }
+  function onScoutClick(e){
+    var b = e.target.closest && e.target.closest('[data-sc2x]'); if(!b) return;
+    var a = b.getAttribute('data-sc2x');
+    if(a === 'side'){ SCX.side = b.getAttribute('data-s'); SC2.sel = null; return sc2Render(); }
+    if(a === 'rall'){ var t = b.getAttribute('data-tag'); SCX.rosterAll[t] = !SCX.rosterAll[t]; return sc2Render(); }
+    if(a === 'lineEdit'){ SCX.editLine = true; sc2Render(); var i = $('crLineIn'); if(i) i.focus(); return; }
+    if(a === 'lineCancel'){ SCX.editLine = false; return sc2Render(); }
+    if(a === 'lineReset' || a === 'lineSave'){
+      var v = a === 'lineSave' ? parseBig(($('crLineIn') || {}).value) : 0;
+      if(a === 'lineSave' && !v){ if(typeof toast === 'function') toast('Enter a number, for example 45M.'); return; }
+      SCX.line = v; SCX.editLine = false;
+      try { if(v) localStorage.setItem('ks1057_sc2WhaleLine', String(v)); else localStorage.removeItem('ks1057_sc2WhaleLine'); } catch(err){}
+      return sc2Render();
+    }
+  }
+
+  // ════════ KINGDOM: event history by month, simpler leaderboards ════════
+  function evTime(e){
+    var id = String(e.id || ''), i = id.indexOf(':');
+    if(i >= 0){ var parts = id.slice(i + 1).split('_'), t = Date.parse((parts[1] || parts[0]) + 'T00:00:00Z'); if(!isNaN(t)) return t; }
+    var x = num(e.end) || num(e.snapTs) || num(e.begin); return x && x < 1e12 ? x * 1000 : x;
+  }
+  function monthKey(t){ var d = new Date(t); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1); }
+  function monthName(k){ return k === 'none' ? 'Undated' : MONL[Number(k.slice(5, 7)) - 1] + ' ' + k.slice(0, 4); }
+  function ours(t){ return typeof KD_OURS !== 'undefined' && KD_OURS.indexOf(t) >= 0; }
+  window.kdEvents = async function(){
+    var el = $('kdPane-events'); if(!el) return;
+    if(!KD.events){ var d = await kdGet('/mp/events'); if(d.ok) KD.events = d.data; }
+    var E = (KD.events && KD.events.events) || [];
+    if(!E.length){ el.innerHTML = kdEmpty('No event results yet. They arrive with the nightly sync.'); return; }
+    var groups = {}, keys = [];
+    E.forEach(function(e, i){ var t = evTime(e), k = t > 864e5 ? monthKey(t) : 'none'; if(!groups[k]){ groups[k] = []; keys.push(k); } groups[k].push({ i: i, t: t }); });
+    keys.sort(function(a, b){ return a === 'none' ? 1 : b === 'none' ? -1 : a < b ? 1 : -1; });
+    if(KD.evSel == null || !E[KD.evSel]) KD.evSel = 0;
+    var selT = evTime(E[KD.evSel]), selK = selT > 864e5 ? monthKey(selT) : 'none';
+    if(!CR.kdMonth || !groups[CR.kdMonth]) CR.kdMonth = selK;
+    if(selK !== CR.kdMonth){ KD.evSel = groups[CR.kdMonth][0].i; KD.evAlly = null; }
+    var ev = E[KD.evSel], tally = {};
+    (ev.rows || []).forEach(function(r){ var t = tally[r.t] || (tally[r.t] = { n: 0, best: 999, pts: 0 }); t.n++; t.best = Math.min(t.best, r.r); t.pts += r.s; });
+    var tags = Object.keys(tally).sort(function(a, b){ return tally[b].pts - tally[a].pts; });
+    if(!KD.evAlly || !tally[KD.evAlly]) KD.evAlly = (typeof verifiedPlayer !== 'undefined' && verifiedPlayer && verifiedPlayer.alliance && tally[verifiedPlayer.alliance]) ? verifiedPlayer.alliance : tags[0];
+    var mine = (ev.rows || []).filter(function(r){ return r.t === KD.evAlly; });
+    var months = '<div class="crMonths" role="tablist" aria-label="Months">' + keys.map(function(k){ var on = k === CR.kdMonth;
+      return '<button class="crMon' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-crmon="' + k + '">' + esc(monthName(k)) + '<small>' + groups[k].length + (groups[k].length === 1 ? ' event' : ' events') + '</small></button>'; }).join('') + '</div>';
+    var cards = '<div class="crEvs">' + groups[CR.kdMonth].slice().sort(function(a, b){ return b.t - a.t; }).map(function(g){
+      var e = E[g.i], on = g.i === KD.evSel, mineN = (e.rows || []).filter(function(r){ return ours(r.t); }).length;
+      return '<button class="crEv' + (on ? ' on' : '') + '" data-kdev="' + g.i + '" aria-pressed="' + on + '"><b>' + esc(e.name || e.title) + '</b><small>' + esc(e.title || '') + '</small><span>' + mineN + ' of ours placed · top ' + (e.rows || []).length + '</span></button>';
+    }).join('') + '</div>';
+    el.innerHTML = months + cards + (ev.note ? '<div class="bstatNote" style="margin:0 0 12px">' + esc(ev.note) + '</div>' : '')
+      + '<div class="crEvWrap"><div class="bstatCard"><div class="bstatCardT">Alliances in this event <span class="bstatHint">top ' + (ev.rows || []).length + '</span></div>'
+      + tags.map(function(t){ var x = tally[t]; return '<button class="kdAllyRow' + (t === KD.evAlly ? ' on' : '') + '" data-kdally="' + esc(t) + '"><b class="' + (ours(t) ? 'kdOurs' : '') + '">' + esc(t || '-') + '</b><span>' + x.n + ' placed</span><span>best #' + x.best + '</span><span class="kdVal">' + kdNum(x.pts) + '</span></button>'; }).join('')
+      + '</div><div class="bstatCard"><div class="bstatCardT">[' + esc(KD.evAlly) + '] members who placed <span class="bstatHint">snapshot ' + (ev.minBefore || '?') + ' min before end</span></div>'
+      + mine.map(function(r){ var me = String(r.g) === String(AUTH.pid); return '<div class="kdRow' + (me ? ' me' : '') + '"><span class="mono">' + r.r + '</span><b>' + esc(r.n) + '</b><span></span><span class="mxScoreBar" style="visibility:hidden"></span><span class="kdVal">' + kdNum(r.s) + '</span></div>'; }).join('')
+      + '</div></div><p class="rvSmall">Results are kept for about six months, newest first.</p>';
+  };
+  function onKdEventsClick(e){
+    var m = e.target.closest && e.target.closest('[data-crmon]'); if(!m) return;
+    CR.kdMonth = m.getAttribute('data-crmon'); KD.evSel = -1; kdEvents();
+  }
+  window.kdBoards = async function(){
+    var el = $('kdPane-boards'); if(!el) return;
+    var list = (KD.kingdom && KD.kingdom.boards) || [];
+    if(!list.length){ el.innerHTML = kdEmpty('No leaderboards yet. They arrive with the nightly sync.'); return; }
+    var cur = list.find(function(b){ return b.key === KD.board; }) || list[0];
+    if(!CR.kdKind) CR.kdKind = cur.kind === 'alliance' ? 'alliance' : 'player';
+    var inKind = list.filter(function(b){ return (b.kind === 'alliance') === (CR.kdKind === 'alliance'); });
+    if(!inKind.length){ CR.kdKind = cur.kind === 'alliance' ? 'alliance' : 'player'; inKind = list.filter(function(b){ return (b.kind === 'alliance') === (CR.kdKind === 'alliance'); }); }
+    if(inKind.indexOf(cur) < 0) cur = inKind[0];
+    KD.board = cur.key;
+    var nP = list.filter(function(b){ return b.kind !== 'alliance'; }).length, nA = list.length - nP;
+    el.innerHTML = '<div class="crKdBar"><div class="rvSeg" role="group" aria-label="Board type"><button class="btn' + (CR.kdKind !== 'alliance' ? ' on' : '') + '" data-crkd="kind" data-k="player" aria-pressed="' + (CR.kdKind !== 'alliance') + '">Players <small>' + nP + '</small></button>'
+      + '<button class="btn' + (CR.kdKind === 'alliance' ? ' on' : '') + '" data-crkd="kind" data-k="alliance" aria-pressed="' + (CR.kdKind === 'alliance') + '">Alliances <small>' + nA + '</small></button></div>'
+      + '<label class="crKdPick"><span class="bs4lbl">Board</span><select id="crKdSel" onchange="crKdPick(this.value)">' + inKind.map(function(b){ return '<option value="' + esc(b.key) + '"' + (b.key === KD.board ? ' selected' : '') + '>' + esc(b.name || b.key) + '</option>'; }).join('') + '</select></label></div>'
+      + '<div id="kd' + 'BoardBody">' + kdEmpty('Loading...') + '</div>';   // split so the static id check sees one kdBoardBody (the original renderer is replaced)
+    if(!KD.boardData[KD.board]){ var d = await kdGet('/mp/board?key=' + encodeURIComponent(KD.board)); if(d.ok) KD.boardData[KD.board] = d.board; }
+    var b = KD.boardData[KD.board], body = $('kdBoardBody'); if(!body) return;
+    if(!b){ body.innerHTML = kdEmpty('Board not available.'); return; }
+    var rows = b.rows || [], max = rows.length ? rows[0].s : 1, ally = b.kind === 'alliance', lim = CR.kdAll ? rows.length : Math.min(10, rows.length);
+    var stand = '';
+    if(ally){ var ourA = rows.filter(function(r){ return ours(r.t); }); stand = ourA.length ? ourA.map(function(r){ return '<span class="crStand"><b>#' + r.r + '</b> ' + esc(r.t) + '</span>'; }).join('') : '<span class="rvSubT">None of our alliances is on this board.</span>'; }
+    else {
+      var by = {}; rows.forEach(function(r){ if(!ours(r.t)) return; var x = by[r.t] || (by[r.t] = { n: 0, best: 999 }); x.n++; x.best = Math.min(x.best, r.r); });
+      var meR = rows.find(function(r){ return r.g && String(r.g) === String(AUTH.pid); });
+      stand = (meR ? '<span class="crStand me"><b>#' + meR.r + '</b> you</span>' : '') + Object.keys(by).sort(function(a, x){ return by[a].best - by[x].best; }).map(function(t){ return '<span class="crStand"><b>' + by[t].n + '</b> in ' + esc(t) + ', best #' + by[t].best + '</span>'; }).join('')
+        || '<span class="rvSubT">None of our players is in this top ' + rows.length + '.</span>';
+    }
+    body.innerHTML = '<div class="bstatCard crKdCard"><div class="bstatCardT">' + esc(b.name) + ' <span class="bstatHint">top ' + rows.length + (b.at ? ' · captured ' + lkAgo(b.at * 1000) : '') + '</span></div>'
+      + '<div class="crStands"><span class="sc2K">WHERE 1057 STANDS</span>' + stand + '</div>'
+      + rows.slice(0, lim).map(function(r){ var our = ours(r.t), me = r.g && String(r.g) === String(AUTH.pid);
+        return '<div class="kdRow crKr' + (r.r <= 3 ? ' top' : '') + (me ? ' me' : '') + '"><span class="mono">' + r.r + '</span><b class="' + (our ? 'kdOurs' : '') + '">' + esc(ally ? '[' + r.t + '] ' + r.n : r.n) + '</b><span class="lkTag">' + (ally ? (r.m ? r.m + ' mem' : '') : esc(r.t)) + '</span>'
+          + '<span class="mxScoreBar ' + (our ? '' : 'dim') + '"><i style="width:' + Math.max(2, r.s / max * 100).toFixed(1) + '%"></i></span><span class="kdVal">' + kdNum(r.s) + '</span></div>'; }).join('')
+      + (rows.length > 10 ? '<button class="bstatBtnGhost" data-crkd="all" style="margin-top:10px">' + (CR.kdAll ? 'Top 10 only' : 'Show all ' + rows.length) + '</button>' : '') + '</div>';
+  };
+  window.crKdPick = function(key){
+    var list = (KD.kingdom && KD.kingdom.boards) || [], b = list.find(function(x){ return x.key === key; });
+    if(b) CR.kdKind = b.kind === 'alliance' ? 'alliance' : 'player';
+    KD.board = key; CR.kdAll = false; kdBoards();
+  };
+  function onKdBoardsClick(e){
+    var b = e.target.closest && e.target.closest('[data-crkd]'); if(!b) return;
+    var a = b.getAttribute('data-crkd');
+    if(a === 'kind'){ CR.kdKind = b.getAttribute('data-k'); CR.kdAll = false; KD.board = null; return kdBoards(); }
+    if(a === 'all'){ CR.kdAll = !CR.kdAll; return kdBoards(); }
+  }
+
+  // ════════ LOOKUP: pictures, kingdom total and active players, alliances by power ════════
+  if(typeof lkCard === 'function'){
+    window.lkCard = async function(pid){
+      var el = $('lkCard'); if(!el) return;
+      if(!LKC[pid]){ el.innerHTML = kdEmpty('Loading full profile...'); LKC[pid] = await kdGet('/mp/player?id=' + encodeURIComponent(pid)); }
+      if(String(LK.sel) !== String(pid)) return;
+      var d = LKC[pid];
+      el.innerHTML = d.ok ? CR.cardHTML(d.card) : kdEmpty('Full profile unavailable (' + esc(d.error || 'error') + ').');
+    };
+  }
+  function act3(p){ var t = Math.max(num(p.lastSeen), num(p.movedAt)); return t > 0 && Date.now() - t < 3 * DAY; }
+  function trackInfo(){
+    var tr = num(LK.meta && LK.meta.trackSince), seen = LK.players.some(function(p){ return num(p.lastSeen) > 0; });
+    return { young: !seen && (!tr || Date.now() - tr < 3 * DAY), since: tr };
+  }
+  CR.lkMeta = function(){
+    var el = $('lkMeta'); if(!el || typeof LK === 'undefined') return;
+    var k = typeof KD !== 'undefined' && KD.kingdom && KD.kingdom.overview;
+    if(!k && !CR.lkKdTried && typeof kdGet === 'function'){ CR.lkKdTried = true; kdGet('/mp/kingdom').then(function(d){ if(d && d.ok){ KD.kingdom = d.kingdom; KD.alliances = d.alliances; } CR.lkMeta(); CR.lkChips(); }); }
+    var tracked = LK.players.filter(function(p){ return !p.left; }), act = tracked.filter(act3).length, T = trackInfo();
+    el.innerHTML = '<span class="crMeta"><b>' + (k && k.player_count ? num(k.player_count).toLocaleString('en-US') : '-') + '</b> players in the kingdom</span>'
+      + '<span class="crMeta"><b>' + act + '</b> active in the last 3 days</span>'
+      + '<span class="crMetaS">' + tracked.length + ' players tracked in our synced alliances' + (T.young ? ', activity counted since ' + (T.since ? dShort(T.since) : 'the next sync') : '') + ' · synced ' + esc(ago(LK.meta.syncedAt)) + '</span>';
+  };
+  CR.lkChips = function(){
+    var chips = $('lkChips'); if(!chips || typeof LK === 'undefined') return;
+    var T = trackInfo(), by = {}, synced = (LK.meta && LK.meta.alliances) || [];
+    LK.players.forEach(function(p){ if(!p.tag || p.left) return; var a = by[p.tag] || (by[p.tag] = { tag: p.tag, power: 0, n: 0, act: 0 }); a.power += num(p.power); a.n++; if(act3(p)) a.act++; });
+    var syncedA = (typeof KD !== 'undefined' && KD.alliances && KD.alliances.alliances) || [];
+    syncedA.forEach(function(x){ if(by[x.tag] && num(x.power)) by[x.tag].power = num(x.power); });   // alliance power from MightPulse when we have it
+    var all = Object.keys(by).map(function(k){ return by[k]; });
+    var show = all.filter(function(a){ return T.young ? (!synced.length || synced.indexOf(a.tag) >= 0) : a.act > 0; }).sort(function(a, b){ return b.power - a.power; });
+    var hidden = all.length - show.length;
+    chips.innerHTML = ['All'].concat(show.map(function(a){ return a.tag; })).map(function(t){
+      var a = by[t];
+      return '<button class="lkChip' + (t === LK.ally ? ' on' : '') + '" data-ally="' + esc(t) + '"' + (a ? ' title="' + esc(big(a.power)) + ' power, ' + a.act + ' of ' + a.n + ' active in 3 days"' : '') + '>' + esc(t) + '</button>';
+    }).join('') + (hidden ? '<span class="crHid">' + hidden + (hidden === 1 ? ' inactive alliance hidden' : ' inactive alliances hidden') + '</span>' : '');
+  };
+
+  // ════════ install ════════
+  after('showPageDirect', function(p){ if(p === 'profile') CR.prOpen(); if(p === 'home') crNavMe(); });
+  after('lg2Apply', function(){ setTimeout(crNavMe, 0); });
+  after('renderBattleStrategy', function(){ CR.teams(); CR.launchHint(); });
+  after('bsRenderTeamButtons', function(){ CR.launchHint(); });
+  after('msRenderManageBoardTabs', CR.manageTabs);
+  after('msOpenManage', function(){ CR.msAdmOpen(CR.msAdm); });
+  after('lkRender', function(){ CR.lkMeta(); CR.lkChips(); });
+  // Admin open/close settings travel with the shared state (admin-only key, like msBoardDeadlines).
+  if(typeof syncSerialize === 'function'){
+    var ser0 = syncSerialize;
+    syncSerialize = function(){ var s = ser0.apply(this, arguments); try { var o = JSON.parse(s); o.msBoardOpen = (typeof MS !== 'undefined' && MS.boardOpen) || {}; return JSON.stringify(o); } catch(e){ return s; } };
+  }
+  if(typeof syncApplyRemote === 'function'){
+    var app0 = syncApplyRemote;
+    syncApplyRemote = function(data){
+      if(data && typeof MS !== 'undefined') MS.boardOpen = data.msBoardOpen || {};
+      var r = app0.apply(this, arguments);
+      try { if(pageOn('minister')){ if(typeof msRenderScheduleStrip === 'function') msRenderScheduleStrip(); CR.msAdmRender(); } if(pageOn('profile')) prRender(); } catch(e){}
+      return r;
+    };
+  }
+  function init(){
+    crNavMe();
+    document.addEventListener('click', onTeamsClick);
+    var sp = $('page-scout'); if(sp && !sp._cr){ sp._cr = true; sp.addEventListener('click', onScoutCapture, true); sp.addEventListener('click', onScoutClick); }
+    var kb = $('kdPane-boards'); if(kb && !kb._cr){ kb._cr = true; kb.addEventListener('click', onKdBoardsClick); }
+    var ke = $('kdPane-events'); if(ke && !ke._cr){ ke._cr = true; ke.addEventListener('click', onKdEventsClick); }
+    var mt = $('msManageBoardTabs');
+    if(mt && !mt._cr){ mt._cr = true; mt.addEventListener('click', function(e){ var t = e.target.closest('.rvUTab'); if(t && !t.classList.contains('crAdmTab') && CR.msAdm) CR.msAdmOpen(false); }, true); }
+    document.addEventListener('keydown', function(e){
+      var t = e.target; if(!(e.key === 'Enter' || e.key === ' ') || !t || !t.classList) return;
+      if(t.classList.contains('crBpick') || t.classList.contains('sc2Tr')){ e.preventDefault(); t.click(); }
+    });
+    CR.teams();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 <script id="rvJS">
@@ -10325,7 +11478,9 @@ details.rvAllyEdit .bs4row{margin-top:4px}
     BOARD_ORDER.forEach(function(b){
       var dl = typeof msBoardDeadline === 'function' ? msBoardDeadline(b) : null, al = typeof msBoardAllocAt === 'function' ? msBoardAllocAt(b) : null;
       var applied = !!(mine && (mine.boards || []).indexOf(b) >= 0);
-      if(dl && dl > now) items.push({ at: dl, t: boardLabel(b) + ' signups close', s: applied ? 'Your entry is in' : 'You have not applied for this board', act: applied ? null : ['Apply', 'rvGo(&quot;minister&quot;)', 0] });
+      var shut = typeof msBoardClosed === 'function' && msBoardClosed(b), soon = window.CR && CR.boardState ? CR.boardState(b, now) : null;
+      if(soon && soon.k === 'soon' && soon.openAt > now) items.push({ at: soon.openAt, t: boardLabel(b) + ' signups open', s: 'Set by an admin', act: null });
+      if(dl && dl > now && !shut) items.push({ at: dl, t: boardLabel(b) + ' signups close', s: applied ? 'Your entry is in' : 'You have not applied for this board', act: applied ? null : ['Apply', 'rvGo(&quot;minister&quot;)', 0] });
       if(al && al > now) items.push({ at: al, t: boardLabel(b) + ' spots are assigned', s: 'Automatically, from the speedups each player commits', act: null });
     });
     var bs = w.between ? w.battleStart : (w.isBattleDay ? null : w.battleStart);
@@ -10380,7 +11535,7 @@ details.rvAllyEdit .bs4row{margin-top:4px}
     BOARD_ORDER.forEach(function(b){
       if(pick) return;
       var dl = typeof msBoardDeadline === 'function' ? msBoardDeadline(b) : null;
-      if(dl && dl > now && !(mine && (mine.boards || []).indexOf(b) >= 0)) pick = { b: b, dl: dl };
+      if(dl && dl > now && !(typeof msBoardClosed === 'function' && msBoardClosed(b)) && !(mine && (mine.boards || []).indexOf(b) >= 0)) pick = { b: b, dl: dl };
     });
     if(!pick){ el.style.display = 'none'; return; }
     el.style.display = '';
@@ -10413,7 +11568,7 @@ details.rvAllyEdit .bs4row{margin-top:4px}
       if(got) st = '<span class="mono" style="color:var(--rvGold2)">' + esc(typeof msSlotDateTimeLabel === 'function' ? msSlotDateTimeLabel(b, got.slot) : '#' + got.slot) + '</span>';
       else if(alloc && applied) st = '<span class="rvPill mute">No slot</span>';
       else if(applied) st = '<span class="rvPill ok">Applied</span>';
-      else { var dl = typeof msBoardDeadline === 'function' ? msBoardDeadline(b) : null; st = dl && dl > now ? '<span class="rvPill warn">Not applied</span>' : '<span class="rvPill mute">Closed</span>'; }
+      else { var dl = typeof msBoardDeadline === 'function' ? msBoardDeadline(b) : null; st = dl && dl > now && !(typeof msBoardClosed === 'function' && msBoardClosed(b)) ? '<span class="rvPill warn">Not applied</span>' : '<span class="rvPill mute">Closed</span>'; }
       return '<div class="rvLi"><span style="flex:1">' + esc(boardLabel(b)) + '</span>' + st + '</div>';
     }).join('');
     el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">Your minister spots</h2><button class="rvLink" onclick="rvGo(&quot;minister&quot;)">Open</button></div>' + rows;
@@ -10606,8 +11761,25 @@ function mpPlayer(m, tag){
     tc: Number(m.town_center_level || m.tc || m.stove_lv || 0) || null,
     kills: Number(m.kills) || 0,
     igRank: String(m.alliance_rank_label || (al && al.rank_label) || '').slice(0, 3),
-    avatar: (typeof m.avatar_url === 'string' && /^https:/.test(m.avatar_url)) ? m.avatar_url : null
+    avatar: (typeof m.avatar_url === 'string' && /^https:/.test(m.avatar_url)) ? m.avatar_url : null,
+    lastSeen: mpSeen(m)
   };
+}
+function mpSeen(m){
+  const now = Date.now();
+  if (!m || typeof m !== 'object') return null;
+  if (m.online === true || m.is_online === true) return now;
+  for (const k of ['last_login_ts','last_active_ts','last_seen_ts','last_online_ts','last_login_at','last_active_at']){
+    const v = m[k]; if (v == null || v === '') continue;
+    const n = Number(v); if (isFinite(n) && n > 0) return n < 1e12 ? n * 1000 : n;
+    const t = Date.parse(v); if (!isNaN(t)) return t;
+  }
+  const s = String(m.last_login || m.last_active || m.last_seen || m.last_online || '').toLowerCase();
+  if (!s) return null;
+  if (s.indexOf('online') >= 0 || s.indexOf('just now') >= 0) return now;
+  const x = /(\d+)\s*(mo|min|m|h|d|w|y)/.exec(s); if (!x) return null;
+  const U = { min: 60000, m: 60000, h: 3600000, d: 86400000, w: 604800000, mo: 2592000000, y: 31536000000 };
+  return now - Number(x[1]) * U[x[2]];
 }
 async function mpGet(env, path){
   const res = await fetch(MP_API + path, { headers: { 'X-Api-Key': env.MIGHTPULSE_KEY, 'Accept': 'application/json' } });
@@ -10690,6 +11862,7 @@ async function syncRosterIfDue(env){
 // ══════════════════════════════════════════════════════════════════════
 const MPC = { kingdom:'mp_kingdom', boards:'mp_boards', alliances:'mp_alliances', events:'mp_events', player:'mp_p_' };
 const MP_EVENTS_KEEP = 12;
+const MP_EVENTS_HISTORY = 60;          // stored events, newest first (about 6 months)
 const MP_PLAYER_TTL = 7200;                // player cards: 2 h, matches MightPulse's own full-profile cooldown
 
 async function kvJson(env, k){ try { const r = await env.SVS_KV.get(k); return r ? JSON.parse(r) : null; } catch(e){ return null; } }
@@ -10705,8 +11878,11 @@ function mpTrimBoard(b){
 }
 const MP_OVERVIEW_FIELDS = ['name','player_count','active_7d','active_30d','alliance_count','age_days','opened_on','power','avg_power','power_rank','activity_rank','health',
   'power_gain_7d','tc_pushers_7d','gov_power','alliance_power','alliance_kills','kills','hero_total','troop_power','building_power','research_power',
-  'hero_equip','governor_gear_power','governor_charm_power','pet_power','master_power'];
-function mpOverview(k){ const o = {}; MP_OVERVIEW_FIELDS.forEach(function(f){ if (k[f] != null) o[f] = k[f]; }); return o; }
+  'hero_equip','governor_gear_power','governor_charm_power','pet_power','master_power',
+  'island_prosperity','migrant_score','hero_without_equip','hero_no_equip','single_hero','mystic_trial'];
+function mpOverview(k){ const o = {}; MP_OVERVIEW_FIELDS.forEach(function(f){ if (k[f] != null) o[f] = k[f]; });
+  Object.keys(k || {}).forEach(function(f){ if (o[f] == null && /island|migrant|prosperity|without|no_equip/.test(f) && isFinite(Number(k[f]))) o[f] = Number(k[f]); });
+  return o; }
 // One call: kingdom overview + all leaderboards. Also tells the roster sync which alliances exist.
 async function mpRefreshKingdom(env){
   const d = await mpGet(env, '/kingdoms/' + ROSTER_KID + '?include=boards&limit=100');
@@ -10738,7 +11914,16 @@ async function mpRefreshEvents(env){
     out.push({ id: e.event_id, slug: e.slug, name: e.name, title: e.title, status: e.status, note: e.note || null, begin: e.begin_ts, end: e.end_ts,
       snapTs: snapTs, minBefore: e.snapshot && e.snapshot.minutes_before_end, rows: rows });
   }
-  await kvPutJson(env, MPC.events, { at: Date.now(), events: out });
+  const kept = {}; out.forEach(function(e){ kept[e.id] = 1; });
+  store.events.forEach(function(e){ if (e && e.id && !kept[e.id] && e.rows && e.rows.length) out.push(e); });
+  out.sort(function(a, b){ return mpEvTime(b) - mpEvTime(a); });
+  await kvPutJson(env, MPC.events, { at: Date.now(), events: out.slice(0, MP_EVENTS_HISTORY) });
+}
+// When an event ended: the dates in its id (slug:YYYY-MM-DD_YYYY-MM-DD), else its timestamps.
+function mpEvTime(e){
+  const m = /:(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})/.exec(String(e && e.id || ''));
+  if (m) return Date.parse(m[2] + 'T00:00:00Z');
+  const t = Number(e && (e.end || e.snapTs || e.begin)) || 0; return t < 1e12 ? t * 1000 : t;
 }
 // Nightly bundle (after the roster): kingdom + boards were fetched by the sync; add events.
 async function mpRefreshExtras(env){
@@ -10747,7 +11932,15 @@ async function mpRefreshExtras(env){
   return errs;
 }
 
-// Full player card, on demand (rally leader+), cached 2 h.
+// Picture link on a hero, widget or gear item, if MightPulse sends one (https only).
+function mpImg(o){
+  if (!o || typeof o !== 'object') return null;
+  for (const k of ['image_url','icon_url','img_url','portrait_url','avatar_url','image','icon','img']){
+    const v = o[k]; if (typeof v === 'string' && /^https:\/\//.test(v)) return v.slice(0, 400);
+  }
+  return null;
+}
+// Full player card, on demand (rally leader+, or your own), cached 2 h.
 async function mpPlayerCard(env, pid){
   const cached = await kvJson(env, MPC.player + pid);
   if (cached) return cached;
@@ -10756,11 +11949,11 @@ async function mpPlayerCard(env, pid){
   const card = {
     at: Date.now(), ageS: d.age_seconds || 0,
     base: { id: String(p.governor_id || pid), name: p.nick_name, kid: p.kid, power: p.power, kills: p.kills, tc: p.town_center_level, x: p.x, y: p.y, office: p.office,
-      avatar: p.avatar_url, tag: al.abbr || '', allyName: al.name || '', rank: al.rank_label || '' },
+      avatar: p.avatar_url, tag: al.abbr || '', allyName: al.name || '', rank: al.rank_label || '', seen: mpSeen(p) },
     heroes: (d.heroes || []).map(function(h){ const x = h.exclusive_gear || null; return {
-      name: h.name, level: h.level, stars: h.stars, pos: h.position, skills: (h.skill_levels || []).map(function(s){ return s.level; }),
-      widget: x ? { name: x.name, level: x.level, attrs: (x.slg_attr || []).map(function(a){ return { label: a.label, value: a.value }; }) } : null,
-      gear: (h.gear || []).map(function(g){ return { slot: g.slot, name: g.name, enh: g.enhancement_level, refine: g.refine_level, red: !!g.red, q: g.quality_label }; }) }; }),
+      name: h.name, level: h.level, stars: h.stars, pos: h.position, img: mpImg(h), skills: (h.skill_levels || []).map(function(s){ return s.level; }),
+      widget: x ? { name: x.name, level: x.level, img: mpImg(x), attrs: (x.slg_attr || []).map(function(a){ return { label: a.label, value: a.value }; }) } : null,
+      gear: (h.gear || []).map(function(g){ return { slot: g.slot, name: g.name, enh: g.enhancement_level, refine: g.refine_level, red: !!g.red, q: g.quality_label, img: mpImg(g) }; }) }; }),
     ranks: ((d.ranks && d.ranks.leaderboards) || []).map(function(r){ return { name: r.name, value: r.value, label: r.value_label || null, rank: r.kingdom_rank }; }),
     gov: d.gov_gear ? { hidden: !!d.gov_gear.hidden, message: d.gov_gear.message || null,
       items: (d.gov_gear.items || []).map(function(i){ return { slot: i.slot, name: i.name, q: i.quality, tier: i.tier, star: i.star, str: i.strength_level, gems: (i.gems || []).length }; }) } : null
@@ -11280,7 +12473,7 @@ const ROSTER_DO = {
   rPub(p, a){
     return { id: p.id, name: p.name, tag: p.tag || '', power: p.power || 0, tc: p.tc || null, avatar: p.avatar || null,
       role: a.role, lastLogin: a.lastLogin || null, source: p.source || 'sync', left: !!p.left, seenAt: p.seenAt || null,
-      kills: p.kills || 0, igRank: p.igRank || '' };
+      kills: p.kills || 0, igRank: p.igRank || '', movedAt: p.movedAt || null, lastSeen: p.lastSeen || null };
   },
 
   async rosterRoute(url, request){
@@ -11324,7 +12517,13 @@ const ROSTER_DO = {
       return ok(this);
     }
     if (!pin) return { status:'pin-required', player: player, role: a.role };
-    if (pinValid(pin) && safeEq(await pinHash(pin, a.pinSalt), a.pinHash)){ a.fails = 0; a.lockUntil = null; return ok(this); }
+    if (pinValid(pin) && safeEq(await pinHash(pin, a.pinSalt), a.pinHash)){ a.fails = 0; a.lockUntil = null;
+      if (newPin != null){
+        if (!pinValid(newPin)){ await this.rSave(['accounts']); return { status:'bad-new-pin', player: player, role: a.role }; }
+        a.pinSalt = pinSalt(); a.pinHash = await pinHash(newPin, a.pinSalt); a.sv = (a.sv || 1) + 1;
+        this.rAudit(p.name + ' changed their PIN', p.name); await this.rSave(['audit']);
+      }
+      return ok(this); }
     a.fails = (a.fails || 0) + 1;
     if (a.fails >= PIN_MAX_FAILS){
       a.fails = 0; a.lockUntil = now + PIN_LOCK_MS; a.lockCount = (a.lockCount || 0) + 1;
@@ -11368,13 +12567,15 @@ const ROSTER_DO = {
       seen[m.id] = 1;
       const cur = R.roster[m.id];
       if (!cur) joined++;
-      R.roster[m.id] = Object.assign({}, cur || {}, m, { source: (cur && cur.source === 'manual') ? 'manual' : 'sync', left: false, seenAt: now, addedAt: (cur && cur.addedAt) || now, blocked: !!(cur && cur.blocked) });
+      const moved = !cur || (Number(cur.power) || 0) !== (Number(m.power) || 0) || (Number(cur.kills) || 0) !== (Number(m.kills) || 0) || (cur.tc || null) !== (m.tc || null);
+      R.roster[m.id] = Object.assign({}, cur || {}, m, { source: (cur && cur.source === 'manual') ? 'manual' : 'sync', left: false, seenAt: now, addedAt: (cur && cur.addedAt) || now, blocked: !!(cur && cur.blocked),
+        movedAt: moved ? now : ((cur && cur.movedAt) || null), lastSeen: m.lastSeen || (cur && cur.lastSeen) || null });
     });
     for (const id of Object.keys(R.roster)){
       const p = R.roster[id];
       if (!seen[id] && !p.left && p.source !== 'manual' && p.source !== 'legacy' && tags.indexOf(p.tag) >= 0){ p.left = true; left++; }
     }
-    R.meta = { syncedAt: now, alliances: b.alliances || tags, lastSync: { joined: joined, left: left, calls: b.calls || 0, members: Object.keys(seen).length, error: b.error || null } };
+    R.meta = { syncedAt: now, trackSince: (R.meta && R.meta.trackSince) || now, alliances: b.alliances || tags, lastSync: { joined: joined, left: left, calls: b.calls || 0, members: Object.keys(seen).length, error: b.error || null } };
     if (Object.keys(seen).length) this.rAudit((b.by || 'Sync') + ': ' + Object.keys(seen).length + ' players, +' + joined + ', -' + left + (b.error ? ' (' + b.error + ')' : ''), 'system');
     else this.rAudit((b.by || 'Sync') + ' got no players' + (b.error ? ': ' + b.error : ''), 'system');
     await this.rSave(['roster','meta','audit']);
@@ -11831,8 +13032,8 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       }
       if (url.pathname==='/mp/events') { const e = await kvJson(env, MPC.events); return json({ ok: !!e, data: e }); }
       if (url.pathname==='/mp/player') {
-        if (ROLE_RANK[who.role] < ROLE_RANK.rallyleader) return json({ok:false, error:'unauthorized'}, 401);
         const id = String(url.searchParams.get('id') || '');
+        if (ROLE_RANK[who.role] < ROLE_RANK.rallyleader && id !== String(who.pid)) return json({ok:false, error:'unauthorized'}, 401);
         if (!/^[0-9]{4,20}$/.test(id)) return json({ok:false, error:'bad-id'}, 400);
         if (!env.MIGHTPULSE_KEY) return json({ok:false, error:'MIGHTPULSE_KEY secret not set'});
         try { return json({ ok:true, card: await mpPlayerCard(env, id) }); }
