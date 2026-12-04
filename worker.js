@@ -9230,27 +9230,62 @@ details.rvAllyEdit .bs4row{margin-top:4px}
 .prOk{color:#6fe0a5}.prErr{color:#ff9a8e}
 .prOut{width:100%}
 #prMin .rvLi,#prBattle .rvLi,#prAtt .rvLi{gap:10px}
-/* ── Heroes and gear pictures (Lookup, Profile, Scout) ── */
-.crHeroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:8px}
-.crHero{display:flex;gap:12px;padding:12px;border-radius:14px;background:var(--rvWell);border:1px solid var(--rvLine)}
-.crPort{position:relative;width:62px;height:62px;flex-shrink:0;border-radius:16px;display:grid;place-items:center;overflow:visible;background:radial-gradient(circle at 30% 25%,rgba(240,197,107,.35),transparent 70%),var(--rvS3);border:1px solid var(--rvLine2)}
-.crPort > b{font-size:26px;font-weight:800;font-stretch:80%;color:var(--rvGold2)}
-.crPimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:15px}
-.crLv{position:absolute;right:-6px;bottom:-6px;min-width:26px;height:22px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font:700 11.5px 'JetBrains Mono',var(--mono);color:var(--rvInk);background:var(--gold);box-shadow:0 0 0 3px var(--rvS2)}
+/* ── Player card like the MightPulse player page (Lookup, Profile, Scout) ── */
+.crCard{display:flex;flex-direction:column}
+.crSec{margin:18px 0 8px;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rvGold2)}
+.crCard > .crSec:first-child{margin-top:4px}
+.crSecS{margin:10px 0 6px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3)}
+.crGrid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:6px}
+.crCell{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:10px;padding:9px 12px;border-radius:10px;background:var(--rvWell);border:1px solid var(--rvLine)}
+.crCell > span{font-size:12.5px;color:var(--rvTx2)}
+.crCell > b{font-size:14px;font-weight:800;color:var(--text);text-align:right;min-width:0;overflow-wrap:anywhere}
+.crCell > small{grid-column:1 / -1;text-align:right;font-size:11px;color:var(--text3)}
+.crGov{display:flex;flex-wrap:wrap;gap:12px}
+.crGv{width:96px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.crGv small{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3)}
+.crGv b{font-size:12px;line-height:1.25;color:var(--text)}
+.crGvIco{--gc:#e0574c;position:relative;width:56px;height:56px;border-radius:12px;display:grid;place-items:center;color:var(--gc);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--gc) 35%,transparent),transparent 78%),rgba(13,10,8,.7);border:1.5px solid color-mix(in srgb,var(--gc) 70%,transparent)}
+.crGvIco em{position:absolute;top:-6px;left:-6px;padding:0 5px;border-radius:6px;font:800 10px/16px 'JetBrains Mono',var(--mono);font-style:normal;color:#fff;background:var(--gc);box-shadow:0 0 0 2px var(--rvS2)}
+.crGvIco i{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);padding:0 5px;border-radius:999px;font:700 9.5px/15px 'JetBrains Mono',var(--mono);font-style:normal;color:var(--rvGold2);background:var(--rvS3);box-shadow:0 0 0 2px var(--rvS2);white-space:nowrap}
+.crGems{display:flex;gap:3px;margin-top:6px;min-height:18px}
+.crGem{min-width:18px;height:18px;padding:0 3px;border-radius:6px;display:grid;place-items:center;font:700 9.5px 'JetBrains Mono',var(--mono);color:#fff;background:#8d8270}
+.crGem.g1{background:#3f84d6}.crGem.g2{background:#3fa86a}.crGem.g3{background:#c99a2e}
+.crGemN{font-size:11px;color:var(--rvTx2)}
+.crHeroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.crHero{padding:12px;border-radius:14px;background:var(--rvWell);border:1px solid var(--rvLine);border-top:2px solid color-mix(in srgb,var(--gold) 55%,transparent)}
+.crHeroTop{display:flex;gap:12px}
+.crPort{position:relative;width:60px;height:60px;flex-shrink:0;border-radius:14px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 30% 25%,rgba(240,197,107,.35),transparent 70%),var(--rvS3);border:1px solid var(--rvLine2)}
+.crPort > b{font-size:24px;font-weight:800;font-stretch:80%;color:var(--rvGold2)}
+.crPimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .crHeroB{min-width:0;flex:1}
-.crHeroT{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.crHeroT b{font-size:15.5px;font-weight:800;font-stretch:104%;color:var(--text)}
-.crStars{display:inline-flex;gap:1px;font-size:12px}
-.crStars i{font-style:normal;color:rgba(165,148,122,.35)}.crStars i.on{color:var(--rvGold2)}
-.crGear{display:flex;flex-wrap:wrap;gap:14px 9px;margin-top:12px;padding-top:2px}
-.crGt{--gc:#8d8270;position:relative;width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:var(--gc);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--gc) 28%,transparent),transparent 75%),rgba(13,10,8,.7);border:1.5px solid color-mix(in srgb,var(--gc) 70%,transparent)}
-.crGt.red{--gc:#e0574c}.crGt.gold{--gc:#e3b34c}.crGt.purple{--gc:#a77bf3}.crGt.blue{--gc:#5b9be0}.crGt.green{--gc:#5dbb72}
-.crGimg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain}
-.crGt em,.crWico em{position:absolute;top:-7px;right:-8px;padding:0 4px;border-radius:999px;font:700 10px/16px 'JetBrains Mono',var(--mono);font-style:normal;color:#fff;background:var(--gc,#8d8270);box-shadow:0 0 0 2px var(--rvS2)}
-.crGt i{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);padding:0 4px;border-radius:999px;font:700 9.5px/15px 'JetBrains Mono',var(--mono);font-style:normal;color:var(--text);background:var(--rvS3);box-shadow:0 0 0 2px var(--rvS2)}
-.crWid{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--text2)}
-.crWid small{display:block;color:var(--rvTx2);font-size:12px}
-.crWico{--gc:#e3b34c;position:relative;width:34px;height:34px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;color:var(--gc);border:1.5px solid color-mix(in srgb,var(--gc) 70%,transparent);background:rgba(13,10,8,.7)}
+.crHeroN{display:block;font-size:15.5px;font-weight:800;font-stretch:104%;color:var(--text)}
+.crStars{display:inline-flex;gap:1px;margin:2px 0 4px;font-size:13px}
+.crStars i{font-style:normal;color:rgba(165,148,122,.3)}.crStars i.on{color:var(--rvGold2)}
+.crHeroKv{display:grid;grid-template-columns:1fr auto;gap:1px 10px;margin:0;font-size:12px}
+.crHeroKv dt{color:var(--rvTx2)}.crHeroKv dd{margin:0;text-align:right;font-weight:700;color:var(--text)}
+.crHeroSum{margin-top:8px;font-size:11.5px;color:var(--text3)}
+.crGear{display:flex;flex-wrap:wrap;gap:14px 16px;padding:6px 0 0 6px}
+.crGt{--gc:#8d8270;position:relative;width:46px;height:46px;border-radius:10px;display:grid;place-items:center;overflow:visible;color:var(--gc);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--gc) 32%,transparent),transparent 78%),rgba(13,10,8,.7);border:1.5px solid color-mix(in srgb,var(--gc) 70%,transparent)}
+.crGt.red{--gc:#e0574c}.crGt.gold,.crGt.wid{--gc:#e3b34c}.crGt.purple{--gc:#a77bf3}.crGt.blue{--gc:#5b9be0}.crGt.green{--gc:#5dbb72}
+.crGt.wid{background:radial-gradient(circle at 50% 35%,rgba(240,197,107,.5),transparent 80%),rgba(60,42,14,.85)}
+.crGimg{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain;border-radius:8px}
+.crGt em{position:absolute;top:-7px;right:-8px;padding:0 4px;border-radius:999px;font:700 9.5px/15px 'JetBrains Mono',var(--mono);font-style:normal;color:#fff;background:var(--gc);box-shadow:0 0 0 2px var(--rvS2)}
+.crGt i{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);padding:0 4px;border-radius:999px;font:700 9px/14px 'JetBrains Mono',var(--mono);font-style:normal;color:var(--text);background:var(--rvS3);box-shadow:0 0 0 2px var(--rvS2);white-space:nowrap}
+.crGtr{position:absolute;top:-6px;left:-6px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;color:#cfe3ff;background:#2c4f7a;box-shadow:0 0 0 2px var(--rvS2)}
+.crWidL{margin-top:10px;font-size:12px;color:var(--rvTx2)}
+.crWidL b{color:var(--text2)}
+.crRanks{display:flex;flex-direction:column;gap:4px}
+.crRank{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:var(--rvWell);border:1px solid var(--rvLine);font-size:13px}
+.crRank b{display:block;color:var(--text)}
+.crRank em{display:inline-block;margin-top:2px;padding:0 6px;border-radius:6px;font:700 10.5px/16px 'JetBrains Mono',var(--mono);font-style:normal;color:var(--rvGold2);background:rgba(217,166,72,.14)}
+.crRank .mono{color:var(--rvGold2);font-weight:700}
+.lkAv.crHasAv,.crRAv{position:relative;overflow:hidden}
+/* Lookup: give the opened player the room the MightPulse layout needs */
+@media (min-width:1100px){
+  #page-lookup .lkWrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start}
+  #page-lookup .lkWrap > .lkSide{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto}
+}
+.crRAv{width:24px;height:24px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--rvGold2);background:var(--rvS3)}
 /* ── Strategy: Teams strip ── */
 .crTeams{margin-bottom:16px;padding:16px 18px;border-radius:18px;border:1px solid var(--rvLine);background:var(--rvS1)}
 .crTeamsH{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
@@ -10227,35 +10262,80 @@ body.rvPlacing .crTeam{border-style:dashed;border-color:var(--gold);animation:rv
   }
   function safeImg(u){ return typeof u === 'string' && u.indexOf('https://') === 0 ? u : null; }
   function imgTag(u, cls){ return '<img class="' + cls + '" src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">'; }
-  CR.gearTile = function(g){
-    var k = gearKind(g.slot), t = gearTier(g), u = safeImg(g.img), enh = g.enh != null && g.enh !== '' ? '+' + g.enh : '', rf = g.refine != null && g.refine !== '' ? 'R' + g.refine : '';
-    var title = [g.slot, g.name, enh ? 'enhancement ' + enh : '', rf ? 'refine ' + g.refine : '', g.q].filter(Boolean).join(', ');
-    return '<span class="crGt ' + t + '" title="' + esc(title) + '">' + svg('0 0 24 24', GEAR_ART[k], 22) + (u ? imgTag(u, 'crGimg') : '')
-      + (enh ? '<em>' + esc(enh) + '</em>' : '') + (rf ? '<i>' + esc(rf) + '</i>' : '') + '</span>';
+  // Player card laid out like the MightPulse player page: Intel, Stats, Troops, Governor gear, Arena heroes,
+  // Kingdom rankings. Pictures are MightPulse links from the API (hero icon, equipment ids, gov gear icon);
+  // a picture that does not load falls back to our own drawing underneath it.
+  var TROOP_ART = {
+    infantry: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"></path>',
+    cavalry: '<path d="M6 21c0-6 2-10 7-13l-1-5 4 3c2 1 4 3 4 6l-2 1-3-2-3 3v7"></path>',
+    archer: '<path d="M7 3c7 3 10 9 10 18"></path><path d="M7 3l10 18M4 13l8-2"></path>'
   };
+  CR.gearTile = function(g){
+    var k = gearKind(g.slot), t = gearTier(g), u = safeImg(g.img), enh = g.enh != null && g.enh !== '' ? '+' + g.enh : '', rf = g.refine != null && g.refine !== '' ? g.refine : null;
+    var tk = String(g.troop || '').toLowerCase(), title = [g.slot, g.name, enh ? 'enhancement ' + enh : '', rf != null ? 'refine ' + rf : '', g.q, g.troop].filter(Boolean).join(', ');
+    return '<span class="crGt ' + t + '" title="' + esc(title) + '">' + svg('0 0 24 24', GEAR_ART[k], 24) + (u ? imgTag(u, 'crGimg') : '')
+      + (TROOP_ART[tk] ? '<span class="crGtr" aria-hidden="true">' + svg('0 0 24 24', TROOP_ART[tk], 10) + '</span>' : '')
+      + (enh ? '<em>' + esc(enh) + '</em>' : '') + (rf != null ? '<i>Lv. ' + esc(rf) + '</i>' : '') + '</span>';
+  };
+  function widgetTile(w){
+    return '<span class="crGt wid" title="' + esc(w.name + ', widget level ' + w.level) + '">' + svg('0 0 24 24', GEAR_ART.weapon, 24) + (safeImg(w.img) ? imgTag(w.img, 'crGimg') : '') + '<i>Lv. ' + esc(w.level) + '</i></span>';
+  }
   function widgetPct(w, a){ return typeof rvWidgetPct === 'function' ? rvWidgetPct(w.level, a.value) : a.value; }
   CR.heroCard = function(x){
-    var u = safeImg(x.img), g = x.gear || [], red = g.filter(function(i){ return i.red; }).length, stars = '';
-    for(var i = 0; i < 5; i++) stars += '<i class="' + (i < num(x.stars) ? 'on' : '') + '">★</i>';
-    var port = '<span class="crPort"><b>' + esc(String(x.name || '?').charAt(0).toUpperCase()) + '</b>' + (u ? imgTag(u, 'crPimg') : '') + '<span class="crLv" title="Hero level">' + (x.level != null ? esc(x.level) : '-') + '</span></span>';
-    var w = x.widget;
-    var wid = w ? '<div class="crWid"><span class="crWico">' + (safeImg(w.img) ? imgTag(w.img, 'crGimg') : '') + svg('0 0 24 24', GEAR_ART.ring, 18) + '<em>' + esc(w.level) + '</em></span><span><b>' + esc(w.name) + '</b> lv ' + esc(w.level)
-      + ((w.attrs || []).length ? '<small>' + w.attrs.map(function(a){ return esc(a.label) + ' ' + esc(widgetPct(w, a)); }).join(', ') + '</small>' : '') + '</span></div>' : '';
-    var line = 'lv ' + (x.level || '-') + (x.stars != null ? ' · ' + x.stars + ' stars' : '') + (g.length ? ' · gear ' + red + '/' + g.length + ' red' : '') + (x.skills && x.skills.length ? ' · skills ' + x.skills.join('/') : '');
-    return '<div class="crHero">' + port + '<div class="crHeroB"><div class="crHeroT"><b>' + esc(x.name) + '</b><span class="crStars" aria-label="' + num(x.stars) + ' stars">' + stars + '</span></div>'
-      + '<div class="rvSubT">' + esc(line) + '</div>' + wid + (g.length ? '<div class="crGear">' + g.map(CR.gearTile).join('') + '</div>' : '') + '</div></div>';
+    var u = safeImg(x.img), g = x.gear || [], red = g.filter(function(i){ return i.red; }).length, n = num(x.stars), stars = '', w = x.widget;
+    for(var i = 0; i < 5; i++) stars += '<i class="' + (i < n ? 'on' : '') + '">★</i>';
+    var rows = [['Stars', x.starLabel || (n ? n + '-Star' : '-')], ['Hero Lv', x.level != null ? x.level : '-'], ['Widget Level', w ? w.level : '-'], ['Slot', x.pos || '-']];
+    var sum = [g.length ? 'gear ' + red + '/' + g.length + ' red' : '', x.skills && x.skills.length ? 'skills ' + x.skills.join('/') : ''].filter(Boolean).join(' · ');
+    return '<div class="crHero"><div class="crHeroTop"><span class="crPort"><b>' + esc(String(x.name || '?').charAt(0).toUpperCase()) + '</b>' + (u ? imgTag(u, 'crPimg') : '') + '</span>'
+      + '<div class="crHeroB"><b class="crHeroN">' + esc(x.name) + '</b><span class="crStars" aria-label="' + n + ' stars">' + stars + '</span>'
+      + '<dl class="crHeroKv">' + rows.map(function(r){ return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl></div></div>'
+      + (sum ? '<div class="crHeroSum">' + esc(sum) + '</div>' : '')
+      + (g.length || w ? '<div class="crSecS">Gear</div><div class="crGear">' + (w ? widgetTile(w) : '') + g.map(CR.gearTile).join('') + '</div>' : '')
+      + (w ? '<div class="crWidL"><b>' + esc(w.name) + '</b>' + ((w.attrs || []).length ? ' · ' + w.attrs.map(function(a){ return esc(a.label) + ' ' + esc(widgetPct(w, a)); }).join(', ') : '') + '</div>' : '') + '</div>';
   };
   CR.heroesHTML = function(hs){ return hs && hs.length ? '<div class="crHeroes">' + hs.map(CR.heroCard).join('') + '</div>' : '<div class="rvEmpty">No heroes on record.</div>'; };
-  // Full MightPulse card (Lookup and Profile): stats, heroes and gear with pictures, ranks, governor gear.
-  CR.cardHTML = function(c, opt){
-    var b = c.base || {}, st = function(l, v){ return typeof lkStat === 'function' ? lkStat(l, v) : '<div><b>' + v + '</b> ' + l + '</div>'; };
-    var h = opt && opt.noStats ? '' : '<div class="lkGrid">' + st('Kills', big(b.kills)) + st('In-game rank', esc(b.rank || '-')) + st('Position', 'X ' + esc(b.x) + ' · Y ' + esc(b.y)) + st('Alliance', '[' + esc(b.tag) + '] ' + esc(b.allyName)) + '</div>';
-    h += '<div class="lkStatL" style="margin-top:16px">HEROES · ARENA DEFENCE</div>' + CR.heroesHTML(c.heroes || []);
-    h += '<div class="lkStatL" style="margin-top:16px">KINGDOM RANKINGS</div>' + ((c.ranks || []).slice().sort(function(a, x){ return a.rank - x.rank; }).map(function(r){
-      return '<div class="rsAud"><span>' + esc(r.name) + '</span><span><b>#' + esc(r.rank) + '</b> <span class="mono">' + esc(r.label || big(r.value)) + '</span></span></div>'; }).join('') || '<div class="rvEmpty">None.</div>');
-    h += '<div class="lkStatL" style="margin-top:16px">GOVERNOR GEAR</div>' + (!c.gov ? '<div class="rvEmpty">-</div>' : c.gov.hidden ? '<div class="lkDSub">Hidden by the player.</div>'
-      : (c.gov.items || []).map(function(i){ return '<div class="rsAud"><span>' + esc(i.slot) + ' ' + esc(i.name || '') + '</span><span class="mono">T' + esc(i.tier) + ' ★' + esc(i.star) + ' str ' + esc(i.str) + ' · ' + esc(i.gems) + ' gems</span></div>'; }).join(''));
-    return h + '<div class="lkDSub" style="margin-top:10px">MightPulse data ' + Math.round(num(c.ageS) / 60) + ' min old when fetched · kept 2 h</div>';
+  function tgLabel(tc){ tc = num(tc); return tc > 30 ? tc + ' (TG' + Math.ceil((tc - 30) / 5) + ')' : (tc ? String(tc) : '-'); }
+  function untilTxt(ts, none){ ts = num(ts); if(ts && ts < 1e12) ts *= 1000; return ts > Date.now() ? 'Until ' + (ts - Date.now() < DAY ? hhmm(ts) + ' UTC' : dShort(ts)) : none; }
+  function cell(label, val, sub){ return '<div class="crCell"><span>' + label + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
+  function sec(t){ return '<div class="crSec">' + esc(t) + '</div>'; }
+  var TRIALS = ['town center level', 'coliseum', 'forest of life', 'crystal cave', 'knowledge nexus', 'molten fort', 'radiant spire'];
+  function govHTML(g){
+    if(!g) return '<div class="rvEmpty">-</div>';
+    if(g.hidden) return '<div class="lkDSub">Hidden by the player.</div>';
+    return '<div class="crGov">' + (g.items || []).map(function(i){
+      var u = safeImg(i.img), gems = (i.gemIds || []).map(function(id){ id = num(id); return '<span class="crGem g' + Math.floor(id / 100) + '" title="Charm level ' + (id % 100) + '">' + (id % 100) + '</span>'; }).join('');
+      if(!gems && i.gems) gems = '<span class="crGemN">' + esc(i.gems) + ' charms</span>';
+      return '<div class="crGv" title="' + esc([i.slot, i.name, i.tier ? 'T' + i.tier : '', i.star ? i.star + ' stars' : '', i.str != null ? 'strength ' + i.str : ''].filter(Boolean).join(', ')) + '">'
+        + '<span class="crGvIco">' + svg('0 0 24 24', GEAR_ART[gearKind(i.slot)], 26) + (u ? imgTag(u, 'crGimg') : '') + (i.tier ? '<em>T' + esc(i.tier) + '</em>' : '') + (i.star ? '<i>★' + esc(i.star) + '</i>' : '') + '</span>'
+        + '<div class="crGems">' + gems + '</div><small>' + esc(i.slot || '') + '</small><b>' + esc(i.name || '') + '</b></div>';
+    }).join('') + '</div>';
+  }
+  CR.cardHTML = function(c){
+    var b = c.base || {}, st = c.stand || {}, kd = b.kid ? 'Kingdom ' + b.kid : 'Kingdom', lists = [];
+    var rk = function(r){ return r ? '#' + esc(r) + ' in ' + esc(kd) : ''; };
+    var h = sec('Intel') + '<div class="crGrid4">' + cell('Town Center', esc(tgLabel(b.tc)), rk(st.tc)) + cell('Shield', esc(untilTxt(b.shield, 'No shield')))
+      + cell('Burn', esc(untilTxt(b.burn, 'Not burning'))) + cell('Location', b.x != null ? 'X ' + esc(b.x) + ' · Y ' + esc(b.y) : '-')
+      + cell('Governor ID', '<span class="mono">' + esc(b.id) + '</span>') + cell('Kingdom', b.kid ? '#' + esc(b.kid) : '-')
+      + cell('Alliance', b.tag ? '[' + esc(b.tag) + '] ' + esc(b.allyName || '') : '-') + cell('Alliance rank', esc(b.rank || '-')) + '</div>';
+    var stats = [cell('Power', big(b.power), rk(st.power)), cell('Kills', big(b.kills), rk(st.kills))];
+    if(st.migrant != null) stats.push(cell('Migrant score', big(st.migrant), rk(st.migrantRank)));
+    if(st.mt != null) stats.push(cell('Mystic Trial', big(st.mt), rk(st.mtRank)));
+    (c.ranks || []).forEach(function(r){
+      var nm = String(r.name || ''), lo = nm.toLowerCase();
+      if(TRIALS.indexOf(lo) >= 0 || (r.label && String(r.label).indexOf('-') > 0)){ lists.push(r); return; }
+      if((lo.indexOf('kill') >= 0) || lo === 'power' || lo === 'governor power' || lo === 'personal power') return;
+      if((lo.indexOf('migrant') >= 0 && st.migrant != null) || (lo.indexOf('mystic') >= 0 && st.mt != null)) return;
+      stats.push(cell(esc(nm), esc(r.label || big(r.value)), rk(r.rank)));
+    });
+    h += sec('Stats') + '<div class="crGrid4">' + stats.join('') + '</div>';
+    if(c.troops){
+      var tt = [['inf', 'Infantry'], ['cav', 'Cavalry'], ['arc', 'Archer']].map(function(x){ var t = c.troops[x[0]]; return t && t.tier ? cell(x[1], 'T' + esc(t.tier) + (t.tg != null ? ' · TG' + esc(t.tg) : '')) : ''; }).join('');
+      if(tt) h += sec('Troops') + '<div class="crGrid4">' + tt + '</div>';
+    }
+    h += sec('Governor gear') + govHTML(c.gov) + sec('Arena heroes') + CR.heroesHTML(c.heroes || []);
+    if(lists.length) h += sec('Kingdom rankings') + '<div class="crRanks">' + lists.sort(function(a, x){ return a.rank - x.rank; }).map(function(r){
+      return '<div class="crRank"><span><b>' + esc(r.name) + '</b><em>#' + esc(r.rank) + '</em></span><span class="mono">' + esc(r.label || big(r.value)) + '</span></div>'; }).join('') + '</div>';
+    return '<div class="crCard">' + h + '<div class="lkDSub" style="margin-top:12px">MightPulse data ' + Math.round(num(c.ageS) / 60) + ' min old when fetched · kept 2 h · pictures load from MightPulse</div></div>';
   };
 
   // ════════ PROFILE ════════
@@ -10308,12 +10388,12 @@ body.rvPlacing .crTeam{border-style:dashed;border-color:var(--gold);animation:rv
   }
   function prHeroes(){
     var el = $('prHeroes'); if(!el) return;
-    var head = '<div class="rvPh2"><h2 class="rvH2">Heroes and gear</h2><button class="rvLink" onclick="CR.prReload()">Refresh</button></div>';
+    var head = '<div class="rvPh2"><h2 class="rvH2">Full profile</h2><button class="rvLink" onclick="CR.prReload()">Refresh</button></div>';
     var d = CR.pr.card;
     if(CR.pr.cardBusy && !d) return void (el.innerHTML = head + '<div class="rvEmpty">Loading your heroes from MightPulse.</div>');
     if(!d) return void (el.innerHTML = head + '<div class="rvEmpty">Not loaded yet.</div>');
     if(!d.ok) return void (el.innerHTML = head + '<div class="rvEmpty">Your full profile is not available (' + esc(d.error || 'error') + ').</div>');
-    el.innerHTML = head + CR.cardHTML(d.card, { noStats: true });
+    el.innerHTML = head + CR.cardHTML(d.card);
   }
   CR.prReload = function(){ prCard(true); };
   function myLeader(){ return (typeof S !== 'undefined' && AUTH.pid) ? (S.leaders || []).find(function(l){ return String(l.playerId || '') === String(AUTH.pid); }) || null : null; }
@@ -10646,9 +10726,9 @@ body.rvPlacing .crTeam{border-style:dashed;border-color:var(--gold);animation:rv
     ['building', 'Building', ['building_power'], ['building']],
     ['research', 'Research', ['research_power'], ['research']],
     ['heroEquip', 'Hero equip', ['hero_equip', 'hero_equip_power'], ['hero equip']],
-    ['heroBase', 'Hero w/o equip', ['hero_without_equip', 'hero_no_equip', 'hero_power_no_equip', 'hero_base'], ['without equip', 'no equip', 'w/o equip']],
-    ['gear', 'Gov gear', ['governor_gear_power', 'governor_gear'], ['governor gear', 'gov gear']],
-    ['charm', 'Gov charm', ['governor_charm_power', 'governor_charm'], ['charm']],
+    ['heroBase', 'Hero w/o equip', ['hero_no_equip', 'hero_without_equip', 'hero_power_no_equip', 'hero_base'], ['without equip', 'no equip', 'w/o equip']],
+    ['gear', 'Gov gear', ['gov_gear', 'governor_gear_power', 'governor_gear'], ['governor gear', 'gov gear']],
+    ['charm', 'Gov charm', ['gov_charm', 'governor_charm_power', 'governor_charm'], ['charm']],
     ['pet', 'Pets', ['pet_power'], ['pet']],
     ['island', 'Island', ['island_prosperity', 'island_power', 'prosperity'], ['island', 'prosperity']],
     ['master', 'Masters', ['master_power', 'master_total_power'], ['master']],
@@ -10661,7 +10741,7 @@ body.rvPlacing .crTeam{border-style:dashed;border-color:var(--gold);animation:rv
     ['mt', 'Mystic Trial', ['mystic_trial'], ['mystic']]
   ];
   // Overview (kingdom totals) field for each part, for Head-to-head.
-  var OV = { building: ['building_power'], research: ['research_power'], heroEquip: ['hero_equip'], heroBase: ['hero_without_equip', 'hero_no_equip'], gear: ['governor_gear_power'],
+  var OV = { building: ['building_power'], research: ['research_power'], heroEquip: ['hero_equip'], heroBase: ['hero_no_equip', 'hero_without_equip'], gear: ['governor_gear_power'],
     charm: ['governor_charm_power'], pet: ['pet_power'], island: ['island_prosperity'], master: ['master_power'], migrant: ['migrant_score'] };
   var SCX = CR.scx = { line: 0, side: 'e', rosterAll: {}, editLine: false };
   try { var ln0 = Number(localStorage.getItem('ks1057_sc2WhaleLine')); if(ln0 > 0) SCX.line = ln0; } catch(e){}
@@ -10804,7 +10884,7 @@ body.rvPlacing .crTeam{border-style:dashed;border-color:var(--gold);animation:rv
         + '<div class="sc2RosterRow crRR crRH"><span>Player</span><span class="num">Power</span><span class="num">Mystic Trial</span><span class="num">Whale score</span><i>Rank</i></div>'
         + mem.slice(0, lim).map(function(x){
           var p = m.map[String(x.id)] || m.byName[String(x.name || '').toLowerCase()] || {}, w = num(p.whale), isW = line > 0 && w >= line;
-          return '<div class="sc2RosterRow crRR"><span class="crPl"><b>' + esc(x.name) + '</b>' + tcChip(x.tc || p.tc) + (isW ? '<span class="crFlag w">Whale</span>' : bl[p.id] ? '<span class="crFlag b">Bloated</span>' : '') + '</span>'
+          return '<div class="sc2RosterRow crRR"><span class="crPl"><span class="crRAv">' + esc(String(x.name || '?').charAt(0).toUpperCase()) + (safeImg(x.avatar) ? imgTag(x.avatar, 'crAvImg') : '') + '</span><b>' + esc(x.name) + '</b>' + tcChip(x.tc || p.tc) + (isW ? '<span class="crFlag w">Whale</span>' : bl[p.id] ? '<span class="crFlag b">Bloated</span>' : '') + '</span>'
             + '<span class="num">' + big(x.power) + '</span><span class="num">' + (p.mt != null ? big(p.mt) : '-') + '</span><span class="num">' + (w ? big(w) : '-') + '</span><i>' + esc(x.igRank || '') + '</i></div>';
         }).join('')
         + (mem.length > 10 ? '<button class="bstatBtnGhost" data-sc2x="rall" data-tag="' + esc(tag) + '" style="margin-top:8px">' + (SCX.rosterAll[tag] ? 'Top 10 only' : 'Show all ' + mem.length) + '</button>' : '')
@@ -10818,7 +10898,7 @@ body.rvPlacing .crTeam{border-style:dashed;border-color:var(--gold);animation:rv
       + '<div class="sc2Sub" style="margin-top:8px">Whales = whale score at or above the line (' + (line ? big(line) : '-') + ').</div></div>';
   }
   var COLS = [['whale', 'Whale score', 'whale'], ['power', 'Power', 'personal_power'], ['building', 'Building', 'building_power'], ['research', 'Research', 'research_power'],
-    ['heroEquip', 'Hero equip', 'hero_equip'], ['heroBase', 'Hero w/o equip', 'hero_without_equip'], ['gear', 'Gov gear', 'governor_gear_power'], ['charm', 'Gov charm', 'governor_charm_power'],
+    ['heroEquip', 'Hero equip', 'hero_equip'], ['heroBase', 'Hero w/o equip', 'hero_no_equip'], ['gear', 'Gov gear', 'gov_gear'], ['charm', 'Gov charm', 'gov_charm'],
     ['pet', 'Pets', 'pet_power'], ['island', 'Island', 'island_prosperity'], ['master', 'Masters', 'master_power'], ['migrant', 'Migrant', 'migrant_score'], ['troop', 'Troops', 'troop_power'], ['mt', 'Mystic Trial', 'mystic_trial']];
   function sortCol(){ for(var i = 0; i < COLS.length; i++) if(COLS[i][2] === SC2.board || COLS[i][0] === SC2.board) return COLS[i]; return COLS[0]; }
   function scPlayers(E, O){
@@ -11011,12 +11091,23 @@ body.rvPlacing .crTeam{border-style:dashed;border-color:var(--gold);animation:rv
       if(String(LK.sel) !== String(pid)) return;
       var d = LKC[pid];
       el.innerHTML = d.ok ? CR.cardHTML(d.card) : kdEmpty('Full profile unavailable (' + esc(d.error || 'error') + ').');
+      if(d.ok && d.card && d.card.base) CR.lkAvatars(d.card.base.avatar);
     };
   }
-  function act3(p){ var t = Math.max(num(p.lastSeen), num(p.movedAt)); return t > 0 && Date.now() - t < 3 * DAY; }
+  // Active = power, kills or TC changed in a sync within 3 days. MightPulse says online / last_login are stale, so they are not used.
+  // Profile pictures (MightPulse avatar links) in the Lookup list and detail; letters stay underneath.
+  function avImg(el, url){ if(!el || !safeImg(url) || el.querySelector('img')) return; el.classList.add('crHasAv'); el.insertAdjacentHTML('beforeend', imgTag(url, 'crAvImg')); }
+  CR.lkAvatars = function(extra){
+    if(typeof LK === 'undefined') return;
+    var by = {}; LK.players.forEach(function(p){ by[String(p.id)] = p; });
+    document.querySelectorAll('#page-lookup [data-pid]').forEach(function(r){ var p = by[r.getAttribute('data-pid')]; if(p) avImg(r.querySelector('.lkAv'), p.avatar); });
+    var sel = by[String(LK.sel)], url = (sel && sel.avatar) || extra;
+    document.querySelectorAll('#page-lookup .lkAv.big').forEach(function(a){ avImg(a, url); });
+  };
+  function act3(p){ var t = num(p.movedAt); return t > 0 && Date.now() - t < 3 * DAY; }
   function trackInfo(){
-    var tr = num(LK.meta && LK.meta.trackSince), seen = LK.players.some(function(p){ return num(p.lastSeen) > 0; });
-    return { young: !seen && (!tr || Date.now() - tr < 3 * DAY), since: tr };
+    var tr = num(LK.meta && LK.meta.trackSince);
+    return { young: !tr || Date.now() - tr < 3 * DAY, since: tr };
   }
   CR.lkMeta = function(){
     var el = $('lkMeta'); if(!el || typeof LK === 'undefined') return;
@@ -11049,7 +11140,8 @@ body.rvPlacing .crTeam{border-style:dashed;border-color:var(--gold);animation:rv
   after('bsRenderTeamButtons', function(){ CR.launchHint(); });
   after('msRenderManageBoardTabs', CR.manageTabs);
   after('msOpenManage', function(){ CR.msAdmOpen(CR.msAdm); });
-  after('lkRender', function(){ CR.lkMeta(); CR.lkChips(); });
+  after('lkRender', function(){ CR.lkMeta(); CR.lkChips(); CR.lkAvatars(); });
+  after('lkDetail', function(){ CR.lkAvatars(); });
   // Admin open/close settings travel with the shared state (admin-only key, like msBoardDeadlines).
   if(typeof syncSerialize === 'function'){
     var ser0 = syncSerialize;
@@ -11761,25 +11853,8 @@ function mpPlayer(m, tag){
     tc: Number(m.town_center_level || m.tc || m.stove_lv || 0) || null,
     kills: Number(m.kills) || 0,
     igRank: String(m.alliance_rank_label || (al && al.rank_label) || '').slice(0, 3),
-    avatar: (typeof m.avatar_url === 'string' && /^https:/.test(m.avatar_url)) ? m.avatar_url : null,
-    lastSeen: mpSeen(m)
+    avatar: (typeof m.avatar_url === 'string' && /^https:/.test(m.avatar_url)) ? m.avatar_url : null
   };
-}
-function mpSeen(m){
-  const now = Date.now();
-  if (!m || typeof m !== 'object') return null;
-  if (m.online === true || m.is_online === true) return now;
-  for (const k of ['last_login_ts','last_active_ts','last_seen_ts','last_online_ts','last_login_at','last_active_at']){
-    const v = m[k]; if (v == null || v === '') continue;
-    const n = Number(v); if (isFinite(n) && n > 0) return n < 1e12 ? n * 1000 : n;
-    const t = Date.parse(v); if (!isNaN(t)) return t;
-  }
-  const s = String(m.last_login || m.last_active || m.last_seen || m.last_online || '').toLowerCase();
-  if (!s) return null;
-  if (s.indexOf('online') >= 0 || s.indexOf('just now') >= 0) return now;
-  const x = /(\d+)\s*(mo|min|m|h|d|w|y)/.exec(s); if (!x) return null;
-  const U = { min: 60000, m: 60000, h: 3600000, d: 86400000, w: 604800000, mo: 2592000000, y: 31536000000 };
-  return now - Number(x[1]) * U[x[2]];
 }
 async function mpGet(env, path){
   const res = await fetch(MP_API + path, { headers: { 'X-Api-Key': env.MIGHTPULSE_KEY, 'Accept': 'application/json' } });
@@ -11879,7 +11954,7 @@ function mpTrimBoard(b){
 const MP_OVERVIEW_FIELDS = ['name','player_count','active_7d','active_30d','alliance_count','age_days','opened_on','power','avg_power','power_rank','activity_rank','health',
   'power_gain_7d','tc_pushers_7d','gov_power','alliance_power','alliance_kills','kills','hero_total','troop_power','building_power','research_power',
   'hero_equip','governor_gear_power','governor_charm_power','pet_power','master_power',
-  'island_prosperity','migrant_score','hero_without_equip','hero_no_equip','single_hero','mystic_trial'];
+  'island_prosperity','migrant_score','hero_without_equip','hero_no_equip','single_hero','mystic_trial','active_players'];
 function mpOverview(k){ const o = {}; MP_OVERVIEW_FIELDS.forEach(function(f){ if (k[f] != null) o[f] = k[f]; });
   Object.keys(k || {}).forEach(function(f){ if (o[f] == null && /island|migrant|prosperity|without|no_equip/.test(f) && isFinite(Number(k[f]))) o[f] = Number(k[f]); });
   return o; }
@@ -11932,31 +12007,41 @@ async function mpRefreshExtras(env){
   return errs;
 }
 
-// Picture link on a hero, widget or gear item, if MightPulse sends one (https only).
-function mpImg(o){
-  if (!o || typeof o !== 'object') return null;
-  for (const k of ['image_url','icon_url','img_url','portrait_url','avatar_url','image','icon','img']){
-    const v = o[k]; if (typeof v === 'string' && /^https:\/\//.test(v)) return v.slice(0, 400);
-  }
+// A MightPulse picture link: absolute https, a site path (/assets/...) or an icon stem. Pictures stay on MightPulse.
+function mpIcon(v){
+  if (typeof v !== 'string' || !v) return null;
+  if (/^https:\/\//.test(v)) return v.slice(0, 400);
+  if (/^\/[A-Za-z0-9_\/.-]+$/.test(v)) return 'https://mightpulse.com' + v;
+  if (/^[A-Za-z0-9_]+$/.test(v)) return 'https://mightpulse.com/assets/icons/' + v + '.png';
   return null;
 }
-// Full player card, on demand (rally leader+, or your own), cached 2 h.
+function mpImg(o){ return o && typeof o === 'object' ? (mpIcon(o.icon) || mpIcon(o.image_url) || mpIcon(o.icon_url) || null) : null; }
+function mpEquipIcon(id){ return /^[0-9]{4,10}$/.test(String(id == null ? '' : id)) ? 'https://mightpulse.com/assets/icons/equipment_icon_' + id + '.png' : null; }
+// Full player card, on demand (rally leader+, or your own), cached 2 h. v2 = MightPulse player-page layout.
 async function mpPlayerCard(env, pid){
   const cached = await kvJson(env, MPC.player + pid);
-  if (cached) return cached;
-  const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base,heroes,ranks,gov_gear');
-  const p = d.player || {}, al = p.alliance || {};
+  if (cached && cached.v === 2) return cached;
+  const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base,heroes,ranks,gov_gear,troops');
+  const p = d.player || {}, al = p.alliance || {}, rk = d.ranks || {}, tr = d.troops || (d.player && d.player.troops) || null;
+  const T = function(t){ return t ? { tier: t.tier || null, tg: t.truegold ? (t.truegold_level || 0) : null } : null; };
   const card = {
-    at: Date.now(), ageS: d.age_seconds || 0,
-    base: { id: String(p.governor_id || pid), name: p.nick_name, kid: p.kid, power: p.power, kills: p.kills, tc: p.town_center_level, x: p.x, y: p.y, office: p.office,
-      avatar: p.avatar_url, tag: al.abbr || '', allyName: al.name || '', rank: al.rank_label || '', seen: mpSeen(p) },
+    v: 2, at: Date.now(), ageS: d.age_seconds || 0,
+    base: { id: String(p.governor_id || pid), name: p.nick_name, kid: p.kid, power: p.power, kills: p.kills, tc: p.town_center_level, x: p.x, y: p.y, office: p.office, vip: p.vip,
+      avatar: p.avatar_url, tag: al.abbr || '', allyName: al.name || '', rank: al.rank_label || '', allyPower: al.power || null, allyCount: al.count || null,
+      flag: mpIcon(al.flag_url), shield: Number(p.shield_endtime) || null, burn: Number(p.burn_endtime) || null },
+    stand: { power: rk.power_rank || null, kills: rk.kills_rank || null, tc: rk.town_center_rank || null, migrant: rk.migrant_score == null ? null : rk.migrant_score,
+      migrantRank: rk.migrant_rank || null, mt: rk.mystic_trial == null ? null : rk.mystic_trial, mtRank: rk.mystic_rank || null },
+    troops: tr ? { inf: T(tr.infantry), cav: T(tr.cavalry), arc: T(tr.archer) } : null,
     heroes: (d.heroes || []).map(function(h){ const x = h.exclusive_gear || null; return {
-      name: h.name, level: h.level, stars: h.stars, pos: h.position, img: mpImg(h), skills: (h.skill_levels || []).map(function(s){ return s.level; }),
-      widget: x ? { name: x.name, level: x.level, img: mpImg(x), attrs: (x.slg_attr || []).map(function(a){ return { label: a.label, value: a.value }; }) } : null,
-      gear: (h.gear || []).map(function(g){ return { slot: g.slot, name: g.name, enh: g.enhancement_level, refine: g.refine_level, red: !!g.red, q: g.quality_label, img: mpImg(g) }; }) }; }),
+      id: h.id || null, name: h.name, level: h.level, stars: h.stars, starLabel: h.star_label || null, power: h.power || null, pos: h.position, img: mpImg(h),
+      skills: (h.skill_levels || []).map(function(s){ return s.level; }),
+      widget: x ? { id: x.id || null, name: x.name, level: x.level, img: mpEquipIcon(x.id) || mpImg(x), attrs: (x.slg_attr || []).map(function(a){ return { label: a.label, value: a.value }; }) } : null,
+      gear: (h.gear || []).map(function(g){ return { eid: g.eid || null, sid: g.sid || null, slot: g.slot, name: g.name, enh: g.enhancement_level, refine: g.refine_level, glv: g.gear_level,
+        red: !!g.red, q: g.quality_label, qk: g.quality_key || null, troop: g.troop_label || null, img: mpEquipIcon(g.eid) || mpImg(g) }; }) }; }),
     ranks: ((d.ranks && d.ranks.leaderboards) || []).map(function(r){ return { name: r.name, value: r.value, label: r.value_label || null, rank: r.kingdom_rank }; }),
     gov: d.gov_gear ? { hidden: !!d.gov_gear.hidden, message: d.gov_gear.message || null,
-      items: (d.gov_gear.items || []).map(function(i){ return { slot: i.slot, name: i.name, q: i.quality, tier: i.tier, star: i.star, str: i.strength_level, gems: (i.gems || []).length }; }) } : null
+      items: (d.gov_gear.items || []).map(function(i){ return { slot: i.slot, name: i.name, q: i.quality, tier: i.tier, star: i.star, str: i.strength_level, img: mpImg(i),
+        gems: (i.gems || []).length, gemIds: (i.gems || []).map(function(g){ return g.id; }) }; }) } : null
   };
   await kvPutJson(env, MPC.player + pid, card, MP_PLAYER_TTL);
   return card;
@@ -12473,7 +12558,7 @@ const ROSTER_DO = {
   rPub(p, a){
     return { id: p.id, name: p.name, tag: p.tag || '', power: p.power || 0, tc: p.tc || null, avatar: p.avatar || null,
       role: a.role, lastLogin: a.lastLogin || null, source: p.source || 'sync', left: !!p.left, seenAt: p.seenAt || null,
-      kills: p.kills || 0, igRank: p.igRank || '', movedAt: p.movedAt || null, lastSeen: p.lastSeen || null };
+      kills: p.kills || 0, igRank: p.igRank || '', movedAt: p.movedAt || null };
   },
 
   async rosterRoute(url, request){
@@ -12569,7 +12654,7 @@ const ROSTER_DO = {
       if (!cur) joined++;
       const moved = !cur || (Number(cur.power) || 0) !== (Number(m.power) || 0) || (Number(cur.kills) || 0) !== (Number(m.kills) || 0) || (cur.tc || null) !== (m.tc || null);
       R.roster[m.id] = Object.assign({}, cur || {}, m, { source: (cur && cur.source === 'manual') ? 'manual' : 'sync', left: false, seenAt: now, addedAt: (cur && cur.addedAt) || now, blocked: !!(cur && cur.blocked),
-        movedAt: moved ? now : ((cur && cur.movedAt) || null), lastSeen: m.lastSeen || (cur && cur.lastSeen) || null });
+        movedAt: moved ? now : ((cur && cur.movedAt) || null) });
     });
     for (const id of Object.keys(R.roster)){
       const p = R.roster[id];
