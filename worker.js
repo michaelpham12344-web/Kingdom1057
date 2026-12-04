@@ -1120,7 +1120,7 @@ document.addEventListener('touchend',function(e){
      garrisonAllianceName / attackAllianceName (read by the sync payload + bsEnsureAlliances). -->
 <div id="page-strategy" class="page">
   <header class="rvHead"><div><h1 class="rvH1" id="rvStratH1">Battle plan</h1><p class="rvLede" id="rvStratLede">Set this up once before the battle: add your rally leaders, then place each one on a turret or in a team. Launch uses this plan.</p></div>
-    <div class="rvHeadR"><nav class="rvSub" aria-label="Strategy sections"><button id="rvSubSetup" class="on" aria-pressed="true" onclick="bsShowTab('setup')">Battle plan</button><button id="rvSubLaunch" aria-pressed="false" onclick="bsShowTab('launch')">Launch</button></nav></div></header>
+    <div class="rvHeadR"><div id="rvWinWrap"><div class="bs4lbl" id="rvWinLbl">Rally window</div><div class="rvSeg rvWinSeg" role="group" aria-labelledby="rvWinLbl"><button class="btn" data-dur="300" onclick="rvSetDur(300)">5 min</button><button class="btn" data-dur="600" onclick="rvSetDur(600)">10 min</button></div></div><nav class="rvSub" aria-label="Strategy sections"><button id="rvSubSetup" class="on" aria-pressed="true" onclick="bsShowTab('setup')">Battle plan</button><button id="rvSubLaunch" aria-pressed="false" onclick="bsShowTab('launch')">Launch</button></nav></div></header>
   <div class="bs4app">
 
     <!-- TOP BAR -->
@@ -1159,26 +1159,13 @@ document.addEventListener('touchend',function(e){
       <div class="bs4card">
         <h3>Rally leaders</h3>
         <div class="bs4desc">Add each rally leader by Player ID. March time drives the launch calculation.</div>
-        <div class="bs4row" style="margin-bottom:10px">
-          <div style="flex:1;min-width:150px">
-            <div class="bs4lbl">Player ID</div>
-            <div style="display:flex;gap:6px">
-              <input type="text" id="bsAddPlayerId" placeholder="158134757" style="flex:1">
-              <button class="btn btn-ghost btn-sm" onclick="bsLookupPlayer()">Look up</button>
-            </div>
-          </div>
-          <div style="width:120px">
-            <div class="bs4lbl">March (s)</div>
-            <input type="number" id="bsAddMarch" placeholder="42" min="0" max="300" style="width:100%">
-          </div>
-          <button class="btn btn-primary" onclick="bsAddLeaderById()">+ Add</button>
-        </div>
-        <div id="bsAddPreview" style="margin-bottom:16px"></div>
+        <div class="rvAddRow"><div class="rvGrowF"><label class="bs4lbl" for="bsAddPlayerId">Player ID</label><input type="text" id="bsAddPlayerId" placeholder="158134757" inputmode="numeric"></div><button class="btn btn-ghost" onclick="bsLookupPlayer()">Look up</button></div>
+        <div id="bsAddPreview" style="margin-bottom:10px"></div>
+        <div class="rvAddRow"><div style="width:110px"><label class="bs4lbl" for="bsAddMarch">March (s)</label><input type="number" id="bsAddMarch" placeholder="42" min="0" max="300"></div><button class="btn btn-primary" onclick="bsAddLeaderById()">Add leader</button></div>
 
-        <div class="bs4lbl">All rally leaders</div>
         <div id="bsLeaderOverview" style="margin-bottom:18px"></div>
 
-        <div class="bs4lbl">Not placed yet</div>
+        <div class="bs4lbl" id="rvPoolLbl">Not placed yet</div>
         <div id="bsLeaderPool" style="display:flex;flex-wrap:wrap;gap:10px;min-height:70px;border:2px dashed var(--border);border-radius:8px;padding:12px"></div>
       </div>
 
@@ -1229,45 +1216,44 @@ document.addEventListener('touchend',function(e){
 
     <!-- ══════════ TAB 2 — LAUNCH ══════════ -->
     <div class="bs4pane" id="bs4PaneLaunch" style="display:none">
-      <div class="bs4console rvConsole">
-        <div class="rvConsoleRow">
-          <div class="rvField rvGrow">
-            <div class="bs4lbl" id="rvOffLbl">First rally launches in</div>
-            <div class="rvSeg" role="group" aria-labelledby="rvOffLbl"><button class="btn btn-gold btn-sm" id="bsOffsetBtn-15" onclick="bsSetOffset(15)">+15s</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-30" onclick="bsSetOffset(30)">+30s</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-45" onclick="bsSetOffset(45)">+45s</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-60" onclick="bsSetOffset(60)">+1m</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-120" onclick="bsSetOffset(120)">+2m</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-180" onclick="bsSetOffset(180)">+3m</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-240" onclick="bsSetOffset(240)">+4m</button></div>
-          </div>
-          <div class="rvField">
-            <label class="bs4lbl" for="bsOffsetManual">Custom seconds</label>
-            <div id="bsCustomOffsetWrap" style="display:flex;align-items:center;gap:8px">
-              <input type="number" id="bsOffsetManual" min="0" placeholder="Seconds" style="width:130px" onkeydown="if(event.key==='Enter')bsSetOffsetManual()">
-              <button class="btn btn-ghost" onclick="bsSetOffsetManual()">Set</button>
-            </div>
-          </div>
-          <div class="rvField">
-            <label class="bs4lbl" for="bsDur">Rally window</label>
-            <select id="bsDur" onchange="bsDurChanged()">
-              <option value="300">5 min</option>
-              <option value="600">10 min</option>
-            </select>
-          </div>
-        </div>
-        <div class="bs4converge">
-          <div id="bsOffsetPreview" class="mono" style="font-size:14px;color:var(--gold)"></div>
-        </div>
-      </div>
-
       <div class="bs4card rvFinal">
+        <div class="rvFinalTop">
+          <div class="rvTeamsH"><h3>Teams</h3><div class="rvSeg" role="group" aria-label="How many teams"><button class="btn on" id="rvModeOne" aria-pressed="true" onclick="bsMultiClose()">One</button><button class="btn" id="rvModeMulti" aria-pressed="false" onclick="bsMultiOpen()">Several</button></div></div>
+          <div>
+            <div class="rvOffRow">
+              <div class="rvField">
+                <div class="bs4lbl" id="rvOffLbl">First rally launches in</div>
+                <div class="rvSeg" role="group" aria-labelledby="rvOffLbl"><button class="btn btn-gold btn-sm" id="bsOffsetBtn-15" onclick="bsSetOffset(15)">+15s</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-30" onclick="bsSetOffset(30)">+30s</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-45" onclick="bsSetOffset(45)">+45s</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-60" onclick="bsSetOffset(60)">+1m</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-120" onclick="bsSetOffset(120)">+2m</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-180" onclick="bsSetOffset(180)">+3m</button><button class="btn btn-gold btn-sm" id="bsOffsetBtn-240" onclick="bsSetOffset(240)">+4m</button></div>
+              </div>
+              <div class="rvField">
+                <label class="bs4lbl" for="bsOffsetManual">Custom seconds</label>
+                <div id="bsCustomOffsetWrap" style="display:flex;align-items:center;gap:8px">
+                  <input type="number" id="bsOffsetManual" min="0" placeholder="Seconds" style="width:130px" onkeydown="if(event.key==='Enter')bsSetOffsetManual()">
+                  <button class="btn btn-ghost" onclick="bsSetOffsetManual()">Set</button>
+                </div>
+              </div>
+              <div class="rvField" id="rvDurField">
+                <label class="bs4lbl" for="bsDur">Rally window</label>
+                <select id="bsDur" onchange="bsDurChanged()">
+                  <option value="300">5 min</option>
+                  <option value="600">10 min</option>
+                </select>
+              </div>
+            </div>
+            <div class="bs4converge"><div id="bsOffsetPreview" class="mono" style="font-size:14px;color:var(--gold)"></div></div>
+          </div>
+        </div>
         <div id="bsSingleView" class="rvLaunchGrid">
           <aside class="rvTeamsCol">
-            <h3>Teams</h3>
             <div class="rvLegend"><span><span class="team-dot free"></span>Free</span><span><span class="team-dot rallying"></span>Rallying</span></div>
             <div id="bsTeamButtons" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
-            <button class="btn btn-ghost btn-sm" onclick="bsMultiOpen()">Several teams at once</button>
-            <p class="rvSmall">Launch 2 or more teams onto one landing time.</p>
+            <p class="rvSmall">Several teams at once: switch to Several above to land 2 or more teams together.</p>
           </aside>
           <div class="rvConvCol">
             <div id="bsFinalResult">
               <div style="color:var(--text3);font-size:13px">Select an offset, then click a team to see the schedule.</div>
             </div>
+            <p class="rvSmall" id="rvTapHint">Tap a time to copy just that one.</p>
           </div>
         </div>
         <!-- Swapped in place of the view above — same card, no overlay. -->
@@ -1299,7 +1285,7 @@ document.addEventListener('touchend',function(e){
 <!-- MINISTER SPOTS PAGE -->
 <div id="page-minister" class="page">
   <header class="rvHead"><div><h1 class="rvH1" id="rvMsH1">Minister spots</h1><p class="rvLede" id="rvMsLede">Apply for a half-hour minister buff on each board. Spots are handed out automatically when the board closes, ranked by the speedups you commit.</p></div>
-    <div class="rvHeadR"><nav class="rvSub" id="rvMsSub" aria-label="Minister sections" style="display:none"><button id="rvMsSignup" class="on" aria-pressed="true" onclick="rvMsSignup()">Sign up</button><button id="rvMsManage" aria-pressed="false" onclick="msOpenManage()">Manage spots</button></nav></div></header>
+    <div class="rvHeadR"><span class="rvPill warn" id="rvMsPill">Entry not sent yet</span><nav class="rvSub" id="rvMsSub" aria-label="Minister sections" style="display:none"><button id="rvMsSignup" class="on" aria-pressed="true" onclick="rvMsSignup()">Sign up</button><button id="rvMsManage" aria-pressed="false" onclick="msOpenManage()">Manage spots</button></nav></div></header>
  <div class="ms2wrap">
 
   <!-- HEADER — crest, identity, deadline strip (design 2a) -->
@@ -1361,7 +1347,7 @@ document.addEventListener('touchend',function(e){
 
   <!-- STEP 1: APPLY / BOARD PICK (rendered below the step tabs, like every other step) -->
   <div id="msBoardPick" class="card" style="display:none;margin-bottom:18px">
-    <div class="card-title">👑 Step 1 — Apply: which minister spots are you applying for?</div>
+    <div class="card-title">Which boards are you applying for?</div>
     <p style="color:var(--text2);font-size:12px;margin-bottom:14px">Pick one or more. The rest of the signup only asks for what each one needs.</p>
     <div id="msBoardPickGrid" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px"></div>
     <button class="btn btn-primary" onclick="msBoardPickContinue()">Continue →</button>
@@ -1372,10 +1358,10 @@ document.addEventListener('touchend',function(e){
     <div class="card" style="margin-bottom:14px;border:1px solid rgba(46,204,113,.2)">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         <div>
-          <div class="card-title" style="margin:0">✅ Submission Received</div>
+          <div class="card-title" style="margin:0;display:flex;align-items:center;gap:12px"><span class="rvChkC" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"></path></svg></span>Your entry is in</div>
           <div style="font-size:12px;color:var(--text3);margin-top:3px">Your entry has been saved. You're all set!</div>
         </div>
-        <button class="btn btn-ghost btn-sm" onclick="msEditSubmission()">✏️ Edit my submission</button>
+        <button class="btn btn-ghost btn-sm" onclick="msEditSubmission()">Edit my entry</button>
       </div>
       <div id="msOverviewContent"></div>
     </div>
@@ -1387,7 +1373,7 @@ document.addEventListener('touchend',function(e){
   <!-- STEP 1: UPLOAD -->
   <div id="msStep1" class="ms-step">
     <div class="card">
-    <div class="card-title" style="display:flex;align-items:center;gap:10px">📸 Step 2 — Identify &amp; Upload <span onclick="msChangeBoards()" style="margin-left:auto;font-size:11px;font-weight:400;color:var(--accent2);cursor:pointer;letter-spacing:0;text-transform:none">← Back to Apply</span></div>
+    <div class="card-title" style="display:flex;align-items:center;gap:10px">Upload your speedups <span onclick="msChangeBoards()" style="margin-left:auto;font-size:11px;font-weight:400;color:var(--accent2);cursor:pointer;letter-spacing:0;text-transform:none">← Back to Apply</span></div>
       <div class="row">
         <div id="msIdentityDisplay" style="background:var(--bg4);border:1px solid var(--border);border-radius:7px;padding:10px 14px;display:flex;align-items:center;gap:12px">
           <img id="msIdentityAvatar" src="" style="width:36px;height:36px;border-radius:50%;border:2px solid var(--border2);display:none">
@@ -1419,8 +1405,8 @@ document.addEventListener('touchend',function(e){
         </div>
       </div>
       <label for="msFileInput" id="msUploadZone" style="display:block;border:2px dashed var(--border2);border-radius:10px;padding:22px 14px;text-align:center;cursor:pointer;margin-bottom:10px;background:var(--bg3)">
-        <div style="font-size:22px">📸</div>
-        <div style="font-size:13px;color:var(--text);font-weight:600;margin-top:4px">Upload your Speedups screenshot</div>
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#d9a648" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 20h16"></path></svg>
+        <div style="font-size:13px;color:var(--text);font-weight:600;margin-top:4px">Upload your speedups screenshot</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px">Tap to take a photo or choose from your gallery</div>
       </label>
       <input type="file" id="msFileInput" accept="image/*" style="display:none">
@@ -1428,8 +1414,8 @@ document.addEventListener('touchend',function(e){
         <img id="msImgPreview" style="max-width:280px;border-radius:8px;border:1px solid var(--border)">
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <button class="btn btn-primary" id="msScanBtn" onclick="msRunOCR()">🔍 Scan Screenshot</button>
-        <button class="btn btn-ghost" onclick="msSkipToManual()">Skip — enter manually</button>
+        <button class="btn btn-primary" id="msScanBtn" onclick="msRunOCR()">Scan screenshot</button>
+        <button class="btn btn-ghost" onclick="msSkipToManual()">Enter numbers by hand</button>
       </div>
       <div id="msOCRProgressWrap" style="display:none;margin-top:12px">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px">
@@ -1446,7 +1432,7 @@ document.addEventListener('touchend',function(e){
   <!-- STEP 2: VERIFY -->
   <div id="msStep2" class="ms-step" style="display:none">
     <div class="card">
-      <div class="card-title" style="display:flex;align-items:center;gap:10px">✅ Step 3 — Verify &amp; Correct <span onclick="msGoStep(1)" style="margin-left:auto;font-size:11px;font-weight:400;color:var(--accent2);cursor:pointer;letter-spacing:0;text-transform:none">← Back</span></div>
+      <div class="card-title" style="display:flex;align-items:center;gap:10px">Check the numbers <span onclick="msGoStep(1)" style="margin-left:auto;font-size:11px;font-weight:400;color:var(--accent2);cursor:pointer;letter-spacing:0;text-transform:none">← Back</span></div>
       <p style="color:var(--text2);font-size:12px;margin-bottom:14px">Confirm the detected speedup amounts below. If a number looks wrong, correct it manually — OCR isn't perfect. Enter the raw amount and pick its unit; it converts to hours automatically.</p>
       <div id="msVerifyGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px"></div>
       <button class="btn btn-primary" style="margin-top:16px" onclick="msMarkStepComplete(2);msGoStep(3)">Continue to Commitment →</button>
@@ -1456,7 +1442,7 @@ document.addEventListener('touchend',function(e){
   <!-- STEP 3: COMMITMENT SLIDERS -->
   <div id="msStep3" class="ms-step" style="display:none">
     <div class="card">
-      <div class="card-title" style="display:flex;align-items:center;gap:10px">🎯 Step 4 — Expected Usage This KvK <span onclick="msGoStep(2)" style="margin-left:auto;font-size:11px;font-weight:400;color:var(--accent2);cursor:pointer;letter-spacing:0;text-transform:none">← Back</span></div>
+      <div class="card-title" style="display:flex;align-items:center;gap:10px">How much will you use this KvK? <span onclick="msGoStep(2)" style="margin-left:auto;font-size:11px;font-weight:400;color:var(--accent2);cursor:pointer;letter-spacing:0;text-transform:none">← Back</span></div>
       <p style="color:var(--text2);font-size:12px;margin-bottom:14px">For each category, set how much of your speedups you plan to commit this KvK. This determines your ranking priority for minister spots.</p>
       <div id="msSliderGrid"></div>
       <button class="btn btn-primary" style="margin-top:10px" onclick="msMarkStepComplete(3);msGoStep(4)">Continue to Timeslots →</button>
@@ -1466,7 +1452,7 @@ document.addEventListener('touchend',function(e){
 <!-- STEP 4: TIMESLOT PICKS -->
   <div id="msStep4" class="ms-step" style="display:none">
     <div class="card">
-      <div class="card-title" style="display:flex;align-items:center;gap:10px">🕐 Step 5 — Signup <span onclick="msGoStep(3)" style="margin-left:auto;font-size:11px;font-weight:400;color:var(--accent2);cursor:pointer;letter-spacing:0;text-transform:none">← Back</span></div>
+      <div class="card-title" style="display:flex;align-items:center;gap:10px">Pick your timeslots <span onclick="msGoStep(3)" style="margin-left:auto;font-size:11px;font-weight:400;color:var(--accent2);cursor:pointer;letter-spacing:0;text-transform:none">← Back</span></div>
       <div id="msSignupSummary" style="background:var(--bg4);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px"></div>
       <div id="msBoardSwitcher" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
       <p id="msPerBoardHint" style="display:none;color:var(--text2);font-size:12px;margin-bottom:10px">Each minister spot has its <strong style="color:var(--text)">own timeslot board</strong> — use the tabs above to fill in every board you applied for.</p>
@@ -1483,34 +1469,62 @@ document.addEventListener('touchend',function(e){
         <button class="btn btn-sm btn-ghost" onclick="msClearPicks()">Clear all</button>
       </div>
 
-        <div id="msSlotLegend" style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text2);margin-bottom:12px">
-        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--bg4);border:1px solid var(--border);vertical-align:-1px"></span> free</span>
-        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#97C459;vertical-align:-1px"></span> wide open</span>
-        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#EF9F27;vertical-align:-1px"></span> some interest</span>
-        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#E24B4A;vertical-align:-1px"></span> high demand</span>
-        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--accent);vertical-align:-1px"></span> your pick</span>
-      </div>
+<div id="msSlotLegend" class="rvLeg"><span><i style="background:var(--rvS2)"></i>Free</span><span><i style="background:rgba(111,224,165,.3)"></i>Wide open</span><span><i style="background:rgba(108,166,219,.45)"></i>Some interest</span><span><i style="background:rgba(200,68,59,.6)"></i>High demand</span><span><i style="background:var(--gold)"></i>Your pick</span></div>
 
       <div id="msSlotGrid"></div>
 
       <div id="msDeadlineBanner" style="display:none;margin:12px 0"></div>
-      <button class="btn btn-primary" id="msSubmitBtn" onclick="msSubmitEntry()" style="margin-top:4px">✅ Submit My Entry</button>
+      <button class="btn btn-primary" id="msSubmitBtn" onclick="msSubmitEntry()" style="margin-top:4px">Submit my entry</button>
     <div id="msSubmitHint" style="font-size:12px;margin-top:8px"></div>
     </div>
   </div>
 
   <!-- STEP 5: RESULTS / LEADER VIEW -->
   <div id="msStep5" class="ms-step" style="display:none">
-    <div class="card" style="margin-bottom:14px">
-<div class="card-title">📊 All Submissions</div>
-      <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:14px">
-        <div style="display:flex;gap:14px;flex-wrap:wrap">
-          <div class="stat-box"><div class="stat-val" id="msTotalSubs">0</div><div class="stat-lbl">Total submissions</div></div>
-          <div class="stat-box"><div class="stat-val" style="color:var(--green)" id="msWinnerCount">0</div><div class="stat-lbl">Spots filled (of 48)</div></div>
-          <div class="stat-box"><div class="stat-val" style="color:var(--enemy)" id="msRejectedCount">0</div><div class="stat-lbl">Not selected</div></div>
-        </div>
-        <div id="msBoardTimersPanel" style="display:flex;flex-direction:column;gap:8px;min-width:260px"></div>
+    <div id="msManageBoardTabs" class="rvUTabs" role="tablist" style="display:none"></div>
+    <div class="rvStats">
+      <div><b id="msTotalSubs">0</b><span>entries</span></div>
+      <div><b id="msWinnerCount">0</b><span>spots filled, of 48</span></div>
+      <div><b id="msRejectedCount" class="rvRed">0</b><span>not selected</span></div>
+    </div>
+    <div id="msR4NoticeBanner" style="display:none;background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:var(--text2)">
+        Running allocation, clearing submissions, and overriding the deadline or KvK schedule are <strong>Admin-only</strong>. You can still assign, swap, lock and search players in Manage Spots below.
       </div>
+    <div class="card" id="msManagePanel" style="margin-bottom:14px;display:none">
+      <div class="rvPh2"><h2 class="rvH2">Assign and move</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span id="msPanelCounter" style="font-size:12px;color:var(--text3)"></span>
+          <select id="msCopyFilter" style="font-size:12px;padding:3px 6px">
+            <option value="">Copy: All</option>
+            <option>FIR</option><option>LOC</option><option>LYL</option><option>KNG</option><option>KOV</option><option>TLA</option>
+          </select>
+          <button class="btn btn-sm" onclick="msCopyByAlliance()">Copy list</button>
+          <span id="msCopiedMsg" style="font-size:12px;color:var(--green);opacity:0;transition:opacity .2s">Copied ✓</span>
+          <button class="btn btn-ghost btn-sm" onclick="msUndoLast()">Undo</button>
+        </div>
+      </div>
+      <p class="rvSmall" style="margin:-6px 0 14px">Tap a player on the bench, then tap a slot. Slots they asked for are marked blue.</p>
+      <div id="msPanelGrid" class="rvPanelGrid">
+        <div>
+          <h3 class="rvH3">Bench</h3>
+          <input id="msBenchSearch" placeholder="Search players" style="width:100%;margin-bottom:8px" oninput="msRenderBench()">
+          <div style="display:flex;gap:6px;margin-bottom:12px">
+            <input id="msAddPlayerId" placeholder="Add by Player ID" style="flex:1;min-width:0">
+            <button class="btn btn-ghost" onclick="msAddPlayerById()" aria-label="Add player">+</button>
+          </div>
+          <div id="msBenchList"></div>
+        </div>
+        <div>
+          <div id="msBoardHint" class="rvSmall" style="margin:0 0 10px">Select a bench player to begin.</div>
+          <div id="msBoard"></div>
+        </div>
+      </div>
+      <div class="rvFeed"><h3 class="rvH3">Recent changes</h3><div id="msAuditFeed"></div></div>
+    </div>
+    <details class="rvAdm" id="rvMsAdm" style="display:none">
+      <summary>Schedule and allocation <span class="rvPill warn">Admin</span><span class="rvSubT">Times, run allocation, clear entries</span></summary>
+      <div class="rvAdmBody">
+        <div id="msBoardTimersPanel" style="display:flex;flex-direction:column;gap:8px"></div>
       <div id="msAdminGuard" style="display:none;background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:14px;margin-bottom:10px">
         <div style="font-size:13px;color:var(--text2);margin-bottom:10px">🔒 Admin password required to manage results.</div>
         <div style="display:flex;gap:8px">
@@ -1519,14 +1533,11 @@ document.addEventListener('touchend',function(e){
         </div>
         <div id="msAdminPwErr" style="display:none;color:#ff7070;font-size:12px;margin-top:6px">Incorrect password.</div>
       </div>
-<div id="msR4NoticeBanner" style="display:none;background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:var(--text2)">
-        ℹ️ Running allocation, clearing submissions, and overriding the deadline or KvK schedule are <strong>Admin-only</strong>. You can still assign, swap, lock and search players in Manage Spots below.
-      </div>
       <div id="msAdminActions" style="display:none">
         <div id="msDeadlineAdminBanner" style="display:none;background:rgba(255,157,77,.1);border:1px solid rgba(255,157,77,.4);border-radius:7px;padding:10px 14px;margin-bottom:12px"></div>
         <div id="msSpotSchedule" style="margin-bottom:14px"></div>
-        <button class="btn btn-gold" onclick="msRunAllocation()">⚙️ Run Allocation (rank + assign slots)</button>
-        <button class="btn btn-ghost btn-sm" onclick="msClearAllSubs()" style="margin-left:8px">🗑 Clear all submissions</button>
+        <button class="btn btn-gold" onclick="msRunAllocation()">Run allocation now</button>
+        <button class="btn btn-ghost btn-sm" onclick="msClearAllSubs()" style="margin-left:8px">Clear all entries</button>
         <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
           <div><div style="font-size:11px;color:var(--text3);margin-bottom:4px">My alliance (to submit as a player)</div>
           <select id="msMyAllianceSelect" style="width:130px">
@@ -1537,44 +1548,8 @@ document.addEventListener('touchend',function(e){
           <button class="btn btn-sm" onclick="msSetMyAlliance()">Set my alliance</button>
         </div>
       </div>
-    </div>
-
-    <div class="card" id="msManagePanel" style="margin-bottom:14px;display:none">
-      <div id="msManageBoardTabs" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:12px"></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px">
-        <div class="card-title" style="margin:0">👑 Manage Spots — Assign & Move</div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <span id="msPanelCounter" style="font-size:12px;color:var(--text3)"></span>
-          <select id="msCopyFilter" style="font-size:12px;padding:3px 6px">
-            <option value="">Copy: All</option>
-            <option>FIR</option><option>LOC</option><option>LYL</option><option>KNG</option><option>KOV</option><option>TLA</option>
-          </select>
-          <button class="btn btn-sm" onclick="msCopyByAlliance()">📋 Copy</button>
-          <span id="msCopiedMsg" style="font-size:12px;color:var(--green);opacity:0;transition:opacity .2s">Copied ✓</span>
-          <button class="btn btn-ghost btn-sm" onclick="msUndoLast()">↩ Undo</button>
-        </div>
       </div>
-      <div style="font-size:11px;color:var(--text3);margin-bottom:12px">Tap a bench player, then tap a slot to place them. Their own picked slots show a blue dot.</div>
-      <div style="display:grid;grid-template-columns:320px 1fr;gap:14px" id="msPanelGrid">
-        <div style="background:var(--bg4);border-radius:10px;padding:12px">
-          <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px">Bench</div>
-          <input id="msBenchSearch" placeholder="Search players" style="width:100%;margin-bottom:8px;font-size:13px" oninput="msRenderBench()">
-          <div style="display:flex;gap:6px;margin-bottom:10px">
-            <input id="msAddPlayerId" placeholder="Add by Player ID" style="flex:1;font-size:12px;min-width:0">
-            <button class="btn btn-sm" onclick="msAddPlayerById()">+</button>
-          </div>
-          <div id="msBenchList" style="display:grid;grid-template-columns:1fr 1fr;gap:4px"></div>
-        </div>
-        <div style="background:var(--bg4);border-radius:10px;padding:12px">
-          <div id="msBoardHint" style="font-size:12px;color:var(--text3);margin-bottom:10px">Select a bench player to begin.</div>
-          <div id="msBoard" style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px"></div>
-        </div>
-      </div>
-      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
-        <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px">📋 Recent changes</div>
-        <div id="msAuditFeed" style="font-size:11px;color:var(--text3)"></div>
-      </div>
-    </div>
+    </details>
   </div>
 
 </div>
@@ -8644,10 +8619,6 @@ input::placeholder{color:#8f7f68}
 .bs4pane{padding:0}
 .rvCols{display:grid;grid-template-columns:minmax(330px,410px) minmax(0,1fr);gap:16px;align-items:start}
 .rvCols > div{min-width:0}
-#bsLeaderOverview > div:not(:first-child){border-radius:12px!important;background:var(--rvWell)!important;border-color:transparent!important;padding:6px 8px!important;transition:border-color .2s}
-#bsLeaderOverview > div:not(:first-child):hover{border-color:var(--rvLine2)!important}
-#bsLeaderOverview input{width:64px!important;min-height:34px;font-weight:700;font-stretch:80%;text-align:center}
-#bsLeaderPool{border:1px dashed var(--rvLine2)!important;border-radius:16px!important;background:var(--rvWell)}
 .bs-leader-card{position:relative;width:160px;border-radius:14px;background:var(--rvS2);border:1px solid var(--rvLine);padding:9px 10px;box-shadow:0 6px 16px rgba(0,0,0,.25);transition:border-color .2s,box-shadow .2s}
 .bs-leader-card:hover{border-color:var(--rvLine2)}
 .bs-leader-name{font-size:14px;font-weight:700}
@@ -8748,7 +8719,6 @@ input::placeholder{color:#8f7f68}
 @keyframes rvLandTxt{0%{transform:scale(.6);opacity:0}22%{transform:scale(1.05);opacity:1}75%{opacity:1}100%{transform:scale(1.18);opacity:0}}
 .rvLive{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(217,166,72,.14);color:var(--rvGold2)}
 .rvLive.on{background:rgba(184,66,58,.2);color:#ff9a8e}
-#bsPetPlanList > div[style*="padding"]{border-radius:12px!important;background:var(--rvWell)!important;border-color:var(--rvLine)!important}
 #bsPetSelChips > span{min-height:32px;display:inline-flex;align-items:center;font-family:Archivo,sans-serif;font-weight:600}
 
 /* ═══ Ministers ═══ */
@@ -8762,13 +8732,7 @@ input::placeholder{color:#8f7f68}
 #msScheduleStrip{border-top-color:var(--rvLine)!important}
 #msScheduleStrip > div:last-child > div{border-radius:14px!important;background:var(--rvWell)!important;transition:transform .3s var(--rvEase),border-color .3s}
 #msScheduleStrip > div:last-child > div:hover{transform:translateY(-2px)}
-.ms2stepper{gap:6px;padding:0;margin-bottom:16px}
-.ms2stepper .ms-step-tab{min-height:64px;padding:10px 4px!important;border-radius:14px!important;border:1px solid var(--rvLine)!important;background:var(--rvWell)!important;transition:border-color .3s,background .3s}
-.ms2stepper .ms-step-tab.active{border-color:var(--gold)!important;background:rgba(217,166,72,.08)!important}
-.ms2stepper .ms-step-tab .ms2lab{font-family:Archivo,sans-serif;font-size:12.5px;letter-spacing:0;color:var(--rvTx2)}
-.ms2stepper .ms-step-tab .ms2line{visibility:hidden}
 #page-minister.rvManage .ms2stepper{display:none}
-.ms2stepper .ms-step-tab .ms2dot{font-family:Archivo,sans-serif;font-size:13px}
 #msStepTab5{display:none!important}
 .ms-slot-btn{border-radius:10px;font-family:Archivo,sans-serif;font-size:13px;font-weight:600;font-stretch:88%}
 .ms-slot-btn.selected{background:rgba(217,166,72,.2);color:var(--rvGold2);border-color:var(--gold)}
@@ -8868,6 +8832,227 @@ input::placeholder{color:#8f7f68}
   .rvLane{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}.rvLane > .rvTrack{grid-column:1/-1;grid-row:2}.rvAxis{grid-template-columns:minmax(0,1fr)}.rvAxis > span{display:none}
   .rvRib .d em{display:none}.rvRib .d em.t{display:block}.rvRib .d:nth-child(n+4) em.t{left:auto;right:0}}
 @media (prefers-reduced-motion:reduce){.rvAmb{display:none}.rvBeam{animation:none}}
+</style>
+<style id="rvSkinCSS">
+/* ═══ REVAMP SKIN — Battle plan, Launch, Ministers drawn like the mockups ═══ */
+.rvPill.bad{background:rgba(184,66,58,.18);color:#ff9a8e}
+.rvEmptyS{display:block;margin:0;font-size:13px;color:var(--text3)}
+.rvAvS{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:12px;color:var(--rvInk);background:var(--tc,var(--gold))}
+.rvAvS img{width:100%;height:100%;object-fit:cover}
+.rvIcoB{width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:var(--text3);cursor:pointer;transition:color .2s,background .2s}
+.rvIcoB:hover{color:var(--text);background:var(--rvS3)}
+.rvPetB{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px;flex-shrink:0;border-radius:8px;border:1px solid var(--rvLine);background:transparent;color:var(--text3);font:600 12px Archivo,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.rvPetB.on{border-color:rgba(180,140,255,.5);color:#cdb6ff;background:rgba(180,140,255,.1)}
+.rvPetB.warn{border-color:rgba(217,166,72,.5);color:var(--rvGold2);background:rgba(217,166,72,.1)}
+.rvPetB .bs-pet-label{font-family:Archivo,sans-serif;font-size:12px;margin:0;letter-spacing:0;color:inherit}
+.rvPetB .bs-pet-label.off{display:none}
+.rvAddB{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:36px;margin-top:2px;border-radius:10px;border:1px dashed var(--rvLine2);background:transparent;color:var(--rvGold2);font:600 13px Archivo,sans-serif;cursor:pointer;transition:border-color .2s,background .2s}
+.rvAddB:hover{border-color:var(--gold);background:rgba(217,166,72,.08)}
+
+/* Battle plan: leader list */
+#bsLeaderPool,#rvPoolLbl{display:none!important}
+.rvLHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 10px}
+.rvLHead .rvSeg .btn{min-height:34px;padding:0 12px;font-size:13.5px}
+.rvSeg .btn.on{background:var(--rvS3);color:var(--text);box-shadow:inset 0 0 0 1px var(--rvLine2)}
+.rvLrow{display:grid;grid-template-columns:28px minmax(0,1fr) 58px auto 30px 30px;gap:8px;align-items:center;padding:7px 6px 7px 8px;margin-bottom:6px;border-radius:12px;border:1px solid transparent;background:var(--rvWell);transition:border-color .2s}
+.rvLrow:hover{border-color:var(--rvLine2)}
+.rvLwho{min-width:0}.rvLwho b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rvLwho small{display:block;font-size:12px;color:var(--rvTx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input.rvMi{width:58px;min-height:34px;height:34px;padding:0 4px;border-radius:8px;text-align:center;font-weight:700;font-stretch:80%;font-size:14px}
+#bsAddPreview > div{border-radius:12px!important;background:var(--rvWell)!important;border-color:var(--rvLine)!important;padding:10px!important}
+.rvAddRow{display:flex;gap:8px;align-items:flex-end;flex-wrap:nowrap;margin-bottom:10px}
+.rvAddRow > .rvGrowF{flex:1;min-width:0}
+.rvAddRow input{width:100%}
+
+/* Battle plan: tokens in turrets and teams */
+.rvTok{position:relative;display:flex;align-items:center;gap:6px;width:100%;min-height:38px;padding:3px 3px 3px 3px;border-radius:999px;background:var(--rvS2);border:1px solid var(--rvLine);box-shadow:0 4px 12px rgba(0,0,0,.25);transition:border-color .2s}
+.rvTok:hover{border-color:var(--rvLine2)}
+.rvTokN{flex:1;min-width:0;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvTokN i{font-style:normal;font-weight:500;font-size:12px;color:var(--rvTx2)}
+.rvTok .rvPetB{height:28px;padding:0 6px;border-radius:999px}
+.rvTok .rvIcoB{width:28px;height:28px;border-radius:50%}
+.bs-slot{display:flex!important;flex-direction:column;gap:8px!important;padding:12px!important}
+.bs-slot > .bs-slot-label{margin:0 0 2px;text-align:left;font-size:13.5px;color:var(--rvTx2)}
+#bsTurretGrid > div > .bs-slot{height:100%}
+#bsTurretGrid > div.rvFlyHost{z-index:6}
+#bsTurretGrid{grid-template-areas:"n n n" "w c e" "s s s"}
+#bsTurretGrid > div:nth-of-type(1),#bsTurretGrid > div:nth-of-type(3){justify-self:center;width:min(100%,340px)}
+.rvTeam{display:flex;flex-direction:column;gap:10px;padding:12px!important}
+.rvTeam > header{display:flex;align-items:center;gap:8px}
+.rvTeam > header b{font-size:15px;font-weight:800;font-stretch:108%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvTeam > header .rvSubT{margin-right:auto;white-space:nowrap}
+.rvDot{width:10px;height:10px;flex-shrink:0;border-radius:50%;background:var(--tc)}
+.rvPills{display:flex;flex-wrap:wrap;gap:6px}
+.rvAp{min-height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--rvLine2);background:transparent;color:var(--rvTx2);font:600 12px Archivo,sans-serif;cursor:pointer}
+.rvAp.on{border-color:var(--ac);color:var(--text);background:rgba(217,166,72,.1);box-shadow:inset 0 0 0 1px var(--ac)}
+.rvTeam .bs-team-zone{min-height:0;margin:0;padding:8px;flex-direction:column;flex-wrap:nowrap;gap:6px;border-radius:12px}
+#bsAllianceZones .bs4teamgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+#bsAllianceZones .bs4ally > div:last-child{gap:8px!important}
+
+/* Launch: one card, teams left, controls + countdown right */
+.rvFinalTop{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);gap:22px;align-items:start;margin-bottom:16px}
+.rvFinalTop .rvTeamsH{margin-top:22px}
+.rvFinalTop .rvTeamsH{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rvFinalTop .rvTeamsH h3{margin:0}
+.rvOffRow{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 18px}
+.rvOffRow .rvField{min-width:0}
+#rvDurField{display:none}
+.rvWinSeg .btn{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:var(--rvTx2);font-size:14px;font-weight:600;box-shadow:none}
+.rvWinSeg .btn.on{background:var(--rvS3);color:var(--text);box-shadow:inset 0 0 0 1px var(--rvLine2)}
+#rvWinWrap{display:none}
+#rvWinWrap.on{display:block}
+.rvTb{display:flex;flex-direction:column;align-items:flex-start;min-width:0;margin-right:auto}
+.rvTb b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rvTb small{font-size:12.5px;color:var(--rvTx2);font-weight:500}
+#bsTeamButtons .btn{gap:10px}
+#bsTeamButtons .btn[disabled]{opacity:.55}
+#bsFinalResult > div:first-child{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+#bsFinalResult > div:first-child > div:first-child{grid-column:1/-1;margin:0!important}
+#bsFinalResult .copy-line{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;margin:0!important;cursor:pointer}
+#bsFinalResult .copy-line > span:first-child{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+#bsFinalResult .copy-line > span:first-child > strong{font-size:13.5px;font-weight:600;color:var(--text)!important}
+#bsFinalResult .copy-line > span:first-child > span:not(.mono){display:none}
+#bsFinalResult .copy-line > span:first-child .mono{margin:2px 0 0!important;font-size:26px!important;line-height:1;font-weight:800}
+#bsFinalResult .copy-line > span:last-child:not(:first-child) .mono{font-size:13.5px!important}
+#bsFinalResult > div:first-child > div:last-child:not(.copy-line){grid-column:1/-1}
+#bsFinalResult .copy-line > span:last-child:not(:first-child){align-self:start;font-size:12.5px!important}
+#bsFinalResult .copy-line > span[style*="font-size:10px"]{display:none}
+#bsFinalResult .copy-line.bs-launch-soon{border-color:var(--gold);background:rgba(217,166,72,.12)}
+#bsFinalResult .copy-line.bs-launch-go{border-color:rgba(111,224,165,.45);background:rgba(62,207,130,.08)}
+#bsFinalResult > .btn,#bsFinalResult > div > div:last-child > .btn{margin-top:14px}
+#rvTapHint{display:none;margin:8px 0 0}
+.rvConvCol:has(.copy-line[onclick]) #rvTapHint{display:block}
+#bsMultiView .bsMultiHead > .btn,#bsMultiView .bsMultiHead > strong{display:none}
+#bsMultiView .bsMultiChip{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--rvLine);background:var(--rvWell);font-family:Archivo,sans-serif}
+.rvChip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--rvLine2);background:transparent;color:var(--rvTx2);font:600 13px Archivo,sans-serif;cursor:pointer;transition:all .2s}
+.rvChip:hover{color:var(--text)}
+.rvChip.on{border-color:var(--gold);color:var(--text);background:rgba(217,166,72,.14)}
+.rvChip.has{color:#cdb6ff}
+#bsPetSelChips{gap:8px!important}
+.rvPlan{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;border-radius:12px;background:var(--rvWell);border:1px solid var(--rvLine)}
+.rvPlanI{color:var(--gold);display:grid}
+.rvPlan b.mono{font-size:20px}
+.rvPlanW{flex:1;min-width:0;font-size:14px}
+
+/* Ministers: head, board cards, stepper */
+.ms2head{background:none!important;border:0!important;padding:0!important;margin:0 0 18px!important}
+.ms2head .ms2id,.ms2head .ms2dl{display:none}
+#msScheduleStrip{margin:0!important;padding:0!important;border:0!important}
+.rvBoards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.rvBd{padding:16px;border-radius:16px;border:1px solid var(--rvLine);background:var(--rvS1);transition:border-color .3s,transform .3s var(--rvEase)}
+.rvBd:hover{transform:translateY(-2px)}
+.rvBd.open{border-color:rgba(77,179,132,.45)}
+.rvBdH{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rvBd h3{margin:0;font-size:17px;font-weight:800;font-stretch:110%;color:var(--text)}
+.rvBd dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0;font-size:13px}
+.rvBd dt{color:var(--text3)}.rvBd dd{margin:0}
+.rvGoldT{color:var(--rvGold2)}.rvMutedT{color:var(--rvTx2)}
+.ms2stepper{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px!important;padding:0!important;margin:0 0 18px!important}
+.ms2stepper .ms-step-tab[style*="display:none"],.ms2stepper .ms-step-tab[style*="display: none"]{display:none!important}
+.ms2stepper .ms-step-tab:not([style*="display:none"]):not([style*="display: none"]){display:flex!important}
+.ms2stepper .ms-step-tab{flex-direction:column;align-items:flex-start!important;gap:8px!important;min-height:0;padding:4px 4px 4px 0!important;border:0!important;border-radius:0!important;background:none!important;text-align:left}
+.ms2stepper .ms-step-tab .ms2bar{position:relative;display:block!important;width:100%;height:4px;border-radius:2px;background:var(--rvS3)}
+.ms2stepper .ms-step-tab .ms2bar > *{display:none!important}
+.ms2stepper .ms-step-tab .ms2bar::after{content:"";position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;background:var(--gold);transition:width .42s var(--rvEase)}
+.ms2stepper .ms-step-tab.done .ms2bar::after,.ms2stepper .ms-step-tab.active .ms2bar::after{width:100%}
+.ms2stepper .ms-step-tab.active .ms2bar::before{content:"";position:absolute;right:-5px;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--rvGold2);z-index:1;animation:rvStepPing 1.8s ease-out infinite}
+@keyframes rvStepPing{0%{box-shadow:0 0 0 0 rgba(240,197,107,.6)}70%{box-shadow:0 0 0 10px rgba(240,197,107,0)}100%{box-shadow:0 0 0 0 rgba(240,197,107,0)}}
+.ms2stepper .ms-step-tab .ms2lab{font:600 13.5px Archivo,sans-serif;letter-spacing:0;text-align:left;color:var(--text3)}
+.ms2stepper .ms-step-tab.active .ms2lab{color:var(--text)}
+.ms2stepper .ms-step-tab.done .ms2lab{color:var(--rvTx2)}
+#page-minister.rvManage .ms2stepper,#page-minister.rvManage .ms2head{display:none!important}
+#rvMsPill{align-self:center}
+
+/* Ministers: steps */
+#page-minister .card-title{font-size:19px}
+.rvBpick{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--rvLine);background:var(--rvWell);cursor:pointer;transition:border-color .2s,background .2s}
+.rvBpick:hover{border-color:var(--rvLine2)}
+.rvBpick.on{border-color:var(--gold);background:rgba(227,179,76,.08)}
+.rvBpick.off{opacity:.55;cursor:default}
+.rvCk{width:22px;height:22px;flex-shrink:0;border-radius:6px;border:2px solid var(--rvLine2);display:grid;place-items:center;font-size:14px;font-weight:800;color:var(--rvInk)}
+.rvBpick.on .rvCk{background:var(--gold);border-color:var(--gold);animation:rvPop .3s cubic-bezier(.34,1.56,.64,1)}
+.rvBpT{flex:1;min-width:0}.rvBpT b{display:block;font-size:15px}.rvBpT small{display:block;font-size:13px;color:var(--rvTx2)}
+#msUploadZone{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:180px;border:2px dashed var(--rvLine2)!important;border-radius:16px!important;background:var(--rvWell)!important;transition:border-color .2s}
+#msUploadZone:hover{border-color:var(--gold)!important}
+#msIdentityDisplay{border-radius:12px!important;background:var(--rvWell)!important}
+#msStep1 .card > div[style*="display:flex;gap:14px"]{border-radius:14px!important;background:var(--rvWell)!important;border-color:var(--rvLine)!important}
+.ms-verify-field,.ms-slider-row{padding:14px!important;border-radius:14px!important;background:var(--rvWell)!important;border:1px solid var(--rvLine)!important}
+.ms-verify-field label{font-size:13.5px;font-weight:700;color:var(--text)}
+.ms-slider-row{margin-bottom:10px}
+input[type=range]{accent-color:#e3b34c}
+#msSignupSummary{border-radius:12px!important;background:var(--rvWell)!important;border-color:var(--rvLine)!important}
+.rvLeg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--rvTx2);margin-bottom:12px}
+.rvLeg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.rvSlotH{margin:16px 0 8px;font-size:13px;font-weight:700;color:var(--rvTx2)}
+.rvSlots{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.rvSc{position:relative;min-height:46px;padding:4px 2px!important;border-radius:8px!important;border:1px solid transparent!important;font:600 12px Archivo,sans-serif!important;font-stretch:80%!important;color:var(--rvTx2);text-align:center;cursor:pointer;transition:transform .14s,background .2s,border-color .2s}
+.rvSc:hover{border-color:var(--rvLine2)!important}
+.rvSc:active{transform:scale(.94)}
+.rvSc.free{background:var(--rvS2)}
+.rvSc.h1{background:rgba(111,224,165,.14);color:#a8e8c6}
+.rvSc.h2{background:rgba(108,166,219,.25);color:#cfe3f7}
+.rvSc.h3{background:rgba(200,68,59,.35);color:#ffd2cc}
+.rvSc.pick{background:var(--gold);color:var(--rvInk);border-color:var(--gold)!important;animation:rvPop .32s cubic-bezier(.34,1.56,.64,1)}
+.rvSc.taken{background:rgba(120,120,120,.16);color:var(--text3);cursor:not-allowed}
+.rvScSub{display:none}
+.rvStar{position:absolute;top:1px;right:3px;font-size:12px;line-height:1;color:rgba(42,30,10,.35);cursor:pointer}
+.rvStar.on{color:#241806}
+#msSubmitBtn{min-width:200px}
+.rvChkC{width:44px;height:44px;flex-shrink:0;border-radius:50%;background:rgba(77,179,132,.16);color:#7fd3a8;display:grid;place-items:center;animation:rvPop .5s cubic-bezier(.34,1.56,.64,1)}
+.rvChkC path{stroke-dasharray:40;stroke-dashoffset:40;animation:rvDraw .6s .25s var(--rvEase) forwards}
+#msStep0 > .card{border-color:rgba(77,179,132,.35)!important}
+
+/* Ministers: manage */
+.rvUTabs{display:flex!important;flex-wrap:wrap;gap:2px;margin-bottom:18px;border-bottom:1px solid var(--rvLine)}
+.rvUTabs[style*="none"]{display:none!important}
+.rvUTab{position:relative;min-height:44px;padding:0 14px;border:0;background:none;color:var(--rvTx2);font:600 14.5px Archivo,sans-serif;cursor:pointer}
+.rvUTab.on{color:var(--text)}
+.rvUTab.on::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--gold);transform-origin:left;animation:rvGrow .24s var(--rvEase)}
+.rvStats{display:flex;flex-wrap:wrap;gap:28px;margin-bottom:18px}
+.rvStats div b{display:block;font-size:34px;line-height:1;font-weight:800;font-stretch:72%;color:var(--text)}
+.rvStats div b.rvRed{color:#ff9a8e}
+.rvStats div span{font-size:13px;color:var(--rvTx2)}
+.rvPanelGrid{display:grid!important;grid-template-columns:300px minmax(0,1fr)!important;gap:16px!important}
+.rvPanelGrid > div{padding:14px;border-radius:16px;background:var(--rvWell);border:1px solid var(--rvLine)}
+.rvH3{margin:0 0 10px;font-size:15px;font-weight:700;font-stretch:108%}
+#msBenchList{display:flex!important;flex-direction:column;gap:6px!important}
+.rvLane small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvBench{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;border:1px solid transparent;background:var(--rvS2);cursor:pointer;transition:border-color .2s,background .2s}
+.rvBench:hover{border-color:var(--rvLine2)}
+.rvBench.on{border-color:var(--gold);background:rgba(227,179,76,.1)}
+.rvBenchW{flex:1;min-width:0}.rvBenchN{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msBoard{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))!important;gap:6px!important}
+.rvSl2{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 10px;border-radius:10px;border:1px solid var(--rvLine);background:var(--rvS2);transition:border-color .2s}
+.rvSl2.empty{background:transparent}
+.rvSl2.wish{border-color:rgba(108,166,219,.6);box-shadow:inset 3px 0 0 #6ab0ff}
+.rvSl2.locked{border-color:rgba(217,166,72,.5)}
+.rvSl2.tgt{cursor:pointer}.rvSl2.tgt:hover{border-color:var(--gold)}
+.rvSlDot{display:none}
+.rvSlT{flex-shrink:0;min-width:42px;font-size:13px;font-weight:700;font-stretch:78%;color:var(--rvTx2)}
+.rvSlW{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvSl2.empty .rvSlW{color:var(--text3);font-weight:500}
+.rvLk{width:28px;height:28px;flex-shrink:0;display:grid;place-items:center;border-radius:8px;color:var(--text3);opacity:.6;cursor:pointer}
+.rvLk:hover{opacity:1;background:var(--rvS3)}
+.rvLk.on{color:var(--gold);opacity:1}
+.rvFeed{margin-top:16px;padding-top:14px;border-top:1px solid var(--rvLine)}
+#msAuditFeed{font-size:13px!important;color:var(--rvTx2)!important}
+details.rvAdm{margin-top:16px;border:1px solid var(--rvLine);border-radius:18px;background:var(--rvS1)}
+details.rvAdm > summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px 20px;cursor:pointer;list-style:none;font-weight:700;font-size:15px}
+details.rvAdm > summary::-webkit-details-marker{display:none}
+details.rvAdm > summary .rvSubT{margin-left:auto;font-weight:500}
+details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
+.rvAdmBody{padding:16px 20px 20px}
+#msBoardTimersPanel{flex-direction:row!important;flex-wrap:wrap;margin-bottom:14px}
+#msBoardTimersPanel > div{flex:1 1 220px;border-radius:12px!important;background:var(--rvWell)!important}
+
+@media (max-width:1100px){.rvFinalTop{grid-template-columns:minmax(0,1fr)}.rvPanelGrid{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:760px){
+  #bsTurretGrid{grid-template-areas:"n e" "w s"}
+  #bsTurretGrid > div:nth-of-type(1),#bsTurretGrid > div:nth-of-type(3){justify-self:stretch;width:auto}
+  .rvSlots{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .rvLrow{grid-template-columns:28px minmax(0,1fr) 52px auto 28px 28px;gap:6px}
+  .ms2stepper .ms-step-tab .ms2lab{font-size:11.5px}
+  .rvStats{gap:18px}.rvStats div b{font-size:28px}
+}
 </style>
 <script id="mxJS">
 (function(){
@@ -9056,6 +9241,283 @@ input::placeholder{color:#8f7f68}
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
+<script id="rvSkinJS">
+(function(){
+  'use strict';
+  // Visual skin for Battle plan, Launch and Ministers. Renders the mockup look from the same data and
+  // calls the same handlers as before; no state or rules change here.
+  var RVS = window.RVS = {};
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return typeof lg2Esc === 'function' ? lg2Esc(s) : String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function q(s){ return '&quot;' + String(s).replace(/"/g, '') + '&quot;'; }
+  function ico(p, n){ return '<svg width="' + (n || 15) + '" height="' + (n || 15) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
+  var I = {
+    x: '<path d="M6 6l12 12M18 6L6 18"></path>',
+    move: '<path d="M7 7h11l-3-3M17 17H6l3 3"></path>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13 7l4 4"></path>',
+    paw: '<circle cx="12" cy="15" r="4"></circle><circle cx="6" cy="9" r="2"></circle><circle cx="18" cy="9" r="2"></circle><circle cx="9" cy="5" r="1.6"></circle><circle cx="15" cy="5" r="1.6"></circle>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path>',
+    open: '<rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 7.5-2"></path>',
+    up: '<path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 20h16"></path>',
+    plus: '<path d="M12 5v14M5 12h14"></path>'
+  };
+  RVS.ico = ico; RVS.I = I;
+  function teamOf(l){ return (l && l.bsSlot && l.bsSlot.slotType === 'team') ? (S.teams || []).find(function(t){ return t.id === l.bsSlot.slotId; }) : null; }
+  function colorOf(l){ var t = teamOf(l); if(t && typeof bsEnsureTeamColors === 'function') bsEnsureTeamColors(); return (t && t.color) || '#d9a648'; }
+  function avatar(l){ return l.avatar ? '<img src="' + esc(l.avatar) + '" alt="">' : esc(String(l.name || '?').charAt(0).toUpperCase()); }
+  function petState(l){
+    var p = l.pet || {}, cls = 'off', txt = '', pct = 0;
+    if(p.active && p.startMs && typeof PET_DUR !== 'undefined'){
+      var rem = PET_DUR - (nowSync() - p.startMs);
+      if(rem > 0){ cls = (typeof WARN_MS !== 'undefined' && rem <= WARN_MS) ? 'warn' : 'on'; txt = fmtSec(Math.ceil(rem / 1000)); pct = Math.max(0, Math.min(100, rem / PET_DUR * 100)); }
+    }
+    return { cls: cls, txt: txt, pct: pct };
+  }
+  function where(l){
+    var s = l.bsSlot || {};
+    if(s.slotType === 'team'){ var t = teamOf(l), a = t && (S.alliances || []).find(function(x){ return x.id === t.alliance; }); return (t ? t.name : 'Team') + (a ? ', ' + a.name : ''); }
+    if(s.slotType === 'turret' && typeof BS_TURRETS !== 'undefined' && BS_TURRETS[s.slotId]) return BS_TURRETS[s.slotId].name + ' turret';
+    return 'Not placed';
+  }
+
+  // ── Battle plan: leader token (turrets, teams) ──
+  RVS.token = function(l){
+    var p = petState(l), inPool = !l.bsSlot || l.bsSlot.slotType === 'pool';
+    return '<div class="rvTok" id="bsleader-' + esc(l.id) + '" style="--tc:' + colorOf(l) + '">'
+      + '<span class="rvAvS">' + avatar(l) + '</span><span class="rvTokN">' + esc(l.name) + ' <i>' + esc(l.march) + 's</i></span>'
+      + '<button class="rvPetB ' + p.cls + '" onclick="bsTogglePet(event,' + q(l.id) + ')" title="2.5 h pet buff: tap to start or stop" aria-label="Pet buff for ' + esc(l.name) + '">'
+      + '<span class="bs-pet-bar" hidden><span class="bs-pet-bar-fill ' + p.cls + '" id="bspetfill-' + esc(l.id) + '" style="width:' + p.pct + '%"></span></span>'
+      + ico(I.paw, 14) + '<span class="bs-pet-label ' + p.cls + '" id="bspetlabel-' + esc(l.id) + '">' + esc(p.txt) + '</span></button>'
+      + '<button class="rvIcoB" onclick="event.stopPropagation();bsOpenMoveModal(' + q(l.id) + ')" title="Move" aria-label="Move ' + esc(l.name) + '">' + ico(I.move, 14) + '</button>'
+      + (inPool ? '' : '<button class="rvIcoB" onclick="event.stopPropagation();bsRemoveFromSlot(' + q(l.id) + ')" title="Back to unplaced" aria-label="Send ' + esc(l.name) + ' back">' + ico(I.x, 14) + '</button>')
+      + '</div>';
+  };
+
+  // ── Battle plan: team box inside an alliance ──
+  RVS.team = function(t){
+    var occ = (S.leaders || []).filter(function(l){ return l.bsSlot && l.bsSlot.slotType === 'team' && l.bsSlot.slotId === t.id; });
+    if(typeof bsEnsureAlliances === 'function') bsEnsureAlliances();
+    var pills = (S.alliances || []).length > 1 ? '<div class="rvPills">' + S.alliances.map(function(a){
+      var on = t.alliance === a.id;
+      return '<button class="ally-pill rvAp' + (on ? ' on' : '') + '" style="--ac:' + esc(a.color || '#d9a648') + '" aria-pressed="' + on + '" onclick="bsSetTeamAlliance(' + q(t.id) + ',' + q(a.id) + ')">' + esc(a.name) + '</button>';
+    }).join('') + '</div>' : '';
+    return '<div class="bs-team-box rvTeam" id="bsteam-' + esc(t.id) + '" style="--tc:' + esc(t.color || '#d9a648') + '">'
+      + '<header><i class="rvDot"></i><b>' + esc(t.name) + '</b><span class="rvSubT">' + occ.length + (occ.length === 1 ? ' leader' : ' leaders') + '</span>'
+      + '<button class="rvIcoB" onclick="bsRenameTeam(' + q(t.id) + ')" title="Rename" aria-label="Rename ' + esc(t.name) + '">' + ico(I.edit, 14) + '</button>'
+      + '<button class="rvIcoB" onclick="bsDeleteTeam(' + q(t.id) + ')" title="Delete team" aria-label="Delete ' + esc(t.name) + '">' + ico(I.x, 14) + '</button></header>'
+      + pills
+      + '<div class="bs-team-zone">' + (occ.length ? occ.map(RVS.token).join('') : '<span class="rvEmptyS">No leader yet</span>') + '</div>'
+      + '<button class="rvAddB" onclick="bsOpenAddModal(' + q('team') + ',' + q(t.id) + ')">' + ico(I.plus, 14) + 'Add leader</button></div>';
+  };
+
+  // ── Battle plan: leader list with Unplaced / All ──
+  RVS.lf = 'un';
+  window.rvLeaderFilter = function(f){ RVS.lf = f; RVS.leaders(); };
+  RVS.leaders = function(){
+    var el = $('bsLeaderOverview'); if(!el || typeof S === 'undefined') return;
+    var all = S.leaders || [], un = all.filter(function(l){ return !l.bsSlot || l.bsSlot.slotType === 'pool'; });
+    if(!all.length){ el.innerHTML = '<p class="rvEmptyS">No rally leaders yet. Add one with a Player ID above.</p>'; return; }
+    var f = (RVS.lf === 'un' && un.length) ? 'un' : 'all', list = f === 'un' ? un : all;
+    el.innerHTML = '<div class="rvLHead"><div class="rvSeg" role="group" aria-label="Show">'
+      + '<button class="btn' + (f === 'un' ? ' on' : '') + '" aria-pressed="' + (f === 'un') + '" onclick="rvLeaderFilter(' + q('un') + ')">Unplaced ' + un.length + '</button>'
+      + '<button class="btn' + (f === 'all' ? ' on' : '') + '" aria-pressed="' + (f === 'all') + '" onclick="rvLeaderFilter(' + q('all') + ')">All ' + all.length + '</button></div>'
+      + '<span class="rvSubT">Sorted by name</span></div>'
+      + list.map(function(l){
+        var p = petState(l);
+        return '<div class="rvLrow" data-rvlid="' + esc(l.id) + '" style="--tc:' + colorOf(l) + '"><span class="rvAvS">' + avatar(l) + '</span>'
+          + '<div class="rvLwho"><b>' + esc(l.name) + '</b><small>' + esc(where(l)) + '</small></div>'
+          + '<input type="number" min="0" class="rvMi" value="' + esc(l.march) + '" aria-label="March seconds for ' + esc(l.name) + '" onchange="bsEditMarch(' + q(l.id) + ',this.value)">'
+          + '<button class="rvPetB ' + p.cls + '" onclick="bsTogglePet(event,' + q(l.id) + ')" title="2.5 h pet buff: tap to start or stop" aria-label="Pet buff for ' + esc(l.name) + '">' + ico(I.paw, 14) + (p.txt ? '<span>' + esc(p.txt) + '</span>' : '') + '</button>'
+          + '<button class="rvIcoB" onclick="bsOpenMoveModal(' + q(l.id) + ')" title="Place" aria-label="Place ' + esc(l.name) + '">' + ico(I.move, 14) + '</button>'
+          + '<button class="rvIcoB" onclick="bsRemoveLeaderOverview(' + q(l.id) + ')" title="Remove leader" aria-label="Remove ' + esc(l.name) + '">' + ico(I.x, 14) + '</button></div>';
+      }).join('');
+  };
+
+  // ── Battle plan: turret labels go inside their slot; alliance zones lose the emoji ──
+  RVS.strategy = function(){
+    document.querySelectorAll('#bsTurretGrid > div').forEach(function(w){
+      var lab = w.querySelector(':scope > .bs-slot-label'), slot = w.querySelector(':scope > .bs-slot');
+      if(lab && slot){ lab.textContent = lab.textContent.replace(/^[^A-Za-z]+/, ''); slot.insertBefore(lab, slot.firstChild); }
+      if(slot){
+        var add = slot.querySelector(':scope > button'); if(add){ add.className = 'rvAddB'; add.removeAttribute('style'); add.innerHTML = ico(I.plus, 14) + 'Add leader'; }
+        Array.prototype.forEach.call(slot.children, function(c){ if(c.tagName === 'DIV' && !c.id && /No leaders/.test(c.textContent)){ c.className = 'rvEmptyS'; c.removeAttribute('style'); c.textContent = 'No leader yet'; } });
+      }
+    });
+    document.querySelectorAll('#bsAllianceZones .bs4ally > .card-title').forEach(function(t){ t.textContent = t.textContent.replace(/^[^A-Za-z0-9]+/, ''); });
+    document.querySelectorAll('#bsAllianceZones .bs4ally > div:last-child > .btn').forEach(function(b){ b.textContent = 'Add team'; });
+  };
+
+  // ── Launch: team buttons, pet plan ──
+  RVS.teams = function(){
+    var box = $('bsTeamButtons'); if(!box || typeof S === 'undefined') return;
+    var btns = box.querySelectorAll(':scope > button'); if(btns.length !== (S.teams || []).length) return;
+    S.teams.forEach(function(t, i){
+      var b = btns[i], n = (S.leaders || []).filter(function(l){ return l.bsSlot && l.bsSlot.slotType === 'team' && l.bsSlot.slotId === t.id; }).length;
+      var a = (S.alliances || []).find(function(x){ return x.id === t.alliance; }), st;
+      if(typeof bsTeamRallying === 'function' && bsTeamRallying(t.id)) st = '<span class="rvPill bad">Lands ' + bsFmtLand((bsTeamRally[t.id].landEnd - nowSync()) / 1000) + '</span>';
+      else st = n ? '<span class="rvPill ok">Free</span>' : '<span class="rvPill mute">Empty</span>';
+      var h = '<span class="rvTb"><b>' + esc(t.name) + '</b><small>' + (a ? '[' + esc(a.name) + '] ' : '') + n + (n === 1 ? ' leader' : ' leaders') + '</small></span>' + st;
+      if(b._rvH !== h){ var beam = b.querySelector('.rvBeam'); b.innerHTML = h; if(beam) b.appendChild(beam); b._rvH = h; }
+      b.style.setProperty('--tc', t.color || '#d9a648');
+      b.setAttribute('aria-pressed', String(BS_CALC.selectedTeamId === t.id));
+    });
+  };
+  RVS.petChips = function(){
+    var el = $('bsPetSelChips'); if(!el) return;
+    var planned = {}; bsPetPlans.forEach(function(p){ if(!p.fired) p.leaderIds.forEach(function(id){ planned[id] = 1; }); });
+    el.innerHTML = (S.leaders || []).length ? S.leaders.map(function(l){
+      var on = bsPetSel.indexOf(l.id) >= 0, has = !!planned[l.id];
+      return '<button class="rvChip' + (on ? ' on' : '') + (has ? ' has' : '') + '" aria-pressed="' + on + '" onclick="bsPetSelToggle(' + q(l.id) + ')"' + (has ? ' title="Already in a pet plan"' : '') + '>' + (has ? ico(I.paw, 13) : '') + esc(l.name) + '</button>';
+    }).join('') : '<span class="rvEmptyS">No leaders yet.</span>';
+  };
+  RVS.petList = function(){
+    var el = $('bsPetPlanList'); if(!el) return;
+    if(!bsPetPlans.length){ el.innerHTML = '<p class="rvEmptyS">No plans yet. Pick leaders and a time, then add a plan.</p>'; return; }
+    var now = Date.now();
+    el.innerHTML = bsPetPlans.map(function(p){
+      var names = p.leaderIds.map(function(id){ var l = S.leaders.find(function(x){ return x.id === id; }); return l ? l.name : '?'; }).join(', ');
+      var st = p.fired ? '<span class="rvPill ok">Activated</span>' : '<span class="rvSubT">in ' + esc(fmtSec(Math.ceil(Math.max(0, p.targetMs - now) / 1000))) + '</span>';
+      return '<div class="rvPlan"><span class="rvPlanI">' + ico(I.paw, 18) + '</span><b class="mono">' + String(p.hh).padStart(2, '0') + ':' + String(p.mm).padStart(2, '0') + '</b>'
+        + '<span class="rvPlanW">' + esc(names) + '</span>' + st
+        + '<button class="rvIcoB" onclick="bsRemovePetPlan(' + q(p.id) + ')" title="Remove plan" aria-label="Remove plan">' + ico(I.x, 15) + '</button></div>';
+    }).join('');
+  };
+  // copy-line rows: drop emoji from the buttons and the locked label
+  RVS.result = function(){
+    var r = $('bsFinalResult'); if(!r) return;
+    r.querySelectorAll('.btn').forEach(function(b){ var t = b.textContent; if(/^[^A-Za-z]/.test(t)) b.textContent = t.replace(/^[^A-Za-z]+/, ''); });
+    r.querySelectorAll('span').forEach(function(s){ if(s.children.length === 0 && /LOCKED/.test(s.textContent)){ s.className = 'rvLive'; s.removeAttribute('style'); s.textContent = 'Locked: the copied schedule'; } });
+  };
+
+  RVS.multi = function(){
+    var v = $('bsMultiView'); if(!v) return;
+    v.querySelectorAll('.btn').forEach(function(b){ var t = b.textContent; if(/^[^A-Za-z0-9]+[A-Za-z]/.test(t)) b.textContent = t.replace(/^[^A-Za-z0-9]+/, ''); });
+  };
+
+  // ── Ministers: board cards ──
+  function mineEntry(){ return (typeof MS !== 'undefined' && MS.submissionsByPlayer && AUTH.pid) ? MS.submissionsByPlayer[AUTH.pid] || null : null; }
+  function gotSlot(b, mine){
+    var al = MS._allocByBoard && MS._allocByBoard[b]; if(!al || !mine) return null;
+    return (al.assignments || []).find(function(a){ return a.entry && a.entry.ign === mine.ign && a.entry.alliance === mine.alliance; }) || null;
+  }
+  function inTxt(ms){ var s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + String(m).padStart(2, '0') + 'm' : m + 'm ' + String(s % 60).padStart(2, '0') + 's'; }
+  RVS.inTxt = inTxt;
+  RVS.boards = function(){
+    var el = $('msScheduleStrip'); if(!el || typeof MS_BOARD_META === 'undefined') return;
+    var now = Date.now(), mine = mineEntry();
+    el.style.display = '';
+    el.innerHTML = '<div class="rvBoards">' + ['buildings', 'research', 'troops'].map(function(b){
+      var m = MS_BOARD_META[b], dl = msBoardDeadline(b), at = msBoardAllocAt(b), alloc = MS._allocByBoard && MS._allocByBoard[b];
+      var open = dl != null && dl > now, applied = !!(mine && (mine.boards || []).indexOf(b) >= 0), got = gotSlot(b, mine);
+      var pill = alloc ? '<span class="rvPill mute">Assigned</span>' : open ? '<span class="rvPill ok">Open</span>' : '<span class="rvPill mute">Closed</span>';
+      var rows = '';
+      if(got) rows += '<dt>Your spot</dt><dd class="rvGoldT">' + esc(msSlotDateTimeLabel(b, got.slot)) + '</dd>';
+      else if(alloc && applied) rows += '<dt>Your spot</dt><dd class="rvMutedT">Not selected this time</dd>';
+      else if(applied) rows += '<dt>Your entry</dt><dd>Sent</dd>';
+      if(open) rows += '<dt>Closes</dt><dd>' + esc(fmtUTCDateTime(dl)) + ' <span class="rvGoldT mono" data-rv-cd="' + dl + '">in ' + inTxt(dl - now) + '</span></dd>';
+      else if(dl != null) rows += '<dt>Closed</dt><dd>' + esc(fmtUTCDateTime(dl)) + '</dd>';
+      if(at != null) rows += '<dt>' + (alloc ? 'Assigned' : 'Assigned at') + '</dt><dd>' + esc(fmtUTCDateTime(at)) + '</dd>';
+      var day = (KVK.BOARD_DAY && KVK.BOARD_DAY[b] != null) ? 'Prep day ' + (KVK.BOARD_DAY[b] + 1) : '';
+      return '<div class="rvBd' + (open ? ' open' : '') + '" style="--bc:' + m.color + '"><div class="rvBdH"><h3>' + esc(m.label) + '</h3>' + pill + '</div><div class="rvSubT">' + day + '</div><dl>' + rows + '</dl></div>';
+    }).join('') + '</div>';
+  };
+
+  // ── Ministers: board pick rows, slot grid, manage view ──
+  RVS.boardPick = function(){
+    var el = $('msBoardPickGrid'); if(!el) return;
+    Array.prototype.forEach.call(el.children, function(c){
+      if(c._rv) return; c._rv = true;
+      var off = /not-allowed/.test(c.getAttribute('style') || ''), parts = c.children, txt = parts[1] ? parts[1].children : [];
+      var label = txt[0] ? txt[0].textContent : '', note = txt[1] ? txt[1].textContent.replace(/^[^A-Za-z0-9]+/, '') : '';
+      var on = !off && parts[2] && /✓/.test(parts[2].textContent);
+      c.removeAttribute('style'); c.className = 'rvBpick' + (off ? ' off' : '') + (on ? ' on' : '');
+      if(!off){ c.setAttribute('role', 'checkbox'); c.setAttribute('aria-checked', String(!!on)); c.tabIndex = 0; }
+      c.innerHTML = '<span class="rvCk" aria-hidden="true">' + (on ? '✓' : '') + '</span><span class="rvBpT"><b>' + esc(label) + '</b><small>' + esc(off ? (note || 'Closed') : note) + '</small></span>' + (off ? '<span class="rvPill mute">Closed</span>' : '');
+    });
+  };
+  var HEAT = [['var(--accent)', 'pick'], ['#97C459', 'h1'], ['#EF9F27', 'h2'], ['#E24B4A', 'h3'], ['rgba(120,120,120', 'taken']];
+  RVS.slots = function(){
+    var g = $('msSlotGrid'); if(!g) return;
+    Array.prototype.forEach.call(g.children, function(c){
+      var st = c.getAttribute('style') || '';
+      if(st.indexOf('repeat(6,1fr)') >= 0){ c.className = 'rvSlots'; c.removeAttribute('style'); }
+      else if(/border-bottom/.test(st) && /UTC/.test(c.textContent)){ c.className = 'rvSlotH'; c.removeAttribute('style'); c.textContent = c.textContent.replace(/^[^0-9]+/, ''); }
+    });
+    g.querySelectorAll('.ms-slot-btn').forEach(function(b){
+      var st = b.getAttribute('style') || '', cls = 'free';
+      for(var i = 0; i < HEAT.length; i++) if(st.indexOf('background:' + HEAT[i][0]) >= 0){ cls = HEAT[i][1]; break; }
+      b.removeAttribute('style'); b.className = 'ms-slot-btn rvSc ' + cls;
+      var sub = b.querySelector('span:not([onclick])');
+      if(sub){ b.title = sub.textContent; sub.className = 'rvScSub'; sub.removeAttribute('style'); }
+      Array.prototype.forEach.call(b.querySelectorAll('br'), function(x){ x.parentNode.removeChild(x); });
+      var star = b.querySelector('span[onclick]'); if(star){ star.removeAttribute('style'); star.className = 'rvStar' + (/⭐/.test(star.textContent) ? ' on' : ''); star.textContent = '★'; }
+      if(cls === 'taken') b.setAttribute('aria-disabled', 'true');
+    });
+  };
+  RVS.manageTabs = function(){
+    var el = $('msManageBoardTabs'); if(!el) return;
+    el.querySelectorAll('button').forEach(function(b){
+      var m = (b.getAttribute('onclick') || '').match(/msSetManageBoard[(]'([a-z]+)'/), on = m && MS._manageBoard === m[1];
+      var cnt = b.querySelector('span'), label = m && MS_BOARD_META[m[1]] ? MS_BOARD_META[m[1]].label : b.textContent;
+      b.removeAttribute('style'); b.className = 'rvUTab' + (on ? ' on' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(!!on));
+      b.innerHTML = esc(label) + (cnt ? ' <span class="rvSubT">' + esc(cnt.textContent.replace(/[()]/g, '')) + '</span>' : '');
+    });
+  };
+  RVS.bench = function(){
+    var el = $('msBenchList'); if(!el) return;
+    Array.prototype.forEach.call(el.children, function(r){
+      if(!r.getAttribute('onclick')) { r.className = 'rvEmptyS'; r.removeAttribute('style'); return; }
+      var sel = (r.getAttribute('style') || '').indexOf('var(--accent)') >= 0, info = r.children[0], name = info && info.children[0] ? info.children[0].textContent : '?';
+      r.removeAttribute('style'); r.className = 'rvBench' + (sel ? ' on' : ''); r.setAttribute('role', 'button'); r.tabIndex = 0;
+      if(info){ info.removeAttribute('style'); info.className = 'rvBenchW'; Array.prototype.forEach.call(info.children, function(x, i){ x.removeAttribute('style'); x.className = i ? 'rvSubT' : 'rvBenchN'; }); }
+      if(!r.querySelector('.rvAvS')){ var av = document.createElement('span'); av.className = 'rvAvS'; av.textContent = name.charAt(0).toUpperCase(); r.insertBefore(av, r.firstChild); }
+      if(sel) r.style.setProperty('--sel', '1');
+    });
+  };
+  RVS.board = function(){
+    var el = $('msBoard'); if(!el) return;
+    Array.prototype.forEach.call(el.children, function(s){
+      var st = s.getAttribute('style') || '', k = s.children;
+      var locked = st.indexOf('border:1px solid var(--gold)') >= 0, wish = st.indexOf('border:1px solid var(--accent)') >= 0, empty = st.indexOf('background:var(--bg2)') >= 0, tgt = st.indexOf('cursor:copy') >= 0;
+      s.removeAttribute('style'); s.className = 'rvSl2' + (empty ? ' empty' : '') + (wish ? ' wish' : '') + (locked ? ' locked' : '') + (tgt ? ' tgt' : '');
+      if(k[0]) k[0].className = 'rvSlDot';
+      if(k[1]){ k[1].removeAttribute('style'); k[1].className = 'rvSlT'; }
+      if(k[2]){ k[2].removeAttribute('style'); k[2].className = 'rvSlW'; }
+      var lk = s.querySelector('span[onclick*="msPanelToggleLock"]');
+      if(lk){ lk.removeAttribute('style'); lk.className = 'rvLk' + (locked ? ' on' : ''); lk.setAttribute('role', 'button'); lk.setAttribute('aria-label', locked ? 'Unlock slot' : 'Lock slot'); lk.innerHTML = ico(locked ? I.lock : I.open, 15); }
+    });
+  };
+
+  // ── install ──
+  function wrapAfter(name, fn){
+    var orig = window[name]; if(typeof orig !== 'function' || orig._rvs) return;
+    var w = function(){ var r = orig.apply(this, arguments); try{ fn.apply(this, arguments); }catch(e){} return r; };
+    w._rvs = true; w._mx = orig._mx; w._rv = orig._rv; window[name] = w;
+  }
+  function install(){
+    if(typeof bsLeaderCardHTML === 'function') window.bsLeaderCardHTML = RVS.token;
+    if(typeof teamBoxHTML === 'function') window.teamBoxHTML = RVS.team;
+    if(typeof renderBsLeaderOverview === 'function') window.renderBsLeaderOverview = RVS.leaders;
+    if(typeof renderPetPlanChips === 'function') window.renderPetPlanChips = RVS.petChips;
+    if(typeof renderPetPlanList === 'function') window.renderPetPlanList = RVS.petList;
+    wrapAfter('bsCalcTeam', RVS.result); wrapAfter('bsRenderFrozen', RVS.result);
+    wrapAfter('bsMultiRender', RVS.multi);
+    wrapAfter('msRenderScheduleStrip', RVS.boards);
+    wrapAfter('msRenderBoardPick', RVS.boardPick);
+    wrapAfter('msRenderSlotGrid', RVS.slots);
+    wrapAfter('msRenderManageBoardTabs', RVS.manageTabs);
+    wrapAfter('msRenderBench', RVS.bench);
+    wrapAfter('msRenderBoard', RVS.board);
+    document.addEventListener('keydown', function(e){
+      if(e.key !== 'Enter' && e.key !== ' ') return;
+      var t = e.target; if(!t || !t.classList) return;
+      if(t.classList.contains('rvBpick') || t.classList.contains('rvBench') || t.classList.contains('rvLk')){ e.preventDefault(); t.click(); }
+    });
+  }
+  install();
+})();
+</script>
 <script id="rvJS">
 (function(){
   'use strict';
@@ -9153,10 +9615,28 @@ input::placeholder{color:#8f7f68}
     if($('rvStratLede')) $('rvStratLede').textContent = t[1];
     if($('rvSubSetup')){ $('rvSubSetup').classList.toggle('on', !onL); $('rvSubSetup').setAttribute('aria-pressed', String(!onL)); }
     if($('rvSubLaunch')){ $('rvSubLaunch').classList.toggle('on', onL); $('rvSubLaunch').setAttribute('aria-pressed', String(onL)); }
+    if($('rvWinWrap')) $('rvWinWrap').classList.toggle('on', onL);
+    syncWin(); syncMode();
+  }
+  // Rally window buttons drive the same select (and its onchange) as before
+  function syncWin(){
+    var sel = $('bsDur'); if(!sel) return;
+    document.querySelectorAll('#rvWinWrap [data-dur]').forEach(function(b){ var on = b.getAttribute('data-dur') === String(sel.value); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  }
+  window.rvSetDur = function(v){
+    var sel = $('bsDur'); if(!sel || String(sel.value) === String(v)) return syncWin();
+    sel.value = String(v); if(typeof bsDurChanged === 'function') bsDurChanged(); syncWin();
+  };
+  function syncMode(){
+    var multi = typeof BS_MULTI !== 'undefined' && BS_MULTI.open;
+    if($('rvModeOne')){ $('rvModeOne').classList.toggle('on', !multi); $('rvModeOne').setAttribute('aria-pressed', String(!multi)); }
+    if($('rvModeMulti')){ $('rvModeMulti').classList.toggle('on', multi); $('rvModeMulti').setAttribute('aria-pressed', String(multi)); }
   }
   function leaderRects(){
     var m = {}, n = 0;
     document.querySelectorAll('#page-strategy [id^="bsleader-"]').forEach(function(el){ if(el.offsetParent){ m[el.id] = el.getBoundingClientRect(); n++; } });
+    // a leader not shown as a token yet flies out of its row in the leader list
+    document.querySelectorAll('#page-strategy [data-rvlid]').forEach(function(el){ var k = 'bsleader-' + el.getAttribute('data-rvlid'); if(!m[k] && el.offsetParent){ m[k] = el.getBoundingClientRect(); n++; } });
     return n ? m : null;
   }
   function flyLeaders(before){
@@ -9166,23 +9646,28 @@ input::placeholder{color:#8f7f68}
       if(!a){ el.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' }); return; }
       var dx = a.left - b.left, dy = a.top - b.top; if(Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
       el.classList.add('rvFlying');
+      var host = el.closest('#bsTurretGrid > div'); if(host) host.classList.add('rvFlyHost');
       var an = el.animate([{ transform: 'translate(' + dx.toFixed(0) + 'px,' + dy.toFixed(0) + 'px) scale(1.05) rotate(-2deg)', boxShadow: '0 18px 40px rgba(0,0,0,.5),0 0 24px rgba(240,197,107,.45)' },
         { transform: 'none', boxShadow: '0 6px 16px rgba(0,0,0,.25)' }], { duration: 560, easing: 'cubic-bezier(.55,0,.25,1)' });
-      an.onfinish = function(){ el.classList.remove('rvFlying'); };
+      an.onfinish = function(){ el.classList.remove('rvFlying'); if(host) host.classList.remove('rvFlyHost'); };
     });
   }
   function wrapStrategy(){
     around('renderBattleStrategy', function(run){
       var before = (!RM && pageOn('strategy')) ? leaderRects() : null;
       var r = run();
+      if(window.RVS) try{ RVS.strategy(); }catch(e){}
       if(before) flyLeaders(before);
       return r;
     });
     after('bsShowTab', stratHead);
+    after('bsMultiShow', syncMode);
+    after('bsDurChanged', syncWin);
     after('bsRenderTeamButtons', decorateTeams);
   }
   function decorateTeams(){
     var box = $('bsTeamButtons'); if(!box || typeof S === 'undefined') return;
+    if(window.RVS) try{ RVS.teams(); }catch(e){}
     box.querySelectorAll('button').forEach(function(b){
       var m = (b.getAttribute('onclick') || '').match(/bsSelectTeam[(]'([^']+)'/), t = m && (S.teams || []).find(function(x){ return x.id === m[1]; });
       if(t && t.color) b.style.setProperty('--tc', t.color);
@@ -9192,7 +9677,16 @@ input::placeholder{color:#8f7f68}
 
   // ── Launch: convergence lanes (replaces the mx landing panel) ──
   var LAND = { sig: null, total: 1, st: [], shockAt: 0, landed: false, txt: '', flip: 0 };
+  function multiData(){
+    var c = typeof bsMultiCurrent === 'function' ? bsMultiCurrent() : null; if(!c || !c.teams || !c.teams.length) return null;
+    var rows = [], land = 0;
+    c.teams.forEach(function(t){ t.rows.forEach(function(r){ var x = { name: r.name, march: r.march, launchSec: r.launchSec, dur: t.dur || 300, team: t.name }; rows.push(x); land = Math.max(land, x.launchSec + x.dur + x.march); }); });
+    if(!rows.length) return null;
+    rows.sort(function(a, b){ return a.launchSec - b.launchSec; });
+    return { rows: rows, dur: 300, land: land, live: !!BS_MULTI.calc, name: c.teams.length + ' teams', multi: true };
+  }
   function landData(){
+    if(typeof BS_MULTI !== 'undefined' && BS_MULTI.open) return multiData();
     if(typeof BS_CALC === 'undefined' || BS_CALC.selectedTeamId == null || typeof S === 'undefined') return null;
     var t = (S.teams || []).find(function(x){ return x.id === BS_CALC.selectedTeamId; });
     var fz = !!(BS_CALC.frozen && BS_CALC.frozen.teamId === BS_CALC.selectedTeamId);
@@ -9211,7 +9705,7 @@ input::placeholder{color:#8f7f68}
   }
   function mmss(s){ s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + pad(s % 60); }
   function laneState(r, dur, now){
-    var L = r.launchSec, M = L + dur, A = M + r.march;
+    var L = r.launchSec, M = L + (r.dur || dur), A = M + r.march;
     if(now < L){ var rem = Math.ceil(L - now); return { k: 0, cls: rem <= 10 ? 'soon' : '', txt: rem > 99 ? 'in ' + mmss(rem) : 'in ' + rem + 's' }; }
     if(now < M) return { k: 1, cls: 'rally', txt: 'Rally ' + mmss(M - now) };
     if(now < A) return { k: 2, cls: 'go', txt: 'March ' + mmss(A - now) };
@@ -9228,9 +9722,9 @@ input::placeholder{color:#8f7f68}
     return h;
   }
   function paintLane(el, r, d, now, pos, i){
-    var st = laneState(r, d.dur, now), L = r.launchSec, M = L + d.dur, tr = el.children[1];
+    var st = laneState(r, d.dur, now), L = r.launchSec, M = L + (r.dur || d.dur), tr = el.children[1];
     el.children[0].children[0].textContent = r.name;
-    el.children[0].children[1].textContent = 'march ' + r.march + 's, at ' + (typeof s2hms === 'function' ? s2hms(L) : '');
+    el.children[0].children[1].textContent = 'march ' + r.march + 's' + (r.team ? ', ' + r.team : '') + ', at ' + (typeof s2hms === 'function' ? s2hms(L) : '');
     tr.children[0].style.left = pos(L) + '%'; tr.children[0].style.width = Math.max(0, pos(M) - pos(L)).toFixed(2) + '%';
     tr.children[1].style.left = pos(L) + '%'; tr.children[1].style.width = Math.max(0, pos(Math.min(now, M)) - pos(L)).toFixed(2) + '%';
     tr.children[2].style.left = pos(M) + '%'; tr.children[2].style.width = Math.max(0, pos(Math.min(now, d.land)) - pos(M)).toFixed(2) + '%';
@@ -9252,17 +9746,19 @@ input::placeholder{color:#8f7f68}
   }
   function landTick(){
     var res = $('bsFinalResult'), pane = $('bs4PaneLaunch');
-    var visible = !!(res && pane && pane.style.display !== 'none' && pageOn('strategy') && !(typeof BS_MULTI !== 'undefined' && BS_MULTI.open));
+    var multi = typeof BS_MULTI !== 'undefined' && BS_MULTI.open, anchor = multi ? $('bsMultiView') : res;
+    var visible = !!(anchor && pane && pane.style.display !== 'none' && pageOn('strategy'));
     var host = $('rvConv'), d = visible ? landData() : null;
     if(!d){ document.body.classList.remove('rvHot'); if(host && visible) host.parentNode.removeChild(host); return; }
-    if(!host){ host = document.createElement('div'); host.id = 'rvConv'; host.className = 'rvConv'; res.parentNode.insertBefore(host, res); landShell(host); }
+    if(!host){ host = document.createElement('div'); host.id = 'rvConv'; host.className = 'rvConv'; landShell(host); }
+    if(host.nextSibling !== anchor) anchor.parentNode.insertBefore(host, anchor);
     var now = nowMs() / 1000, left = d.land - now;
-    var sig = BS_CALC.selectedTeamId + '|' + d.live + '|' + d.rows.length + '|' + (d.live ? d.land : '');
+    var sig = (d.multi ? 'multi' : BS_CALC.selectedTeamId) + '|' + d.live + '|' + d.rows.length + '|' + (d.live ? d.land : '');
     if(sig !== LAND.sig){ LAND.sig = sig; LAND.total = Math.max(1, left); LAND.st = []; LAND.landed = left <= 0; }
     LAND.total = Math.max(LAND.total, left);
     var S0 = d.land - LAND.total, pos = axis(S0, d);
     var q = function(k){ return host.querySelector('[data-rv="' + k + '"]'); };
-    q('lbl').textContent = (d.name || 'Team') + ' lands at';
+    q('lbl').textContent = (d.name || 'Team') + (d.multi ? ' land at' : ' lands at');
     q('at').textContent = typeof s2hms === 'function' ? s2hms(Math.round(d.land)) : '';
     var lv = d.live ? '<span class="rvLive on">Live, copied to chat</span>' : '<span class="rvLive">Preview: times move until you copy</span>';
     if(q('live')._h !== lv){ q('live').innerHTML = lv; q('live')._h = lv; }
@@ -9293,6 +9789,10 @@ input::placeholder{color:#8f7f68}
     if($('rvMsSignup')){ $('rvMsSignup').classList.toggle('on', !onM); $('rvMsSignup').setAttribute('aria-pressed', String(!onM)); }
     if($('rvMsManage')){ $('rvMsManage').classList.toggle('on', onM); $('rvMsManage').setAttribute('aria-pressed', String(onM)); }
     if($('rvMsH1')) $('rvMsH1').textContent = onM ? 'Manage spots' : 'Minister spots';
+    var pill = $('rvMsPill');
+    if(pill){ var sent = !!(typeof MS !== 'undefined' && MS._submittedEntry); pill.className = 'rvPill ' + (sent ? 'ok' : 'warn'); pill.textContent = sent ? 'Entry submitted' : 'Entry not sent yet'; pill.style.display = onM ? 'none' : ''; }
+    var adm = $('rvMsAdm'), shown = function(id){ var e = $(id); return !!(e && e.style.display && e.style.display !== 'none'); };
+    if(adm) adm.style.display = (shown('msAdminActions') || shown('msAdminGuard')) ? '' : 'none';
     if($('rvMsLede')) $('rvMsLede').textContent = onM
       ? 'Check the automatic assignment and fix it by hand. Every change is saved for everyone.'
       : 'Apply for a half-hour minister buff on each board. Spots are handed out automatically when the board closes, ranked by the speedups you commit.';
@@ -9322,7 +9822,7 @@ input::placeholder{color:#8f7f68}
     });
   }
   function wrapMinisters(){
-    ['msGoStep', 'msOpenManage', 'msGoApply', 'msShowBoardPick', 'msRenderStepTabs', 'msShowOverview'].forEach(function(n){ after(n, msHead); });
+    ['msGoStep', 'msOpenManage', 'msGoApply', 'msShowBoardPick', 'msRenderStepTabs', 'msShowOverview', 'msShowAdminActions', 'msInitResultsTab'].forEach(function(n){ after(n, msHead); });
     around('msSubmitEntry', function(run){ var before = typeof MS !== 'undefined' ? MS._submittedEntry : null; var r = run(); if(typeof MS !== 'undefined' && MS._submittedEntry && MS._submittedEntry !== before) confetti(); return r; });
     after('msSelectRange', wave);
   }
@@ -9506,7 +10006,14 @@ input::placeholder{color:#8f7f68}
     try { homeMin(); } catch(e){}
     try { homeNeeds(); } catch(e){}
   }
+  function cdTick(){
+    var now = Date.now();
+    document.querySelectorAll('.page.active:not(#page-home) [data-rv-cd]').forEach(function(s){
+      var at = Number(s.getAttribute('data-rv-cd')); s.textContent = at > now ? 'in ' + (window.RVS ? RVS.inTxt(at - now) : '') : 'now';
+    });
+  }
   function homeTick(){
+    cdTick();
     if(!pageOn('home')) return;
     var now = nowMs();
     if(now - RV.homeAt > 30000) return homeRender();
