@@ -1244,6 +1244,21 @@ document.addEventListener('touchend',function(e){
 
     <!-- ══════════ TAB 2 — LAUNCH ══════════ -->
     <div class="bs4pane" id="bs4PaneLaunch" style="display:none">
+      <div class="rvLaunchWrap">
+      <aside class="rvPetCol" aria-label="Pet activation plan">
+      <!-- PET ACTIVATION PLAN -->
+      <div class="bs4card rvPetCard">
+        <h3>Pet activation plan</h3>
+        <div class="bs4desc">Select leaders, pick a UTC time, and add a plan. At that time their 2.5h pet buff auto-activates for everyone in the plan.</div>
+        <div id="bsPetSelChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
+        <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <div class="field" style="margin:0"><label>Activation time (UTC)</label><input type="time" id="bsPetPlanTime" step="60" style="width:130px"></div>
+          <button class="btn btn-primary" onclick="bsAddPetPlan()">Add plan</button>
+        </div>
+        <div id="bsPetPlanList"></div>
+      </div>
+      </aside>
+      <div class="rvLaunchMain">
       <div class="bs4card rvFinal">
         <div class="rvFinalTop">
           <div class="rvTeamsH"><h3>Teams</h3><div class="rvSeg" role="group" aria-label="How many teams"><button class="btn on" id="rvModeOne" aria-pressed="true" onclick="bsMultiClose()">One</button><button class="btn" id="rvModeMulti" aria-pressed="false" onclick="bsMultiOpen()">Several</button></div></div>
@@ -1289,17 +1304,7 @@ document.addEventListener('touchend',function(e){
           </div>
         </div>
       </div>
-
-      <!-- PET ACTIVATION PLAN -->
-      <div class="bs4card">
-        <h3>Pet activation plan</h3>
-        <div class="bs4desc">Select leaders, pick a UTC time, and add a plan. At that time their 2.5h pet buff auto-activates for everyone in the plan.</div>
-        <div id="bsPetSelChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
-        <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-          <div class="field" style="margin:0"><label>Activation time (UTC)</label><input type="time" id="bsPetPlanTime" step="60" style="width:130px"></div>
-          <button class="btn btn-primary" onclick="bsAddPetPlan()">Add plan</button>
-        </div>
-        <div id="bsPetPlanList"></div>
+      </div>
       </div>
     </div>
 
@@ -8960,10 +8965,25 @@ input::placeholder{color:#8f7f68}
 .rvTrack .run{animation:none!important;transition:none!important;box-shadow:none!important}
 .rvTrack .run:not(.rally){top:11px;height:4px;border-radius:0;background:repeating-linear-gradient(90deg,rgba(217,166,72,.55) 0 8px,transparent 8px 14px)!important}
 .rvTrack .now{display:none}
+.rvTrack.live .now{display:block}
+.rvTrack.live .run.rally{top:9px;height:12px;border-radius:6px;background:linear-gradient(90deg,#c8902f,#f0c56b)!important;opacity:.9}
 .rvTrack .lt{z-index:2;background:#e0533d;border:0;box-shadow:0 0 0 3px rgba(224,83,61,.25)}
 .rvTrack .lt.go{background:#4cc76a;box-shadow:0 0 0 3px rgba(76,199,106,.25)}
 .rvTrack .lt.go::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #0d2a14;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .rvSt.go,.rvSt.rally,.rvSt.done{color:#4cc76a}
+
+/* Launch: pet activation plan as a side column on wide screens, under the console on narrow ones */
+.rvLaunchWrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.rvPetCol{order:2}.rvLaunchMain{order:1;min-width:0}
+.rvPetCol .rvPetCard{margin:0}
+@media (min-width:1280px){
+  .rvLaunchWrap{grid-template-columns:290px minmax(0,1fr)}
+  .rvPetCol{order:0;position:sticky;top:76px}
+  .rvPetCol #bsPetSelChips{gap:5px!important}
+  .rvPetCol .bs4desc{font-size:12.5px}
+}
+/* Very wide screens: the pet column sits in the empty space left of the console, so the console keeps its full width */
+@media (min-width:2000px){.rvLaunchWrap{margin-left:-308px}}
 </style>
 <style id="rvSkinCSS">
 /* ═══ REVAMP SKIN — Battle plan, Launch, Ministers drawn like the mockups ═══ */
@@ -13398,8 +13418,11 @@ function heroGenOf(heroes){
     el.children[0].children[0].textContent = r.name;
     el.children[0].children[1].textContent = 'march ' + r.march + 's' + (r.team ? ', ' + r.team : '') + ', at ' + (typeof s2hms === 'function' ? s2hms(L) : '');
     tr.children[0].style.left = pos(L) + '%'; tr.children[0].style.width = Math.max(0, pos(M) - pos(L)).toFixed(2) + '%';
-    // Static: the rally window and the march are drawn once, nothing grows after the launch time.
-    tr.children[1].style.width = '0';
+    // Preview: static. Once copied (live), a gold bar runs from the launch to now, all the way to landing.
+    tr.classList.toggle('live', !!d.live);
+    tr.children[1].style.left = pos(L) + '%';
+    tr.children[1].style.width = d.live ? Math.max(0, pos(Math.min(now, d.land)) - pos(L)).toFixed(2) + '%' : '0';
+    if(d.live) tr.children[4].style.left = pos(Math.min(now, d.land)) + '%';
     tr.children[2].style.left = pos(M) + '%'; tr.children[2].style.width = Math.max(0, pos(M + r.march) - pos(M)).toFixed(2) + '%';
     tr.children[3].style.left = pos(L) + '%'; tr.children[3].className = 'lt' + (st.k > 0 ? ' go' : '');
     var c = el.children[3]; if(st.k > 0) st.txt = 'Launched';
