@@ -4634,6 +4634,7 @@ function msGoApply(){
 // boards or completing the signup, since leaders use it without applying themselves.
 function msOpenManage(){
   if(!msCanAccessResults()){ toast('Manage Spots is for R4/R5 and Admin.'); return; }
+  if(window.CR && CR.msAllianceSelects) CR.msAllianceSelects();
   var bp=document.getElementById('msBoardPick'); if(bp) bp.style.display='none';
   var pt=document.querySelector('#page-minister .phase-tabs'); if(pt) pt.style.display='';
   MS._currentStep=5;
@@ -4781,14 +4782,16 @@ function msNormalizeGeneralSplit(boardsOpt){
   MS.draft.generalSplit = MS.draft.generalSplit || {};
   var gs = {}, sum = 0;
   genBoards.forEach(function(b){ var v=parseFloat(MS.draft.generalSplit[b]); if(isNaN(v)||v<0)v=0; gs[b]=v; sum+=v; });
+  // Each board can take 0..all of the committed hours; together they never exceed it (unassigned hours stay unused).
+  // A fresh draft (nothing set yet) starts with an even split.
+  var fresh = genBoards.every(function(b){ return MS.draft.generalSplit[b]===undefined; });
   if(genBoards.length){
-    if(sum<=0){ var each=committedH/genBoards.length; genBoards.forEach(function(b){ gs[b]=each; }); }
-    else if(Math.abs(sum-committedH)>0.001){ var f=committedH/sum; genBoards.forEach(function(b){ gs[b]=gs[b]*f; }); }
+    if(fresh){ var each=committedH/genBoards.length; genBoards.forEach(function(b){ gs[b]=each; }); }
+    else if(sum>committedH+0.001){ var f=committedH/sum; genBoards.forEach(function(b){ gs[b]=gs[b]*f; }); }
   }
-  // Round to 0.1h and push the rounding remainder onto the largest share so the total stays exact.
   var rounded={}, rSum=0, maxB=null;
   genBoards.forEach(function(b){ rounded[b]=Math.round(gs[b]*10)/10; rSum+=rounded[b]; if(maxB===null||gs[b]>gs[maxB]) maxB=b; });
-  if(maxB!==null){ rounded[maxB]=Math.round((rounded[maxB]+(committedH-rSum))*10)/10; if(rounded[maxB]<0) rounded[maxB]=0; }
+  if(maxB!==null && (fresh || rSum>committedH)){ rounded[maxB]=Math.round((rounded[maxB]+(committedH-rSum))*10)/10; if(rounded[maxB]<0) rounded[maxB]=0; }
   MS.draft.generalSplit = rounded;
   return rounded;
 }
@@ -4807,7 +4810,7 @@ function msRenderGeneralSplit(){
   }).join('');
   host.innerHTML =
     '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><strong style="font-size:14px">⏱️ Where does your General Speedup go?</strong><span class="mono" style="font-size:12px;color:var(--gold)" id="msGenSplitTotal"></span></div>'+
-    '<div style="font-size:11.5px;color:var(--text3);margin-bottom:10px">You applied for '+genBoards.length+' boards that can use General Speedup. Slide to divide your committed hours between them — the split always adds up automatically, so the same hours are never counted toward two boards.</div>'+
+    '<div style="font-size:11.5px;color:var(--text3);margin-bottom:10px">You applied for '+genBoards.length+' boards that can use General Speedup. Slide each board anywhere from 0 to all of your committed hours. Together they can never go over what you committed, so the same hours are never counted twice. Hours you leave unassigned are not used.</div>'+
     rows+
     '<button class="btn btn-ghost btn-sm" onclick="msSplitGeneralEvenly()">⚖️ Split evenly</button>';
   msUpdateGeneralSplitLabels();
@@ -4821,30 +4824,20 @@ function msUpdateGeneralSplitLabels(){
     var vEl=document.getElementById('msGenSplitVal-'+b); if(vEl) vEl.textContent=h.toFixed(1)+'h ('+pct+'%)';
     var sEl=document.getElementById('msGenSplitSlider-'+b); if(sEl && document.activeElement!==sEl) sEl.value=Math.round(h*10);
   });
-  var tEl=document.getElementById('msGenSplitTotal'); if(tEl) tEl.textContent=committedH.toFixed(1)+'h committed';
+  var used=genBoards.reduce(function(a,b){ return a+((MS.draft.generalSplit||{})[b]||0); },0), left=Math.max(0,committedH-used);
+  var tEl=document.getElementById('msGenSplitTotal'); if(tEl) tEl.textContent=used.toFixed(1)+'h of '+committedH.toFixed(1)+'h used'+(left>=0.05?' ('+left.toFixed(1)+'h unassigned)':'');
 }
-// Move one board's share; the other boards automatically absorb the difference so the
-// total always equals the committed hours — over-budget or unassigned states cannot exist.
+// Move one board's share. The others stay where they are; a share can only grow into hours nobody else uses.
 function msSetGeneralSplit(board, val){
   clearTimeout(window._msDraftT); window._msDraftT = setTimeout(msSaveDraft, 400);
   var genBoards = msGeneralSplitBoards();
   var committedH = msGeneralCommittedHours();
-  var v = Math.round((parseFloat(val)||0)*10)/10; if(v<0) v=0; if(v>committedH) v=Math.round(committedH*10)/10;
   MS.draft.generalSplit = MS.draft.generalSplit || {};
+  var others = genBoards.filter(function(b){ return b!==board; }).reduce(function(a,b){ return a+(parseFloat(MS.draft.generalSplit[b])||0); },0);
+  var room = Math.max(0, Math.round((committedH-others)*10)/10);
+  var v = Math.round((parseFloat(val)||0)*10)/10; if(v<0) v=0; if(v>room) v=room;
   MS.draft.generalSplit[board]=v;
-  var others = genBoards.filter(function(b){ return b!==board; });
-  var rest = Math.max(0, committedH - v);
-  var oSum = others.reduce(function(a,b){ return a+(parseFloat(MS.draft.generalSplit[b])||0); },0);
-  var acc = 0;
-  others.forEach(function(b, idx){
-    var share;
-    if(idx===others.length-1) share = rest-acc;
-    else if(oSum>0) share = Math.round((parseFloat(MS.draft.generalSplit[b])||0)/oSum*rest*10)/10;
-    else share = Math.round(rest/others.length*10)/10;
-    if(share<0) share=0;
-    MS.draft.generalSplit[b]=Math.round(share*10)/10;
-    acc+=MS.draft.generalSplit[b];
-  });
+  var sEl=document.getElementById('msGenSplitSlider-'+board); if(sEl && Math.round(v*10)!==Number(sEl.value)) sEl.value=Math.round(v*10);
   msUpdateGeneralSplitLabels();
 }
 function msSplitGeneralEvenly(){
@@ -7007,6 +7000,7 @@ function showPageDirect(p) {
   if (p === 'lookup')      { lkWire(); lkInit(); }
   if (p === 'kingdom')     { kdInit(); }
   if (p === 'transfers')   { if (typeof trOpen === 'function') trOpen(); }
+  if (p === 'minister' && window.CR && CR.msAllianceSelects) CR.msAllianceSelects();
   if (p === 'admin')       { if (typeof adminRefreshPasswordDisplay === 'function') adminRefreshPasswordDisplay(); admTab(ADM_TAB); }
 }
 
@@ -9947,6 +9941,7 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 #trTabList.on{box-shadow:0 0 0 2px #fff1c4,0 0 20px rgba(240,197,107,.7)}
 @keyframes trShine{from{background-position:120% 0}to{background-position:-130% 0}}
 @media (prefers-reduced-motion:reduce){#trTabList{animation:none}}
+.trView{margin:0 0 6px}
 </style>
 <script id="mxJS">
 (function(){
@@ -10179,8 +10174,10 @@ function heroGenOf(heroes){
     if(TR.built) return; TR.built = true;
     var from = '750', to = '1100';
     try { var r = JSON.parse(localStorage.getItem('ks1057_trRange') || 'null'); if(r){ from = String(r[0]); to = String(r[1]); } } catch(e){}
+    var adm = isAdm();
     $('trCmp').innerHTML = '<div class="card trCard">'
-      + '<div class="trBar"><div class="trFld"><label for="trFrom">From kingdom</label><input id="trFrom" class="trNum" inputmode="numeric" value="' + esc(from) + '"></div>'
+      + (adm ? '' : '<p class="rvSmall trView">View only. An admin runs the compare; the result stays here for 7 days.</p>')
+      + '<div class="trBar"' + (adm ? '' : ' hidden') + '><div class="trFld"><label for="trFrom">From kingdom</label><input id="trFrom" class="trNum" inputmode="numeric" value="' + esc(from) + '"></div>'
       + '<div class="trFld"><label for="trTo">To kingdom</label><input id="trTo" class="trNum" inputmode="numeric" value="' + esc(to) + '"></div>'
       + '<button class="btn btn-gold" id="trGo" data-tr="go">Compare</button>'
       + '<div class="trProg"><span class="rvSmall" id="trMsg" aria-live="polite"></span><div class="trPb"><i id="trPbar"></i></div></div></div>'
@@ -10189,7 +10186,7 @@ function heroGenOf(heroes){
       + '<th data-trs="age">Kingdom age</th><th data-trs="rl">Rally leaders<small>top 100 combat</small></th><th data-trs="wh">Whale power<small>top 100, whales</small></th>'
       + '<th data-trs="mt">Mystic Trial<small>top 100</small></th><th data-trs="mg">Migrant score<small>top 100</small></th><th data-trs="kp">Kingdom power<small>whole kingdom</small></th><th data-trs="ac">Active players<small>7 days (30 days)</small></th></tr></thead><tbody id="trBody"></tbody></table></div>'
       + '<button class="btn btn-ghost" id="trMore" data-tr="more" style="display:none">Show 40 more</button></div>'
-      + '<p class="trNote"><b>How the numbers are made.</b> Rally leaders, whale power, Mystic Trial and Migrant score cover each kingdom&#8217;s top 100; kingdom power and active players are for the whole kingdom, as MightPulse counts them (7 and 30 days). Whale power and rally leader power use the same scoring as Enemy Scout; whales counts players above our whale line. Each new kingdom is one lookup, about one a second. The last compare is saved for every officer, so it is still here after you log in again; Compare again only to refresh it. Tap a kingdom for its full card.</p>';
+      + '<p class="trNote"><b>How the numbers are made.</b> Rally leaders, whale power, Mystic Trial and Migrant score cover each kingdom&#8217;s top 100; kingdom power and active players are for the whole kingdom, as MightPulse counts them (7 and 30 days). Whale power and rally leader power use the same scoring as Enemy Scout; whales counts players above our whale line. Only an admin runs a compare; each new kingdom is one lookup, about one a second. The result is saved for every officer for 7 days, so it is still here after you log in again. Tap a kingdom for its full card.</p>';
     $('trList').innerHTML = '<div class="card trCard">'
       + '<div class="trBar"><div class="trFld"><label for="trPid">Player ID</label><input id="trPid" inputmode="numeric" placeholder="for example 158134757"></div>'
       + '<button class="btn btn-gold" data-tr="add">Add player</button><span class="rvSmall" id="trPmsg" aria-live="polite">One lookup per player. Name, picture, kingdom and power come from MightPulse.</span></div>'
@@ -10241,7 +10238,7 @@ function heroGenOf(heroes){
   }
   function msg(t){ $('trMsg').innerHTML = t; }
   function goTap(){
-    if(TR.busy) return;
+    if(TR.busy || !isAdm()) return;
     var r = range(); if(!r){ msg('Enter two kingdom numbers.'); return; }
     var n = r[1] - r[0] + 1;
     if(n > MAX_RUN){ msg('That is ' + n + ' kingdoms. Pick ' + MAX_RUN + ' or fewer per run.'); return; }
@@ -10322,11 +10319,13 @@ function heroGenOf(heroes){
   function loadSnap(){
     if(TR.snapLoaded || TR.busy) return; TR.snapLoaded = true;
     getJ('/tr/snap').then(function(d){
+      if(d && d.ok && !d.snap && !isAdm()) msg('No compare from the last 7 days yet. An admin runs it.');
       if(!d || !d.ok || !d.snap || TR.busy || Object.keys(TR.kd).length) return;
       var sn = d.snap; TR.kd = {}; (sn.rows || []).forEach(function(x){ TR.kd[x.k] = x; });
       $('trFrom').value = sn.from; $('trTo').value = sn.to; renderK();
+      var until = new Date(sn.at + 7 * 86400000), M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       var ago = Math.round((Date.now() - sn.at) / 60000), when = ago < 60 ? ago + ' min ago' : ago < 2880 ? Math.round(ago / 60) + ' h ago' : Math.round(ago / 1440) + ' days ago';
-      msg('Saved compare of ' + sn.from + ' to ' + sn.to + ' (' + (sn.rows || []).length + ' kingdoms' + (sn.done ? '' : ', stopped early') + '), ' + when + (sn.by ? ' by ' + esc(sn.by) : '') + '. Press Compare to refresh it.');
+      msg('Saved compare of ' + sn.from + ' to ' + sn.to + ' (' + (sn.rows || []).length + ' kingdoms' + (sn.done ? '' : ', stopped early') + '), ' + when + (sn.by ? ' by ' + esc(sn.by) : '') + '. Shown until ' + until.getUTCDate() + ' ' + M[until.getUTCMonth()] + (isAdm() ? '. Press Compare to refresh it.' : '.'));
       $('trPbar').style.width = '100%';
     }).catch(function(){});
   }
@@ -10348,7 +10347,7 @@ function heroGenOf(heroes){
         + c(k, 'age', k.age == null ? '-' : k.age + ' days') + c(k, 'rl', B(k.rl)) + c(k, 'wh', k.wh == null ? '-' : big(k.wh) + ' <small class="trDim">' + k.whn + '</small>')
         + c(k, 'mt', B(k.mt)) + c(k, 'mg', B(k.mg)) + c(k, 'kp', B(k.kp)) + c(k, 'ac', k.ac == null ? '-' : num(k.ac).toLocaleString('en-US') + (k.ac30 != null ? ' <small class="trDim">(' + num(k.ac30).toLocaleString('en-US') + ')</small>' : '')) + '</tr>'
         + (String(TR.open) === String(k.k) ? '<tr class="trDet"><td colspan="9"><div class="trDg">' + DETAIL.map(function(f){ var v = k.ov[f[1]]; return v == null ? '' : '<div><small>' + f[0] + '</small><b>' + (f[1] === 'player_count' || f[1] === 'alliance_count' ? num(v).toLocaleString('en-US') : big(v)) + '</b></div>'; }).join('') + '</div></td></tr>' : '');
-    }).join('') || '<tr><td colspan="9" class="trEmpty">' + (TR.busy ? 'Loading...' : 'Enter a range of kingdoms and press Compare.') + '</td></tr>';
+    }).join('') || '<tr><td colspan="9" class="trEmpty">' + (TR.busy ? 'Loading...' : isAdm() ? 'Enter a range of kingdoms and press Compare.' : 'Nothing to show yet.') + '</td></tr>';
     $('trMore').style.display = all.length > TR.shown ? '' : 'none';
   }
 
@@ -11754,6 +11753,25 @@ function heroGenOf(heroes){
     }).catch(function(){ RLAV.busy = false; RLAV.at = Date.now(); });
   }
   CR.rlAvatars = rlAvatars;
+  // Ministers alliance lists (Copy filter, My alliance): our active alliances from the roster, highest power first,
+  // the same list and order Lookup shows. Falls back to the built-in list if the roster can't be read.
+  var MSAL = { at: 0, tags: null };
+  function msAllianceSelects(){
+    var fill = function(tags){
+      [['msCopyFilter', 'Copy: All'], ['msMyAllianceSelect', 'Select&#8230;']].forEach(function(x){
+        var el = document.getElementById(x[0]); if(!el || !tags.length) return;
+        var cur = el.value, opts = tags.slice(); if(cur && opts.indexOf(cur) < 0) opts.push(cur);
+        el.innerHTML = '<option value="">' + x[1] + '</option>' + opts.map(function(t){ return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('');
+        el.value = cur;
+      });
+    };
+    if(MSAL.tags && Date.now() - MSAL.at < 600000){ fill(MSAL.tags); return; }
+    getJSON('/roster').then(function(d){
+      if(!d || !d.ok) return;
+      MSAL.tags = CR.activeTags(d.players || [], d.meta || {}); MSAL.at = Date.now(); fill(MSAL.tags);
+    }).catch(function(){});
+  }
+  CR.msAllianceSelects = msAllianceSelects;
   // Player ID and picture were never in the shared copy, so other devices lost them; they ride along now.
   function rlSer(o){
     var by = {}; (S.leaders || []).forEach(function(l){ by[l.id] = l; });
@@ -15228,6 +15246,7 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       const who = await verifyTokenFull(env, bearer(request));
       if (!who || ROLE_RANK[who.role] < ROLE_RANK.r4r5) return json({ok:false, error:'unauthorized'}, 401);
       if (url.pathname==='/tr/kingdom' && request.method==='GET') {
+        if (who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
         const kid = (url.searchParams.get('kid')||'').replace(/[^0-9]/g,'').slice(0,5);
         if (!kid) return json({ok:false, error:'kid required'}, 400);
         if (!env.MIGHTPULSE_KEY) return json({ok:false, error:'MIGHTPULSE_KEY secret not set'});
@@ -15236,8 +15255,13 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       }
       if (url.pathname==='/tr/list' && request.method==='GET') return trDo(env, { op:'list' });
       // Last kingdom compare, saved for every officer (no upstream calls).
-      if (url.pathname==='/tr/snap' && request.method==='GET') return json({ ok:true, snap: await kvJson(env, 'tr_snap') });
+      // Kept for 7 days; only an admin runs or replaces it, everyone else views it.
+      if (url.pathname==='/tr/snap' && request.method==='GET') {
+        const sn = await kvJson(env, 'tr_snap');
+        return json({ ok:true, snap: sn && Date.now() - sn.at < 7 * 86400000 ? sn : null });
+      }
       if (url.pathname==='/tr/snap' && request.method==='POST') {
+        if (who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
         let b={}; try { b = await request.json(); } catch(e){}
         const rows = Array.isArray(b.rows) ? b.rows.slice(0, 400) : [];
         const from = Number(b.from) || 0, to = Number(b.to) || 0;
@@ -15246,7 +15270,7 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         const snap = { at: Date.now(), from: from, to: to, done: !!b.done, by: (me.ok && me.player.name) || String(who.pid), rows: rows };
         const txt = JSON.stringify(snap);
         if (txt.length > 4000000) return json({ok:false, error:'too-big'}, 413);
-        await env.SVS_KV.put('tr_snap', txt);
+        await env.SVS_KV.put('tr_snap', txt, { expirationTtl: 7 * 86400 });
         return json({ ok:true, at: snap.at });
       }
       if (url.pathname==='/tr/op' && request.method==='POST') {
