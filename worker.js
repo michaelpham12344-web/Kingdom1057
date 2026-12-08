@@ -1136,6 +1136,7 @@ document.addEventListener('touchend',function(e){
 </div>
 
 <div id="page-whale" class="page"><div class="whPage" id="whRoot"></div></div>
+<div id="page-rally" class="page"><div class="whPage" id="raRoot"></div></div>
 <!-- TRANSFERS -->
 <div id="page-transfers" class="page">
   <header class="rvHead"><div><h1 class="rvH1" id="trH1">Transfers</h1><p class="rvLede" id="trLede">Compare a range of kingdoms from their MightPulse top 100.</p></div>
@@ -1698,12 +1699,43 @@ function syncCanWrite(key){
 // on ANOTHER, so drift shows up directly as countdowns disagreeing. We take the
 // DO's clock as truth and offset every time-critical read by the measured skew.
 let syncSkew = 0;
+// Precise offset (NTP-style): several round trips to /time, keep the fastest one and correct for half its
+// travel time. Accurate to about +-(fastest round trip / 2), usually well under 0.1 s. Re-measured every
+// 5 minutes, when the tab comes back, and when Launch opens. Timestamps riding on sync messages only fill
+// in before the first measurement, or when the device clock was changed by more than 2 s since.
+const CLK = { ok: false, at: 0, acc: null, busy: false, samples: 0 };
 function syncSetSkew(serverNow){
   if (typeof serverNow !== 'number') return;
   const s = serverNow - Date.now();
-  if (Math.abs(s) < 3600000) syncSkew = s; // ignore absurd values
+  if (Math.abs(s) >= 3600000) return; // ignore absurd values
+  if (!CLK.ok || Math.abs(s - syncSkew) > 2000) { syncSkew = s; if (CLK.ok) { CLK.ok = false; clockSync(); } }
 }
 function nowSync(){ return Date.now() + syncSkew; }
+function clockSync(){
+  if (CLK.busy || typeof fetch !== 'function') return;
+  CLK.busy = true;
+  const best = { rtt: Infinity, off: 0 }, N = 6;
+  let n = 0;
+  const one = function(){
+    const t0 = Date.now(), p0 = performance.now();
+    fetch('/time?_=' + t0, { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+      const rtt = performance.now() - p0, t1 = t0 + rtt;
+      if (d && typeof d.now === 'number' && rtt < best.rtt) { best.rtt = rtt; best.off = d.now - (t0 + t1) / 2; }
+    }).catch(function(){}).then(function(){
+      if (++n < N) return setTimeout(one, 120);
+      CLK.busy = false;
+      if (best.rtt < Infinity && Math.abs(best.off) < 3600000) {
+        syncSkew = Math.round(best.off); CLK.ok = true; CLK.at = Date.now(); CLK.acc = Math.round(best.rtt / 2); CLK.samples = N;
+      }
+    });
+  };
+  one();
+}
+if (typeof window !== 'undefined') {
+  setTimeout(clockSync, 300);
+  setInterval(function(){ if (!document.hidden) clockSync(); }, 300000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && Date.now() - CLK.at > 30000) clockSync(); });
+}
 
 // ═══════════════ MASTER 1-SECOND SCHEDULER ═══════════════
 // Every per-second UI job runs off ONE timer that re-aligns to the wall clock
@@ -8151,7 +8183,7 @@ function sc2Wire(){
     </form>
   </div>
   <div id="sc2Head"></div>
-  <div class="crScTabRow" id="crScTabRow"><div class="bstatSubtabs" id="sc2Tabs"></div><button class="crWhBtn" id="crWhBtn" data-sc2x="whale"><span class="crWhBtnI" aria-hidden="true">◆</span><span>How whale score is calculated</span></button></div>
+  <div class="crScTabRow" id="crScTabRow"><div class="bstatSubtabs" id="sc2Tabs"></div><div class="crScBtns"><button class="crWhBtn" id="crWhBtn" data-sc2x="whale"><span class="crWhBtnI" aria-hidden="true">◆</span><span>How whale score is calculated</span></button><button class="crWhBtn crRaBtn" id="crRaBtn" data-sc2x="rally"><span class="crWhBtnI" aria-hidden="true">⚔</span><span>How rally combat score is calculated</span></button></div></div>
   <div id="sc2Body"></div>
 </div>
 
@@ -8984,6 +9016,9 @@ input::placeholder{color:#8f7f68}
 }
 /* Very wide screens: the pet column sits in the empty space left of the console, so the console keeps its full width */
 @media (min-width:2000px){.rvLaunchWrap{margin-left:-308px}}
+
+.rvClk{margin-top:6px;font-size:12px;display:flex;align-items:center;gap:6px}.rvClk::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.rvClk.ok{color:#6fe0a5}.rvClk.wait{color:#f0c56b}
 </style>
 <style id="rvSkinCSS">
 /* ═══ REVAMP SKIN — Battle plan, Launch, Ministers drawn like the mockups ═══ */
@@ -9208,6 +9243,21 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
 
 /* Ministers: real game icons for speedups and Truegold */
 .msIco{width:28px;height:28px;border-radius:7px;vertical-align:-9px;margin-right:6px;object-fit:cover;display:inline-block}
+/* Pet plan picker: picture, name, pet state */
+.rvPetList{display:flex;flex-direction:column;gap:6px!important;margin-bottom:14px}
+.rvPetRow{display:grid;grid-template-columns:34px minmax(0,1fr) 20px;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 10px;border-radius:12px;border:1px solid var(--rvLine,rgba(217,166,72,.14));background:rgba(13,10,8,.45);color:inherit;cursor:pointer;min-height:48px}
+.rvPetRow:hover{border-color:var(--rvLine2,rgba(217,166,72,.3))}
+.rvPetRow.on{border-color:var(--gold,#d9a648);background:rgba(217,166,72,.1)}
+.rvPetAv{width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#2b2017;border:1.5px solid rgba(217,166,72,.5);font-weight:800;color:var(--rvGold2,#f0c56b)}
+.rvPetAv img{width:100%;height:100%;object-fit:cover;display:block}
+.rvPetTx{min-width:0}.rvPetTx b{display:block;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvPetTx small{display:block;font-size:12px;font-variant-numeric:tabular-nums;margin-top:2px}
+.rvPetTx small.on{color:#6fe0a5}.rvPetTx small.plan{color:var(--rvGold2,#f0c56b)}.rvPetTx small.off{color:var(--text3,#7d6d58)}
+.rvPetCk{width:18px;height:18px;border-radius:5px;border:1.5px solid rgba(217,166,72,.45);position:relative}
+.rvPetRow.on .rvPetCk{background:var(--gold,#d9a648);border-color:var(--gold,#d9a648)}
+.rvPetRow.on .rvPetCk::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #1a1206;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.rvPetCol .rvPlan .rvPlanW{flex-basis:100%;order:5;font-size:13px;color:var(--rvTx2,#a5947a)}
+.rvPetCol .rvPlan .rvSubT{position:static;margin-left:auto}
 /* ═══ REVAMP SKIN 2 — placing, several teams, phones, Attendance, Gift codes, Reset, Kingdom ═══ */
 /* Battle plan: tap to place */
 .rvPickB{border:0;padding:0;cursor:pointer;font-family:Archivo,sans-serif}
@@ -9823,6 +9873,40 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .rvNeedM{margin:6px 0 8px;font-size:12.5px;color:#e8b04a}.rvRlSkip{margin:4px 0 8px;font-size:12.5px;color:var(--rvTx2)}.rvRlSkip .rvLink{font-size:12.5px}
 .rvTokN i.rvNoM{color:#e8b04a;font-style:normal}
 @media (prefers-reduced-motion:reduce){.rvRlPow{animation:none;background-position:40% 0}}
+/* Enemy Scout: which kingdom is which, and both numbers the same size */
+.crVsBan{display:flex;flex-wrap:wrap;gap:8px 18px;margin:4px 0 12px;font-size:13px;font-weight:700}
+.crVsBan span{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;background:rgba(13,10,8,.55)}
+.crVsBan i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.crVsBan .e{color:#ff9a8e;border:1px solid rgba(255,154,142,.35)}.crVsBan .e i{background:#ff9a8e}
+.crVsBan .o{color:#6fe0a5;border:1px solid rgba(111,224,165,.35)}.crVsBan .o i{background:#6fe0a5}
+.crVs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;margin:6px 0 4px}
+.crVs>div{min-width:0}.crVs .o{text-align:right}
+.crVs b,.sc2Grade .crVs b,.sc2Pulse .crVs b{display:block;font-size:26px!important;line-height:1.1;font-family:Archivo,sans-serif;font-stretch:74%;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sc2Pulse .crVs b{font-size:20px!important}
+.crVs small{display:block;font-size:11px;font-weight:700;letter-spacing:.02em;opacity:.8}
+.crVs .e small{color:#ff9a8e}.crVs .o small{color:#6fe0a5}
+.crVs>span{font-size:12px;color:#a5947a;padding-bottom:16px}
+.crKt{font-size:13px;font-weight:800}.crKt.e{color:#ff9a8e}.crKt.o{color:#6fe0a5}
+.sc2Grade>.crVs,.sc2Pulse .crVs{display:grid!important;align-items:end}
+.crVs .e{text-align:left}.crVs .o{text-align:right}
+/* rally combat score page */
+.crRaBtn{border-color:rgba(51,140,237,.45);background:rgba(51,140,237,.09);color:#8cc0ff}
+.crRaBtn:hover{background:rgba(51,140,237,.18);border-color:#338ced}
+.crRaBtn:focus-visible{outline-color:#338ced}
+.crRaBtn .crWhBtnI{background:rgba(51,140,237,.18)}
+.crWhLink{margin-left:6px;font-size:12px}
+.raStep{display:flex;align-items:center;gap:10px;margin:18px 0 10px;font:600 14px var(--body);color:#e9dcc4}
+.raStep:first-of-type{margin-top:6px}
+.raN{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(51,140,237,.18);color:#8cc0ff;font-size:12px;flex:none}
+.whSlot.est b{color:#a89a82;font-weight:500}
+.raRow .raRk{width:22px;text-align:right;color:#a89a82;font-variant-numeric:tabular-nums}
+.raRow .whPW{background:#338ced}
+.raUp,.raDn,.raEq{min-width:34px;text-align:right;font:600 12px var(--body);font-variant-numeric:tabular-nums}
+.raUp{color:#6fe0a5}.raDn{color:#ff9a8e}.raEq{color:#7a6c58}
+.raRow{grid-template-columns:22px minmax(0,150px) minmax(0,1fr) 72px 34px}
+@media (max-width:760px){.raRow{grid-template-columns:20px minmax(0,100px) minmax(0,1fr) 60px 30px;gap:8px}}
+.crScBtns{display:flex;flex-wrap:wrap;gap:10px}
+@media (max-width:760px){.crScBtns{width:100%}}
 /* Tri Alliance planner (Alliance Events > Tri Alliance) */
 .taPlan{margin-bottom:16px}
 .taBar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
@@ -10566,18 +10650,38 @@ function heroGenOf(heroes){
       b.setAttribute('aria-pressed', String(BS_CALC.selectedTeamId === t.id));
     });
   };
+  // Pet plan picker: one row per leader with picture, name and pet state (active + time left, planned for, or not active).
+  function petRowState(l, plans){
+    var now = typeof nowSync === 'function' ? nowSync() : Date.now();
+    if(l.pet && l.pet.active && l.pet.startMs){ var rem = PET_DUR - (now - l.pet.startMs); if(rem > 0) return { k: 'on', t: 'Pet active · ' + fmtSec(Math.ceil(rem / 1000)) + ' left' }; }
+    var p = plans[l.id]; if(p) return { k: 'plan', t: 'Planned for ' + String(p.hh).padStart(2, '0') + ':' + String(p.mm).padStart(2, '0') + ' UTC' };
+    return { k: 'off', t: 'No pet active' };
+  }
+  function petPlansBy(){ var by = {}; bsPetPlans.forEach(function(p){ if(!p.fired) p.leaderIds.forEach(function(id){ if(!by[id] || p.targetMs < by[id].targetMs) by[id] = p; }); }); return by; }
   RVS.petChips = function(){
     var el = $('bsPetSelChips'); if(!el) return;
-    var planned = {}; bsPetPlans.forEach(function(p){ if(!p.fired) p.leaderIds.forEach(function(id){ planned[id] = 1; }); });
+    var plans = petPlansBy();
+    el.className = 'rvPetList';
     el.innerHTML = (S.leaders || []).length ? S.leaders.map(function(l){
-      var on = bsPetSel.indexOf(l.id) >= 0, has = !!planned[l.id];
-      return '<button class="rvChip' + (on ? ' on' : '') + (has ? ' has' : '') + '" aria-pressed="' + on + '" onclick="bsPetSelToggle(' + q(l.id) + ')"' + (has ? ' title="Already in a pet plan"' : '') + '>' + (has ? ico(I.paw, 13) : '') + esc(l.name) + '</button>';
+      var on = bsPetSel.indexOf(l.id) >= 0, st = petRowState(l, plans);
+      return '<button class="rvPetRow' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="bsPetSelToggle(' + q(l.id) + ')">'
+        + '<span class="rvPetAv">' + avatar(l) + '</span><span class="rvPetTx"><b>' + esc(l.name) + '</b><small class="' + st.k + '" data-petst="' + esc(l.id) + '">' + esc(st.t) + '</small></span>'
+        + '<span class="rvPetCk" aria-hidden="true"></span></button>';
     }).join('') : '<span class="rvEmptyS">No leaders yet.</span>';
   };
+  // Keep the time left ticking without rebuilding the list.
+  setInterval(function(){
+    var el = $('bsPetSelChips'); if(!el || !el.offsetParent || typeof S === 'undefined') return;
+    var plans = petPlansBy();
+    el.querySelectorAll('[data-petst]').forEach(function(sm){
+      var l = (S.leaders || []).find(function(x){ return x.id === sm.getAttribute('data-petst'); }); if(!l) return;
+      var st = petRowState(l, plans); if(sm.textContent !== st.t) sm.textContent = st.t; if(sm.className !== st.k) sm.className = st.k;
+    });
+  }, 1000);
   RVS.petList = function(){
     var el = $('bsPetPlanList'); if(!el) return;
     if(!bsPetPlans.length){ el.innerHTML = '<p class="rvEmptyS">No plans yet. Pick leaders and a time, then add a plan.</p>'; return; }
-    var now = Date.now();
+    var now = typeof nowSync === 'function' ? nowSync() : Date.now();
     el.innerHTML = bsPetPlans.map(function(p){
       var names = p.leaderIds.map(function(id){ var l = S.leaders.find(function(x){ return x.id === id; }); return l ? l.name : '?'; }).join(', ');
       var st = p.fired ? '<span class="rvPill ok">Activated</span>' : '<span class="rvSubT">in ' + esc(fmtSec(Math.ceil(Math.max(0, p.targetMs - now) / 1000))) + '</span>';
@@ -11665,7 +11769,7 @@ function heroGenOf(heroes){
     var tro = whales.map(function(p){ return num(p.troop); }).filter(Boolean).sort(function(a, b){ return a - b; });
     var tLine = tro.length ? tro[Math.floor(tro.length / 2)] : 0;
     if(!tLine && m.parts){ var tb = m.list.map(function(p){ return num(p.troop); }).filter(Boolean).sort(function(a, b){ return b - a; }); tLine = tb.length ? tb[Math.min(19, tb.length - 1)] : 0; }
-    var bloated = m.parts && tLine > 0 ? m.list.filter(function(p){ return num(p.troop) >= tLine && p.whale < line; }).sort(function(a, b){ return num(b.troop) - num(a.troop); }) : [];
+    var bloated = [];   // bloated whales retired (Olaf, 8 Dec): never flagged or counted
     return { whales: whales.length, whaleList: whales, avg20: avg, bloated: bloated.length, bloatedList: bloated, tLine: tLine, top: m.list[0] || null };
   }
   // TG8: Town Center 70 = TG8 (from the Town Center board, free). TG8 troops come from player cards (checked players only).
@@ -11893,8 +11997,7 @@ function heroGenOf(heroes){
       return '<div class="sc2Hero"><div class="sc2HeroL"><div class="sc2Shield">' + esc(SC2.kid) + '</div><div><div class="sc2Name">' + esc(ov.name || ('Kingdom ' + SC2.kid)) + '</div><div class="sc2Chips">'
         + chips.map(function(c){ return '<span>' + esc(c) + '</span>'; }).join('') + (ov.health ? '<span class="h">Health ' + esc(ov.health) + '</span>' : '') + '</div></div></div>'
         + '<div class="sc2HeroR"><div><div class="sc2K">THREAT</div><div class="sc2Verdict" style="color:' + V.col + '">' + V.label + '</div></div>'
-        + (V.tot ? '<div><div class="sc2Big" style="color:' + V.col + '">' + (V.gap ? V.gap.toFixed(1) + 'x' : '-') + '</div><div class="sc2Sub">their top-20 whales vs ours</div></div>'
-          + '<div><div class="sc2Big" style="color:' + V.col + '">' + V.tot.toFixed(2) + 'x</div><div class="sc2Sub">total power vs 1057</div></div>' : '') + '</div></div>';
+        + '</div></div>';
     };
     window.sc2ViewOverview = scOverview;
     window.sc2ViewAllies = scAllies;
@@ -11907,41 +12010,41 @@ function heroGenOf(heroes){
       + '<button class="bstatBtnGold" data-sc2x="lineSave">Save</button><button class="bstatBtnGhost" data-sc2x="lineReset">Use half of our #1</button><button class="bstatBtnGhost" data-sc2x="lineCancel">Cancel</button></div>';
     return '<div class="crLine"><span>Whale line <b>' + (line ? big(line) : '-') + '</b> whale score' + (auto ? ', half of our #1' : ', set by an admin') + '</span><button class="rvLink" data-sc2x="lineEdit">Change</button></div>';
   }
+  // Which kingdom is which: one banner per card, and each number tagged with its kingdom, both the same size.
+  function vsBanner(){ return '<div class="crVsBan"><span class="e"><i></i>K' + esc(SC2.kid) + ' · them</span><span class="o"><i></i>K1057 · us</span></div>'; }
+  function vsCell(a, b){ return '<div class="crVs"><div class="e"><b class="e">' + esc(a == null ? '-' : a) + '</b><small>K' + esc(SC2.kid) + '</small></div><span>vs</span><div class="o"><b class="o">' + esc(b == null ? '-' : b) + '</b><small>K1057</small></div></div>'; }
   function scOverview(E, O){
     var V = sc2Verdict(E, O), allies = sc2Allies(SC2.data), line = lineVal(), es = E.st, os = O ? O.st : null, none = !E.m.parts;
     var grades = [['WHALES', es.whales, os ? os.whales : '-', 'whale score ' + (line ? big(line) : '-') + ' or more'],
       ['WHALES TOP 20', none ? '-' : big(es.avg20), os && O.m.parts ? big(os.avg20) : '-', 'average whale score, best 20'],
-      ['BLOATED WHALES', es.bloated, os ? os.bloated : '-', 'troops at whale level, whale score under the line'],
-      ['ACTIVE 7 DAYS', E.active, O ? O.active : '-', 'players seen this week']];
-    var tgv = function(t){ return t && t.checked ? t.tg8 + ' of ' + t.checked : '-'; }, tcv = function(t){ return t && t.tcBoard ? t.tc8 + (t.tcCapped ? '+' : '') : '-'; };
-    if((E.tg && (E.tg.checked || E.tg.tcBoard)) || (O && O.tg && (O.tg.checked || O.tg.tcBoard))) grades.splice(3, 0, ['TG8 TROOPS', tgv(E.tg), O ? tgv(O.tg) : '-', 'checked players with TG8 troops · TG8 town centers ' + tcv(E.tg) + ' vs ' + (O ? tcv(O.tg) : '-')]);
-    if(E.rt.avg || (O && O.rt && O.rt.avg)) grades.splice(3, 0, ['RALLY COMBAT TOP 20', E.rt.avg ? big(E.rt.avg) : '-', O && O.rt && O.rt.avg ? big(O.rt.avg) : '-', 'average rally combat score, best 20']);
-    var g = '<div class="bstatCard"><div class="bstatCardT">Threat read <span class="bstatHint">from their boards · enemy vs 1057</span></div>' + lineEditor(line, !(SCX.line > 0))
+      ['ACTIVE 7 DAYS', E.active, O ? O.active : '-', 'players active in the last 7 days'],
+      ['ACTIVE 30 DAYS', num(E.ov.active_30d) ? num(E.ov.active_30d).toLocaleString('en-US') : '-', O && num(O.ov.active_30d) ? num(O.ov.active_30d).toLocaleString('en-US') : '-', 'players active in the last 30 days']];
+    var tgv = function(t){ return t && t.checked ? t.tg8 + ' of ' + t.checked : 'none checked'; }, tcv = function(t){ return t && t.tcBoard ? t.tc8 + (t.tcCapped ? '+' : '') : '-'; };
+    if((E.tg && (E.tg.checked || E.tg.tcBoard)) || (O && O.tg && (O.tg.checked || O.tg.tcBoard))) grades.splice(3, 0, ['TG8 TROOPS', tgv(E.tg), O ? tgv(O.tg) : '-', 'players with TG8 troops, out of those whose card we loaded (Check lineups). Town Centers at TG8: ' + tcv(E.tg) + ' vs ' + (O ? tcv(O.tg) : '-')]);
+    if(E.rt.avg || (O && O.rt && O.rt.avg)) grades.splice(3, 0, ['RALLY COMBAT TOP 20', E.rt.avg ? big(E.rt.avg) : '-', O && O.rt && O.rt.avg ? big(O.rt.avg) : '-', 'average rally combat score, best 20 <button class="rvLink crWhLink" data-sc2x="rally">How it works</button>']);
+    var g = '<div class="bstatCard"><div class="bstatCardT">Threat read <span class="bstatHint">from their boards</span></div>' + vsBanner() + lineEditor(line, !(SCX.line > 0))
       + (none ? '<div class="crNote">This scout has none of the whale boards, so whales cannot be counted.</div>' : '') + luBar(E, O) + '<div class="sc2Grades">'
-      + grades.map(function(x){ return '<div class="sc2Grade"><div class="sc2K">' + x[0] + '</div><div><b class="e">' + esc(x[1]) + '</b> <span>vs</span> <b class="o">' + esc(x[2] == null ? '-' : x[2]) + '</b></div><div class="sc2Sub">' + x[3] + '</div></div>'; }).join('')
+      + grades.map(function(x){ return '<div class="sc2Grade"><div class="sc2K">' + x[0] + '</div>' + vsCell(x[1], x[2]) + '<div class="sc2Sub">' + x[3] + '</div></div>'; }).join('')
       + '</div><div class="sc2Call"><span>CALL</span>' + esc(sc2Call(V, allies)) + '</div></div>';
     var wl = function(m, st, cls, title){
       if(!m || !m.parts) return '<div class="crWl"><h4>' + title + '</h4><div class="rvEmpty">No whale boards.</div></div>';
-      var bl = {}; st.bloatedList.forEach(function(p){ bl[p.id] = 1; });
       return '<div class="crWl"><h4>' + title + '</h4>' + m.list.slice(0, 8).map(function(p, i){ var isW = p.whale >= line && line > 0;
         return '<div class="crWr ' + cls + '"><span class="mono">' + (i + 1) + '</span><span class="crPl"><b>' + esc(p.n) + '</b>' + tcChip(p.tc) + '</span><span class="t">' + esc(p.t) + '</span><b class="num">' + big(p.whale) + '</b>'
-          + (bl[p.id] ? '<span class="crFlag b">Bloated</span>' : isW ? '<span class="crW" title="Whale" aria-label="Whale">◆</span>' : '<span></span>') + '</div>'; }).join('') + '</div>';
+          + (isW ? '<span class="crW" title="Whale" aria-label="Whale">◆</span>' : '<span></span>') + '</div>'; }).join('') + '</div>';
     };
-    var bloat = es.bloatedList.slice(0, 6);
     var whales = '<div class="bstatCard"><div class="bstatCardT">Top whales <span class="bstatHint">whale score = the 10 skill boards added up, divided by 10</span> <button class="rvLink crWhLink" data-sc2x="whale">How whale score works</button></div><div class="crWls">'
-      + wl(E.m, es, 'e', 'K' + esc(SC2.kid)) + wl(O ? O.m : null, os, 'o', 'K1057') + '</div>'
-      + (bloat.length ? '<div class="crBloat"><div class="sc2K">THEIR BLOATED WHALES</div>' + bloat.map(function(p){ return '<span class="crBl"><b>' + esc(p.n) + '</b> ' + esc(p.t) + ' · troops ' + big(p.troop) + ' · score ' + big(p.whale) + '</span>'; }).join('') + '</div>' : '') + '</div>';
+      + wl(E.m, es, 'e', '<span class="crKt e">K' + esc(SC2.kid) + ' · them</span>') + wl(O ? O.m : null, os, 'o', '<span class="crKt o">K1057 · us</span>') + '</div></div>';
     var P = [['Troops', 'troop_power'], ['Hero total', 'hero_total'], ['Hero equip', 'hero_equip'], ['Research', 'research_power'], ['Buildings', 'building_power'], ['Masters', 'master_power'], ['Pets', 'pet_power'],
       ['Gov. gear', 'governor_gear_power'], ['Gov. charm', 'governor_charm_power'], ['Island', 'island_prosperity'], ['Migrant', 'migrant_score']];
     var eo = E.ov, oo = (O && O.ov) || {}, max = 1;
     P.forEach(function(p){ max = Math.max(max, num(eo[p[1]]), num(oo[p[1]])); });
-    var parts = '<div class="bstatCard"><div class="bstatCardT">Where their power sits <span class="bstatHint">kingdom totals · enemy / ours</span></div>'
+    var parts = '<div class="bstatCard"><div class="bstatCardT">Where their power sits <span class="bstatHint">kingdom totals</span>' + vsBanner() + '</div>'
       + P.filter(function(p){ return num(eo[p[1]]) || num(oo[p[1]]); }).map(function(p){ var e = num(eo[p[1]]), w = num(oo[p[1]]);
         return '<div class="sc2Part"><span>' + p[0] + '</span><div><i class="e" style="width:' + (e / max * 100).toFixed(1) + '%"></i><i class="o" style="width:' + (w / max * 100).toFixed(1) + '%"></i></div><b><em class="e">' + big(e) + '</em> / <em class="o">' + big(w) + '</em></b></div>'; }).join('') + '</div>';
     var K = [['TOTAL POWER', sc2F(eo.power), sc2F(oo.power)], ['POWER GAIN 7D', sc2F(eo.power_gain_7d, '+'), sc2F(oo.power_gain_7d, '+')], ['KILLS', sc2F(eo.kills), sc2F(oo.kills)],
-      ['TC PUSHERS 7D', eo.tc_pushers_7d || '-', oo.tc_pushers_7d || '-'], ['ACTIVE 30D', eo.active_30d || '-', oo.active_30d || '-'], ['HEALTH', eo.health || '-', oo.health || '-']];
-    var pulse = '<div class="bstatCard"><div class="bstatCardT">Kingdom pulse <span class="bstatHint">enemy / ours</span></div><div class="sc2Pulse">'
-      + K.map(function(k){ return '<div><div class="sc2K">' + k[0] + '</div><b class="e">' + esc(k[1]) + '</b> <b class="o sm">/ ' + esc(k[2]) + '</b></div>'; }).join('') + '</div></div>';
+      ['TC PUSHERS 7D', eo.tc_pushers_7d || '-', oo.tc_pushers_7d || '-'], ['HEALTH', eo.health || '-', oo.health || '-']];
+    var pulse = '<div class="bstatCard"><div class="bstatCardT">Kingdom pulse</div>' + vsBanner() + '<div class="sc2Pulse">'
+      + K.map(function(k){ return '<div><div class="sc2K">' + k[0] + '</div>' + vsCell(k[1], k[2]) + '</div>'; }).join('') + '</div></div>';
     return g + whales + '<div class="sc2Two">' + parts + pulse + '</div>';
   }
   function scAllies(){
@@ -12147,6 +12250,7 @@ function heroGenOf(heroes){
     if(a === 'rng'){ var n = b.getAttribute('data-n'); SCX.n = n === 'all' ? 'all' : Number(n); SCX.duel = null; sc2Render(); return true; }
     if(a === 'duel'){ var r = Number(b.getAttribute('data-r')); duelOpen(r); sc2Render(); refocus('[data-sc2x=duel][data-r="' + r + '"]'); return true; }
     if(a === 'whale'){ showPage('whale'); return true; }
+    if(a === 'rally'){ showPage('rally'); return true; }
     if(a === 'duelClose'){ var r0 = SCX.duel ? SCX.duel.r : 0; SCX.duel = null; sc2Render(); refocus('[data-sc2x=duel][data-r="' + r0 + '"]'); return true; }
     return false;
   }
@@ -12179,7 +12283,7 @@ function heroGenOf(heroes){
     if(!O) return '<div class="bstatCard"><div class="lkEmpty">Our own kingdom has no synced data yet. Run Admin, Sync now, then scout again.</div></div>';
     var eo = E.ov, oo = O.ov, es = E.st, os = O.st;
     var ovv = function(ov, key){ var f = OV[key] || [], v = 0; f.forEach(function(x){ if(!v) v = num(ov[x]); }); if(!v && key === 'heroBase' && num(ov.hero_total) && num(ov.hero_equip)) v = num(ov.hero_total) - num(ov.hero_equip); return v; };
-    var H = [['TOTAL POWER', E.power, O.power, 1], ['WHALES', es.whales, os.whales, 0], ['WHALES TOP 20 AVG', es.avg20, os.avg20, 1], ['BLOATED WHALES', es.bloated, os.bloated, 0, 1],
+    var H = [['TOTAL POWER', E.power, O.power, 1], ['WHALES', es.whales, os.whales, 0], ['WHALES TOP 20 AVG', es.avg20, os.avg20, 1],
       ['#1 WHALE SCORE', es.top && E.m.parts ? es.top.whale : 0, os.top && O.m.parts ? os.top.whale : 0, 1],
       ['RALLY COMBAT TOP 20 AVG', E.rt.avg, O.rt ? O.rt.avg : 0, 1], ['#1 RALLY COMBAT', E.rt.top ? E.rt.top.rally : 0, O.rt && O.rt.top ? O.rt.top.rally : 0, 1]];
     var msum = function(m, k){ var t = 0; (m ? m.list : []).forEach(function(p){ t += num(p[k]); }); return t; };
@@ -12549,16 +12653,14 @@ function heroGenOf(heroes){
         return { x: p.whale, y: num(p.troop), k: k, tip: tipOf(p, 'whale ' + whNote(m, p) + big(p.whale) + ' · troops ' + big(p.troop) + (k === 'whale' ? ' · whale' : k === 'bloat' ? ' · bloated' : '')) }; }),
       xl: 'Whale score', yl: 'Troop power', label: 'Troop power against whale score, with the whale line',
       under: function(X, Y, xt, yt, L, T, iw, ih){
-        var z = st.tLine > 0 ? '<rect class="whZone" x="' + L + '" y="' + T + '" width="' + (X(line) - L).toFixed(1) + '" height="' + (Y(st.tLine) - T).toFixed(1) + '"></rect>'
-          + '<text class="whZoneT" x="' + (L + 8) + '" y="' + (T + 16) + '">Bloated: whale troops, no whale account</text>' : '';
-        return z + '<line class="whRule whLineV" style="--len:' + Math.round(ih) + '" x1="' + X(line).toFixed(1) + '" x2="' + X(line).toFixed(1) + '" y1="' + (T + ih) + '" y2="' + T + '"></line>'
+        return '<line class="whRule whLineV" style="--len:' + Math.round(ih) + '" x1="' + X(line).toFixed(1) + '" x2="' + X(line).toFixed(1) + '" y1="' + (T + ih) + '" y2="' + T + '"></line>'
           + '<text class="whRuleT" x="' + (X(line) + 6).toFixed(1) + '" y="' + (T + ih - 8) + '">whale line ' + big(line) + '</text>'
           + (st.tLine > 0 ? '<line class="whRule whLineH" style="--len:' + Math.round(iw) + '" x1="' + L + '" x2="' + (L + iw) + '" y1="' + Y(st.tLine).toFixed(1) + '" y2="' + Y(st.tLine).toFixed(1) + '"></line>'
           + '<text class="whRuleT m" x="' + (L + 6) + '" y="' + (Y(st.tLine) - 6).toFixed(1) + '">troops of a typical whale ' + big(st.tLine) + '</text>' : '');
       } });
     var rows = m.list.filter(function(p){ return p.whale > 0; }).slice(0, 30).map(function(p, i){ return '<tr><td>' + (i + 1) + '</td><td>' + esc(p.n) + (p.t ? ' [' + esc(p.t) + ']' : '') + '</td><td class="num">' + whNote(m, p) + big(p.whale) + '</td><td class="num">' + (p.troop != null ? big(p.troop) : '-') + '</td><td>' + (p.whale >= line ? 'Whale' : bl[p.id] ? 'Bloated' : '') + '</td></tr>'; }).join('');
     var html = '<figure class="whFig" data-whfig><div class="whTipBox" hidden></div>' + svg
-      + '<div class="whKey"><span><i class="wh"></i>Whale · ' + st.whales + '</span><span><i class="bl"></i>Bloated · ' + st.bloated + '</span><span><i class="re"></i>Everyone else</span></div>'
+      + '<div class="whKey"><span><i class="wh"></i>Whale · ' + st.whales + '</span><span><i class="re"></i>Everyone else</span></div>'
       + '<details class="whTbl"><summary>Show the top 30 as a table</summary><table class="sc2Tbl"><thead><tr><th>#</th><th>Player</th><th class="num">Whale score</th><th class="num">Troops</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></details></figure>';
     return { html: html, st: st, line: line };
   }
@@ -12574,9 +12676,9 @@ function heroGenOf(heroes){
       + sec('It matches the game’s own number', '<p>When a player moves kingdom, the game prices the move with its own development score: the Migrant score on the leaderboards. It counts the same kind of things and leaves troops out too.</p>'
         + (fit.n >= 10 ? '<p>Whale score puts our players in almost the same order (correlation ' + fit.r.toFixed(2) + ', ' + fit.ov + ' of the top ' + fit.k + ' the same). The difference: the game’s number is one closed figure, while whale score splits into parts, so we can see where a player is strong.</p>' : '')
         + '<p class="whSmall">Migrant score is one of the 10 parts, but it adds under 1%, so this is not the same number checked against itself.</p>', fit.html)
-      + sec('Rally combat score: only three heroes fight', '<p>A rally leader marches with three heroes, one per troop type: infantry, cavalry and archer. A fourth or fifth maxed hero adds nothing to the rally, but whale score still counts it.</p><p>So next to whale score we keep a <b>rally combat score</b>: the same parts, with the heroes cut to the best one per troop type and migrant score left out, since it does not fight. Use whale score for how built-up an account is, and rally combat score for who hits hardest in a rally.</p>', whRallyFig(m))
+      + sec('Rally combat score: only three heroes fight', '<p>A rally leader marches with three heroes, one per troop type: infantry, cavalry and archer. A fourth or fifth maxed hero adds nothing to the rally, but whale score still counts it.</p><p>So next to whale score we keep a <b>rally combat score</b>: the same parts, with the heroes cut to the best one per troop type and migrant score left out, since it does not fight. Use whale score for how built-up an account is, and rally combat score for who hits hardest in a rally.</p><p><button class="rvLink" data-wh="rally">How rally combat score is calculated</button></p>', whRallyFig(m))
       + sec('What it is made of', whMixText(m) + '<p>Every part counts at face value: a point of research power weighs the same as a point of pet power.</p>', whMixFig(m))
-      + sec('Whales and bloated whales', '<p>A <b>whale</b> has a whale score at or above the whale line: half of our #1' + (SCX.line > 0 ? ', or what an admin has set' : '') + '. Today that is ' + big(ln.line) + '.</p><p>A <b>bloated whale</b> has as many troops as a typical whale, but a whale score under the line. Big on paper, light underneath: the first target in a fight.</p>', ln.html)
+      + sec('Whales', '<p>A <b>whale</b> has a whale score at or above the whale line: half of our #1' + (SCX.line > 0 ? ', or what an admin has set' : '') + '. Today that is ' + big(ln.line) + '.</p>', ln.html)
       + '<section class="whSec whLim"><div class="whTxt"><h2>What it does not tell you</h2></div><ul class="whList">'
       + '<li><b>Only the top 100 of each board.</b> A player missing from a board gets nothing for it, so their score shows as ≥, a minimum. The strongest players are on every board, so whale counts and averages hold.</li>'
       + '<li><b>Rally combat score is partly estimated.</b> A hero’s strength comes from its gear, refine, widget and stars, fitted on 178 of our players (about 4% off on average). MightPulse only shows each player’s 5 arena heroes, which may not be their rally three. Players nobody has checked yet use 3 × their best hero.</li>'
@@ -12623,6 +12725,7 @@ function heroGenOf(heroes){
     var b = e.target.closest && e.target.closest('[data-wh]'); if(!b) return;
     var a = b.getAttribute('data-wh');
     if(a === 'scout') return showPage('scout');
+    if(a === 'rally') return showPage('rally');
     if(a === 'link'){
       var u = location.origin + location.pathname + '#whale';
       var done = function(){ if(typeof toast === 'function') toast('Link copied. It opens this page after sign-in.'); };
@@ -12652,9 +12755,128 @@ function heroGenOf(heroes){
       .catch(function(e){ WH.busy = false; WH.data = { error: e.message }; if(pageOn('whale')) whRender(); });
   };
 
+  // ════════ RALLY COMBAT SCORE PAGE (page-rally): how a player's three rally heroes and the rest add up ════════
+  var RA = CR.ra = { pick: '' };
+  var RGROUPS = [
+    ['rh', 'Rally heroes', ['rallyHero'], '#338ced'],
+    ['research', 'Research', ['research'], '#e76624'],
+    ['pet', 'Pets', ['pet'], '#00a888'],
+    ['master', 'Masters', ['master'], '#d28e05'],
+    ['gov', 'Governor gear and charms', ['gear', 'charm'], '#e24d8b'],
+    ['other', 'Buildings and island', ['building', 'island'], '#0aac23']
+  ];
+  function raList(m){ return m.list.filter(function(p){ return p.rally > 0; }).sort(function(a, b){ return b.rally - a.rally; }); }
+  function raNote(m, p){ return m.rparts && p.rcover < m.rparts ? '≥' : ''; }
+  function raSlots(p){
+    if(p.heroSrc === 'lineup' && p.lineup){
+      var L = p.lineup, k = p.luK || 1;
+      return '<div class="whSlots">' + TROOPS.map(function(t, i){ var x = L.picks[i]; return '<div class="whSlot' + (x ? '' : ' miss') + '" style="--d:' + (i * 140) + 'ms"><em>' + t[1] + '</em><b>' + (x ? esc(x.n) : 'not in arena lineup') + '</b><span>' + (x ? big(x.p * k) : 'counted as ' + big(L.low * k)) + '</span></div>'; }).join('') + '</div>'
+        + (L.bench.length ? '<div class="whBench"><span class="whBenchL">Bench, not counted</span>' + L.bench.map(function(x, i){ return '<span class="whBenchH" style="--d:' + (500 + i * 120) + 'ms">' + esc(x.n) + '<small>' + (TROOPS.filter(function(t){ return t[0] === x.t; })[0] || ['', 'Unknown'])[1] + ' · ' + big(x.p * k) + '</small></span>'; }).join('') + '</div>' : '');
+    }
+    var how = p.heroSrc === 'best3' ? '3 × their best hero (' + big(p.single) + ')' : 'their hero total × 3 ÷ 6.4';
+    return '<div class="whSlots">' + TROOPS.map(function(t, i){ return '<div class="whSlot est" style="--d:' + (i * 140) + 'ms"><em>' + t[1] + '</em><b>not checked yet</b><span>about ' + big(num(p.rallyHero) / 3) + '</span></div>'; }).join('') + '</div>'
+      + '<p class="whSmall">Nobody has loaded this player’s heroes yet, so the three are estimated as ' + how + '. Check lineups in the Enemy Scout for the exact heroes.</p>';
+  }
+  function raHeroFig(m){
+    var me = whMe(), list = raList(m);
+    var p = (RA.pick && m.map[RA.pick] && m.map[RA.pick].rally > 0 && m.map[RA.pick]) || (m.map[me] && m.map[me].rally > 0 ? m.map[me] : null) || list[0];
+    if(!p) return '';
+    var tot = p.rally * 10, parts = RGROUPS.map(function(g){ return [g, gSum(p, g)]; }), rank = list.indexOf(p) + 1;
+    var opts = list.slice(0, 100).map(function(q, i){ return '<option value="' + esc(q.id) + '"' + (q.id === p.id ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(q.n) + (q.t ? ' [' + esc(q.t) + ']' : '') + (q.id === me ? ' (you)' : '') + '</option>'; }).join('');
+    return '<figure class="whFig whBuild raBuild" data-whfig>'
+      + '<figcaption class="whCap"><span><b>' + esc(p.n) + '</b>' + (p.t ? ' [' + esc(p.t) + ']' : '') + (p.id === me ? ' · you' : '') + (rank ? ' · #' + rank + ' in 1057' : '') + '</span>'
+      + '<label class="whPick"><span>Show</span><select data-rasel="pick" aria-label="Show another player">' + opts + '</select></label></figcaption>'
+      + '<div class="raStep"><span class="raN">1</span>The three heroes that march</div>' + raSlots(p)
+      + '<div class="raStep"><span class="raN">2</span>Add everything else that makes a rally hit harder</div>'
+      + '<div class="whChips">' + parts.map(function(x, i){ return '<span class="whChip" style="--c:' + x[0][3] + ';--d:' + (i * 90) + 'ms"><i></i><span>' + esc(x[0][1]) + '</span><b>' + big(x[1]) + '</b></span>'; }).join('') + '</div>'
+      + '<div class="whBar" aria-hidden="true">' + parts.map(function(x, i){ return '<span class="whSeg" style="--c:' + x[0][3] + ';--w:' + (tot ? x[1] / tot * 100 : 0).toFixed(2) + '%;--d:' + (500 + i * 110) + 'ms" title="' + esc(x[0][1]) + ' ' + big(x[1]) + '"></span>'; }).join('') + '</div>'
+      + '<div class="raStep"><span class="raN">3</span>Divide by 10</div>'
+      + '<div class="whEq"><span>All parts added up</span><b>' + raNote(m, p) + big(tot) + '</b><span>÷ 10</span><span class="whEqS">=</span><b class="whBig" data-count="' + Math.round(p.rally) + '" data-pre="' + raNote(m, p) + '">' + raNote(m, p) + big(p.rally) + '</b></div>'
+      + '<div class="whEq2"><span>Whale score, for comparison</span><b class="w">' + big(p.whale) + '</b><span class="whSmall">counts every hero and migrant score too</span></div>'
+      + (raNote(m, p) ? '<p class="whSmall">Missing from at least one top-100 board, so the real score is higher.</p>' : '')
+      + '</figure>';
+  }
+  function raSourceFig(m){
+    var top = raList(m).slice(0, 30); if(!top.length) return '';
+    var c = { lineup: 0, best3: 0, total: 0 }; top.forEach(function(p){ c[p.heroSrc] = (c[p.heroSrc] || 0) + 1; });
+    var rows = [['lineup', 'Exact lineup', '#338ced'], ['best3', '3 × best hero', '#d28e05'], ['total', 'From hero total', '#7a6c58']];
+    return '<figure class="whFig" data-whfig><div class="whPH">How the rally heroes of our top ' + top.length + ' were found</div>'
+      + rows.map(function(r, i){ return '<div class="whPRow"><span class="whPN">' + r[1] + '</span><span class="whPB"><span class="whPW" style="--w:' + (c[r[0]] / top.length * 100).toFixed(1) + '%;--d:' + (200 + i * 150) + 'ms;background:' + r[2] + '"></span></span><b>' + c[r[0]] + '</b></div>'; }).join('')
+      + '<figcaption class="whFoot">An admin pressing Check lineups in the Enemy Scout turns estimates into exact lineups. They are kept for 7 days.</figcaption></figure>';
+  }
+  function raShiftFig(m){
+    var rl = raList(m).slice(0, 12), wl = m.list.filter(function(p){ return p.whale > 0; }), mx = rl.length ? rl[0].rally : 1;
+    if(rl.length < 3) return '';
+    return '<figure class="whFig raShift" data-whfig><div class="whPH">Our top ' + rl.length + ' by rally combat score</div>'
+      + rl.map(function(p, i){ var wr = wl.indexOf(p) + 1, d = wr ? wr - (i + 1) : 0;
+        var mv = !wr ? '' : d > 0 ? '<span class="raUp" title="' + d + ' places higher than by whale score">▲' + d + '</span>' : d < 0 ? '<span class="raDn" title="' + (-d) + ' places lower than by whale score">▼' + (-d) + '</span>' : '<span class="raEq">=</span>';
+        return '<div class="whPRow raRow"><span class="raRk">' + (i + 1) + '</span><span class="whPN">' + esc(p.n) + (p.t ? ' <small>[' + esc(p.t) + ']</small>' : '') + '</span><span class="whPB"><span class="whPW" style="--w:' + (p.rally / mx * 100).toFixed(1) + '%;--d:' + (150 + i * 80) + 'ms"></span></span><b>' + big(p.rally) + '</b>' + mv + '</div>'; }).join('')
+      + '<figcaption class="whFoot">▲ ranks higher here than by whale score, ▼ lower. Players drop when their strength sits in heroes that do not march together, or in migrant score.</figcaption></figure>';
+  }
+  function raBody(){
+    var d = WH.data;
+    if(WH.busy && !d) return '<div class="bstatCard"><div class="lkEmpty">Loading our boards...</div></div>';
+    if(!d || d.error) return '<div class="bstatCard"><div class="lkEmpty">Could not load our boards' + (d && d.error ? ': ' + esc(d.error) : '') + '. Try again after the nightly sync.</div></div>';
+    var m = CR.whale.model(d);
+    if(!m || !m.found.rallyHero || !m.rparts) return '<div class="bstatCard"><div class="lkEmpty">The nightly sync has no hero boards yet, so there is nothing to show.</div></div>';
+    var at = num(d.at), sec = function(h, p, fig){ return '<section class="whSec"><div class="whTxt"><h2>' + h + '</h2>' + p + '</div>' + fig + '</section>'; };
+    return sec('Only three heroes march', '<p>A rally leader takes three heroes: one infantry, one cavalry and one archer. Whatever else they have built does nothing in that rally.</p><p>So we take the strongest hero of each troop type. A hero’s strength comes from its build: gear enhancement, refine, widget level and stars, fitted on 178 of our players (about 4% off on average). It is then scaled so the strongest one matches the player’s own best-hero leaderboard value.</p><p>If a troop type is missing from the lineup, the weakest hero shown stands in. Heroes on the bench are not counted.</p>', raSourceFig(m))
+      + sec('Everything else that makes a rally hit harder', '<p>Research, pets, masters, governor gear and charms, buildings and island all add stats or troop levels to every march, so they count in full.</p><p>Two things are left out on purpose: <b>troops</b>, because they are trained in days and lost in one bad fight, and <b>migrant score</b>, which prices a transfer and does not fight.</p>', '')
+      + sec('Who hits hardest', '<p>Rally combat score orders players by how hard their rally hits. Next to each name you can see how far they move compared with whale score.</p>', raShiftFig(m))
+      + '<section class="whSec whLim"><div class="whTxt"><h2>What it does not tell you</h2></div><ul class="whList">'
+      + '<li><b>The arena lineup, not always the rally lineup.</b> MightPulse shows each player’s 5 arena heroes. Most players use the same heroes in a rally, but not all.</li>'
+      + '<li><b>Hero strength is estimated.</b> MightPulse gives no power per hero, so it is worked out from the build, about 4% off on average.</li>'
+      + '<li><b>Not skills, joiners or troop tier.</b> Expedition skills, widget bonuses, who joins the rally and their troop TG level all change the real damage. This score compares accounts, not one battle.</li>'
+      + '<li><b>Only the top 100 of each board.</b> A player missing from a board gets nothing for it, so their score shows as ≥, a minimum.</li>'
+      + '<li><b>Numbers are from the nightly sync' + (at ? ', ' + esc(dShort(at) + ' ' + hhmm(at)) + ' UTC' : '') + '.</b></li></ul></section>';
+  }
+  function raRender(){
+    var root = $('raRoot'); if(!root) return;
+    WH.narrow = root.clientWidth > 0 && root.clientWidth < 600;
+    var d = WH.data, m = d && !d.error ? CR.whale.model(d) : null;
+    root.innerHTML = '<section class="whHero"><div class="whTxt"><h1 class="lkTitle">Rally combat score</h1>'
+      + '<p class="rvLede">How hard a player’s rally hits: their three marching heroes plus everything that strengthens every march. Troops are left out on purpose.</p>'
+      + '<p class="whSmall">Rally combat score = (Rally heroes + Research + Pets + Masters + Gov gear + Gov charm + Building + Island) ÷ 10, where Rally heroes = the strongest hero of each troop type.</p>'
+      + '<div class="whActs">' + (isAdm() ? '<button class="bstatBtnGhost" data-ra="scout">Back to Enemy Scout</button>' : '') + '<button class="bstatBtnGhost" data-ra="whale">How whale score works</button><button class="bstatBtnGhost" data-ra="link">Copy link to this page</button></div></div>'
+      + (m && m.found.rallyHero && m.rparts ? raHeroFig(m) : '') + '</section>' + raBody();
+    whObserve(root);
+  }
+  function raClick(e){
+    var b = e.target.closest && e.target.closest('[data-ra]'); if(!b) return;
+    var a = b.getAttribute('data-ra');
+    if(a === 'scout') return showPage('scout');
+    if(a === 'whale') return showPage('whale');
+    if(a === 'link'){
+      var u = location.origin + location.pathname + '#rally';
+      var done = function(){ if(typeof toast === 'function') toast('Link copied. It opens this page after sign-in.'); };
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, function(){ if(typeof toast === 'function') toast(u); });
+      else if(typeof toast === 'function') toast(u);
+    }
+  }
+  function raChange(e){
+    if(!e.target || e.target.getAttribute('data-rasel') !== 'pick') return;
+    RA.pick = e.target.value;
+    var m = CR.whale.model(WH.data), old = document.querySelector('#raRoot .raBuild'); if(!old || !m) return;
+    var tmp = document.createElement('div'); tmp.innerHTML = raHeroFig(m); var nf = tmp.firstChild;
+    old.parentNode.replaceChild(nf, old);
+    if(whRM()) whGo(nf); else requestAnimationFrame(function(){ requestAnimationFrame(function(){ whGo(nf); }); });
+    var s = nf.querySelector('[data-rasel]'); if(s) s.focus();
+  }
+  CR.raOpen = function(){
+    var root = $('raRoot'); if(!root) return;
+    if(!root._ra){ root._ra = true; root.addEventListener('click', raClick); root.addEventListener('change', raChange); }
+    var ours = typeof SC2 !== 'undefined' && SC2.ours && SC2.ours.boards && SC2.ours.boards.length ? SC2.ours : null;
+    if(ours && (!WH.data || WH.data.error || num(ours.at) > num(WH.data.at))) WH.data = ours;
+    luEnsure(function(){ if(pageOn('rally') && WH.data && !WH.data.error) raRender(); });
+    if(WH.data && !WH.data.error){ raRender(); return; }
+    WH.busy = true; raRender();
+    getJSON('/mp/boards').then(function(d){ WH.busy = false; WH.data = d && d.ok ? { at: d.at, boards: d.boards || [] } : { error: (d && d.error) || 'error' }; if(pageOn('rally')) raRender(); })
+      .catch(function(e){ WH.busy = false; WH.data = { error: e.message }; if(pageOn('rally')) raRender(); });
+  };
+
   // ════════ install ════════
-  after('showPageDirect', function(p){ if(p === 'profile') CR.prOpen(); if(p === 'home') crNavMe(); if(p === 'whale') CR.whOpen(); });
-  after('lg2Apply', function(){ setTimeout(crNavMe, 0); if(location.hash === '#whale') setTimeout(function(){ showPage('whale'); }, 0); });
+  after('showPageDirect', function(p){ if(p === 'profile') CR.prOpen(); if(p === 'home') crNavMe(); if(p === 'whale') CR.whOpen(); if(p === 'rally') CR.raOpen(); });
+  after('lg2Apply', function(){ setTimeout(crNavMe, 0); if(location.hash === '#whale') setTimeout(function(){ showPage('whale'); }, 0); if(location.hash === '#rally') setTimeout(function(){ showPage('rally'); }, 0); });
   after('renderBattleStrategy', function(){ CR.teams(); CR.launchHint(); CR.rlSync(); });
   // Removing a top-20 leader by hand keeps them off until someone taps Add back.
   ['bsRemoveLeaderOverview', 'removeLeader'].forEach(function(n){
@@ -13389,7 +13611,7 @@ function heroGenOf(heroes){
   }
   function landShell(host){
     host.innerHTML = '<span class="rvBeam" aria-hidden="true"></span>'
-      + '<div class="rvLand"><div><div class="rvSubT" data-rv="lbl"></div><div class="rvBig" data-rv="at"></div><div class="rvLandAt" data-rv="land"></div><div style="margin-top:8px" data-rv="live"></div></div>'
+      + '<div class="rvLand"><div><div class="rvSubT" data-rv="lbl"></div><div class="rvBig" data-rv="at"></div><div class="rvLandAt" data-rv="land"></div><div class="rvClk" data-rv="clk"></div><div style="margin-top:8px" data-rv="live"></div></div>'
       + '<div class="rvRing" role="timer" aria-label="Time until landing"><svg viewBox="0 0 140 140" aria-hidden="true"><defs><linearGradient id="rvRgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c56b"></stop><stop offset="1" stop-color="#b8423a"></stop></linearGradient></defs>'
       + '<circle class="rb" cx="70" cy="70" r="58"></circle><circle class="rf" cx="70" cy="70" r="58" style="stroke-dashoffset:0"></circle></svg><div class="rn"><span data-rv="in">--:--</span><small>to landing</small></div></div></div>'
       + '<div data-rv="lanes"></div><div class="rvAxis"><span></span><div><span data-rv="nowAt"></span><span>Landing</span></div><span></span></div>';
@@ -13455,6 +13677,12 @@ function heroGenOf(heroes){
     var q = function(k){ return host.querySelector('[data-rv="' + k + '"]'); };
     // Big number = the clock in UTC, so leaders read the time straight off it; landing time underneath.
     q('lbl').textContent = 'Time now, UTC';
+    // How well this device is matched to the server clock: every viewer is corrected to the same time.
+    var ck = typeof CLK !== 'undefined' ? CLK : null, ckTxt, ckCls;
+    if(ck && ck.ok){ ckTxt = 'Synced to the server clock, within ' + Math.max(1, ck.acc) + ' ms' + (Math.abs(syncSkew) >= 1000 ? '. This device is ' + (Math.abs(syncSkew) / 1000).toFixed(1) + ' s ' + (syncSkew > 0 ? 'behind' : 'ahead') + '; corrected' : ''); ckCls = 'rvClk ok'; }
+    else { ckTxt = 'Syncing the clock with the server...'; ckCls = 'rvClk wait'; }
+    if(q('clk').textContent !== ckTxt){ q('clk').textContent = ckTxt; q('clk').className = ckCls; }
+    if(ck && !ck.busy && Date.now() - ck.at > 60000 && typeof clockSync === 'function') clockSync();
     var nowTxt = typeof s2hms === 'function' ? s2hms(Math.floor(now)) : '';
     if(q('at').textContent !== nowTxt) q('at').textContent = nowTxt;
     var landTxt = (d.name || 'Team') + (d.multi ? ' land at ' : ' lands at ') + '<b>' + (typeof s2hms === 'function' ? s2hms(Math.round(d.land)) : '') + '</b>';
@@ -13777,6 +14005,8 @@ function heroGenOf(heroes){
     after('lg2Finish', wipe);
     stratHead(); msHead();
     setInterval(landTick, 250);
+    // Also on the exact second boundary of the synced clock, so every screen flips the same second together.
+    if(typeof onEachSecond === 'function') onEachSecond(landTick, 'strategy');
     setInterval(homeTick, 1000);
     if(pageOn('home')) homeRender();
   }
@@ -15264,6 +15494,8 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       return json({ ok:true, role: who.role, pid: who.pid, player: d.ok ? d.player : { id: who.pid, name: who.pid } });
     }
 
+    // Server clock for the browsers' precise time sync (no login needed, never cached).
+    if (url.pathname === '/time') return new Response(JSON.stringify({ now: Date.now() }), { headers: { 'Content-Type':'application/json', 'Cache-Control':'no-store', ...cors() } });
     // Transfers (R4/R5 and up): kingdom comparison from the top 100 boards, and our transfer list.
     if (url.pathname.startsWith('/tr/')) {
       const who = await verifyTokenFull(env, bearer(request));
