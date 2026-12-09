@@ -10014,6 +10014,23 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .sqPick input{display:block;width:100%;margin-bottom:6px;font:inherit;font-size:16px;color:var(--text,#f3e9d8);background:var(--rvWell,rgba(13,10,8,.6));border:1px solid var(--rvLine2,rgba(217,166,72,.3));border-radius:9px;padding:7px 10px}
 .sqPick .taSm{margin-top:6px}
 .taEdit .swHandle{fill:rgba(255,243,196,.12);stroke:#fff3c4;stroke-width:2;stroke-dasharray:6 5;pointer-events:none}
+/* Swordland: attendance register removed; Undercellars grey; saved plans */
+#attSec-sw > .card,#swPanel-register,#swPanel-summary{display:none!important}
+.swGrey image{filter:grayscale(1) brightness(.92)}
+.svBar{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
+.svActs,.svForm,.svView,.svList{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.svForm label{display:flex;align-items:center;gap:8px;font-size:13px;color:#a89a82}
+.svForm input{padding:7px 10px;border-radius:8px;border:1px solid #4a3c2a;background:#1a130d;color:#f0e3c8;font:inherit;font-size:14px}
+.svForm input[data-f="svname"]{width:220px}
+.svView{padding:10px 14px;border-radius:12px;border:1px solid rgba(217,166,72,.5);background:rgba(217,166,72,.08)}.svView span{margin-right:6px}
+.svChip{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;padding:6px 12px;border-radius:10px;border:1px solid #4a3c2a;background:#1d150f;color:#f0e3c8;cursor:pointer;font:inherit;line-height:1.25}
+.svChip small{color:#a89a82;font-size:11px}.svChip.on,.svChip:hover{border-color:#d9a648}
+.taSm.warn{border-color:#e0533d;color:#ffb3a8}
+.taEmptyS{color:#a89a82;font-size:13px}
+.sqNotes{display:flex;flex-direction:column;gap:4px;margin:8px 0 4px;font-size:12px;color:#a89a82}
+.sqNotes textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:52px;padding:7px 10px;border-radius:8px;border:1px solid #4a3c2a;background:#1a130d;color:#f0e3c8;font:inherit;font-size:13px}
+.sqNotesR{margin:8px 0 4px;font-size:13px;color:#e9dcc4;white-space:pre-wrap}.sqNotesR span{display:block;font-size:12px;color:#a89a82}
+.svCopy{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 /* Transfers */
 #page-transfers .trCard{padding:16px}
 .trBar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}
@@ -13048,8 +13065,18 @@ function heroGenOf(heroes){
     function adj(a, b){ return C.edges ? !!(ADJ[a] && ADJ[a][b]) : a !== b; }
     function nm(id){ return C.short(id); }
     function bName(id){ var n = N[id]; return n ? C.long(id, C.types[n.t].n) : id; }
-    function canEdit(){ return typeof isR4R5 === 'function' && isR4R5() && (isAdm() || P.tag === myTag()); }
-    function plan(){ var p = P.plan[P.tag]; if(!p) p = P.plan[P.tag] = { side: C.sides[0][0], L: {} }; if(!p.L) p.L = {}; return p; }
+    function canEditReal(){ return typeof isR4R5 === 'function' && isR4R5() && (isAdm() || P.tag === myTag()); }
+    function canEdit(){ return !P.view && canEditReal(); }
+    function real(){ var p = P.plan[P.tag]; if(!p) p = P.plan[P.tag] = { side: C.sides[0][0], L: {} }; if(!p.L) p.L = {}; return p; }
+    // Saved plans (Swordland): a named, dated copy of every legion and phase; viewed read-only in the same map
+    var VIEWC = { id: null, p: null };
+    function saves(){ var p = real(); return p.saves || (p.saves = []); }
+    function viewing(){ var sv = P.view ? saves().filter(function(x){ return x.id === P.view; })[0] : null; if(!sv){ P.view = null; return null; } return sv; }
+    function plan(){
+      var sv = viewing(); if(!sv) return real();
+      if(VIEWC.id !== sv.id){ VIEWC = { id: sv.id, p: { side: real().side, L: JSON.parse(JSON.stringify(sv.L || {})) } }; }
+      return VIEWC.p;
+    }
     function teams(){ var p = plan(), l = p.L[P.leg] || (p.L[P.leg] = { teams: [] }); return l.teams; }
     function ph(t){ t.plan = t.plan || {}; return t.plan[P.ph] || (t.plan[P.ph] = { p: [], b: null }); }
     function cur(){ return teams().filter(function(t){ return t.id === P.sel; })[0] || null; }
@@ -13060,7 +13087,7 @@ function heroGenOf(heroes){
     function col(t){ return HOLD && t.kind && KIND[t.kind] ? KIND[t.kind].c : COL[t.c % COL.length]; }
     var HOLD = C.mode === 'hold';   // Swordland: a team holds one building, led by a rally leader
     function others(t){ return t.mem.filter(function(m){ return m !== t.rl; }); }
-    function save(){ var p = plan(); p.at = Date.now(); p.by = (typeof AUTH !== 'undefined' && AUTH.pid) || ''; if(typeof syncQueuePush === 'function') syncQueuePush(); }
+    function save(){ var p = real(); p.at = Date.now(); p.by = (typeof AUTH !== 'undefined' && AUTH.pid) || ''; if(typeof syncQueuePush === 'function') syncQueuePush(); }
     function tags(){
       var s = {}; ROSTER.list.forEach(function(p){ if(p.tag && !p.left) s[p.tag] = 1; }); Object.keys(P.plan).forEach(function(k){ s[k] = 1; });
       if(myTag()) s[myTag()] = 1;
@@ -13083,7 +13110,7 @@ function heroGenOf(heroes){
       });
       (C.photo ? Object.keys(N).sort(function(a, b){ return N[a].y - N[b].y; }) : Object.keys(N)).forEach(function(id){
         var tg = '', n = N[id], ty = C.types[n.t], s = ty.s, own = ts.filter(function(t){ return ph(t).b === id; }), k = c ? ph(c).p.indexOf(id) + 1 : 0;
-        h += '<g class="taN' + (n.side && n.side === ours ? ' us' : '') + (HOLD && C.types[n.t].gather && locked(id) ? ' swGhost' : '') + '" data-n="' + id + '" tabindex="0" role="button" aria-label="' + esc(bName(id)) + '">';
+        h += '<g class="taN' + (n.side && n.side === ours ? ' us' : '') + (HOLD && C.types[n.t].gather && locked(id) ? ' swGhost' : '') + (C.photo && C.types[n.t].gather ? ' swGrey' : '') + '" data-n="' + id + '" tabindex="0" role="button" aria-label="' + esc(bName(id)) + '">';
         var sp = C.photo && C.spr ? C.spr[id] : null;
         if(sp) h += '<image href="' + sp[0] + '" x="' + (n.x + sp[1]) + '" y="' + (n.y + sp[2]) + '" width="' + sp[3] + '" height="' + sp[4] + '"/>';
         else if(!C.photo){ h += '<ellipse class="taB" cx="' + n.x + '" cy="' + (n.y + s * 0.3) + '" rx="' + (s * 0.4) + '" ry="' + (s * 0.13) + '"/>';
@@ -13172,6 +13199,8 @@ function heroGenOf(heroes){
         + '<div class="sqJ"><span class="sqJl">Joiners ' + j.length + '</span>' + j.map(function(id){ return '<span class="sqChip">' + esc(who(id)) + (ed ? '<button data-ta="unjoin" data-pid="' + esc(id) + '" aria-label="Remove ' + esc(who(id)) + '">&times;</button>' : '') + '</span>'; }).join('')
         + (ed && P.addFor !== t.id ? '<button class="taSm sqAdd" data-ta="join">+ Add joiner</button>' : '') + (!j.length && !ed ? '<em>None yet</em>' : '') + '</div>'
         + pick
+        + (ed ? '<label class="sqNotes"><span>Notes</span><textarea data-f="sqnote" data-team="' + esc(t.id) + '" rows="2" maxlength="600" placeholder="For example: hold until 15:00, then join the Swordshrine rally">' + esc(t.notes || '') + '</textarea></label>'
+          : (t.notes ? '<p class="sqNotesR"><span>Notes</span>' + esc(t.notes) + '</p>' : ''))
         + (ed ? '<div class="taRow"><button class="taSm" data-ta="clear">Clear building</button><button class="taSm" data-ta="del">Remove squad</button></div>' : '')
         + '</article>';
     }
@@ -13197,10 +13226,52 @@ function heroGenOf(heroes){
     }
     function legend(){ return Object.keys(C.types).filter(function(k){ return C.img[k]; }).map(function(k){ return '<span><img src="' + C.img[k] + '" alt="">' + esc(C.types[k].n) + '</span>'; }).join(''); }
     function tipsHTML(){
+      if(C.noTips) return '';
       return '<section class="taTips"><h3>Tips and tricks</h3><div class="taTipG">' + C.tips.map(function(g){
         return '<div class="taTip"><h4>' + esc(g[0]) + '</h4><ul>' + g[1].map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
       }).join('') + '</div><p class="taSrc">' + esc(C.tipSrc) + '</p></section>';
     }
+    function savesBar(){
+      var L = saves().slice().sort(function(a, b){ return (b.date || '').localeCompare(a.date || '') || b.at - a.at; }), ed = canEditReal(), sv = viewing(), h = '<div class="svBar">';
+      if(sv){
+        h += '<div class="svView"><span>Viewing saved plan <b>' + esc(sv.name) + '</b>, ' + esc(svDate(sv.date)) + '</span><button class="taSm" data-ta="svback">Back to the current plan</button>'
+          + (ed ? '<button class="taSm gold" data-ta="svload">Load into the current plan</button><button class="taSm' + (P.svDel === sv.id ? ' warn' : '') + '" data-ta="svdel">' + (P.svDel === sv.id ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>';
+      } else if(P.svForm){
+        h += '<div class="svForm"><label>Name<input data-f="svname" value="' + esc(P.svForm.name) + '" placeholder="Swordland week 3" maxlength="40"></label><label>Date<input type="date" data-f="svdate" value="' + esc(P.svForm.date) + '"></label>'
+          + '<button class="taSm gold" data-ta="svok">Save</button><button class="taSm" data-ta="svcx">Cancel</button></div>';
+      } else if(ed){
+        h += '<div class="svActs"><button class="taSm gold" data-ta="svnew">Save plan</button><button class="taSm' + (P.svReset ? ' warn' : '') + '" data-ta="svreset">' + (P.svReset ? 'Tap again to clear every legion and phase' : 'Reset plan') + '</button></div>';
+      }
+      h += '<div class="svCopy"><button class="taSm" data-ta="svcopy">Copy plan as text</button><span class="taEmptyS">' + (sv ? 'Copies this saved plan' : 'Both legions, every phase, players and notes') + '</span></div>';
+      h += '<div class="svList"><span class="taLbl">Saved plans</span>' + (L.length ? L.map(function(x){ return '<button class="svChip' + (sv && sv.id === x.id ? ' on' : '') + '" data-ta="svopen" data-sv="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><small>' + esc(svDate(x.date)) + '</small></button>'; }).join('') : '<span class="taEmptyS">None yet' + (ed ? '. Save the plan to keep a copy with a name and date.' : '.') + '</span>') + '</div>';
+      return h + '</div>';
+    }
+    // The whole plan as plain text: both legions, every phase, players and notes
+    function planText(){
+      var NL = String.fromCharCode(10), sv = viewing(), p = plan(), out = [];
+      out.push(C.title.replace(/ battlefield$/, '') + ' plan, ' + P.tag + (sv ? ', saved plan ' + sv.name + ' (' + svDate(sv.date) + ')' : ''));
+      ['1', '2'].forEach(function(lg){
+        var ts = ((p.L || {})[lg] || {}).teams || [];
+        out.push(''); out.push('LEGION ' + lg + (ts.length ? '' : ': no squads'));
+        ['atk', 'hold', 'def', 'gat'].forEach(function(k){
+          ts.filter(function(t){ return (t.kind || 'atk') === k; }).forEach(function(t){
+            var lead = t.kind === 'gat' ? 'Leader' : 'Rally leader', j = others(t).map(who);
+            out.push(''); out.push(t.name + (HOLD && KIND[k] && String(t.name).indexOf(KIND[k].n) !== 0 ? ' (' + KIND[k].n + ')' : ''));
+            if(HOLD) out.push('  ' + lead + ': ' + (t.rl ? who(t.rl) : 'not set'));
+            out.push('  ' + (HOLD ? 'Joiners' : 'Players') + ': ' + (j.length ? j.join(', ') : (HOLD ? 'none' : t.mem.map(who).join(', ') || 'none')));
+            out.push('  ' + C.phases.map(function(f){ var q = (t.plan || {})[f[0]] || {}; return f[1] + ': ' + (q.b ? bName(q.b) : (q.p && q.p.length ? q.p.map(nm).join(' > ') : '-')); }).join(' | '));
+            if(t.notes) out.push('  Notes: ' + t.notes);
+          });
+        });
+      });
+      return out.join(NL);
+    }
+    function copyText(txt){
+      var ok = function(){ if(typeof toast === 'function') toast('Plan copied. Paste it anywhere.'); };
+      var fb = function(){ var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'absolute'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch(e){} ta.remove(); };
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fb); else fb();
+    }
+    function svDate(d){ if(!d) return '-'; var t = Date.parse(d + 'T00:00:00Z'); if(!t) return d; var x = new Date(t); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getUTCMonth()] + ' ' + x.getUTCFullYear(); }
     function seg(items, val, attr){ return '<span class="taSeg">' + items.map(function(x){ return '<button data-' + attr + '="' + esc(x[0]) + '" class="' + (x[0] === val ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</span>'; }
 
     function render(){
@@ -13212,10 +13283,10 @@ function heroGenOf(heroes){
       el.innerHTML = (C.notice || '') + '<div class="taBar">'
         + (isAdm() ? '<label class="taLbl">Alliance <select data-f="tag">' + tags().map(function(t){ return '<option' + (t === P.tag ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label>' : '<span class="taLbl">Alliance <b>' + esc(P.tag) + '</b></span>')
         + '<span class="taLbl">Legion ' + seg([['1', 'Legion 1'], ['2', 'Legion 2']], P.leg, 'leg') + '</span>'
-        + '<span class="taLbl">We are ' + seg(C.sides, p.side, 'side') + '</span>'
+        + (C.noSide ? '' : '<span class="taLbl">We are ' + seg(C.sides, p.side, 'side') + '</span>')
         + '<span class="taLbl">Phase ' + seg(C.phases, P.ph, 'ph') + '</span>'
         + '<span class="taBy">' + esc(by) + (ed ? '' : ' · view only') + (isAdm() ? ' <button class="taSm' + (P.edit ? ' gold' : '') + '" data-ta="ledit">' + (P.edit ? 'Done moving' : 'Move buildings') + '</button>' : '') + '</span></div>'
-        + '<div class="taGrid"><div><div class="taMap ' + C.id + 'Map" style="aspect-ratio:' + C.vw + '/' + C.vh + ';--ar:' + (C.vh / C.vw).toFixed(4) + '"><svg' + (P.edit ? ' class="taEdit"' : '') + ' viewBox="' + C.view + '" aria-label="' + esc(C.title) + '">' + mapSVG() + '</svg></div><div class="taHint">' + hint() + '</div></div>'
+        + (C.saves ? savesBar() : '') + '<div class="taGrid"><div><div class="taMap ' + C.id + 'Map" style="aspect-ratio:' + C.vw + '/' + C.vh + ';--ar:' + (C.vh / C.vw).toFixed(4) + '"><svg' + (P.edit ? ' class="taEdit"' : '') + ' viewBox="' + C.view + '" aria-label="' + esc(C.title) + '">' + mapSVG() + '</svg></div><div class="taHint">' + hint() + '</div></div>'
         + (HOLD ? squadPanel(ed) : '<aside class="taPanel"><div class="taPh"><h3>Teams</h3><span>' + ts.length + (ts.length === 1 ? ' team, ' : ' teams, ') + ts.reduce(function(a, t){ return a + t.mem.length; }, 0) + ' players</span>' + (ed && !P.draft ? '<button class="taBtn sm" data-ta="new">New team</button>' : '') + '</div>'
         + draftBox() + (ts.length ? ts.map(function(t){ return teamCard(t, ed); }).join('') : (P.draft ? '' : '<p class="taEmpty">' + (ed ? 'Make a team, pick its players, then ' + C.drawWord + ' on the map.' : 'No teams planned yet.') + '</p>')) + '</aside>') + '</div>'
         + '<section class="taSum"><h3>Plan for ' + esc(phName()) + '</h3>' + summary() + '<div class="taLeg">' + legend() + '</div><p class="taSrc">' + esc(C.mapNote) + '</p></section>' + tipsHTML();
@@ -13257,6 +13328,17 @@ function heroGenOf(heroes){
       else if(a === 'jpick' && c){ var jp = b.getAttribute('data-pid'); if(c.mem.indexOf(jp) < 0){ c.mem.push(jp); save(); } }
       else if(a === 'unjoin' && c){ var up = b.getAttribute('data-pid'), ui = c.mem.indexOf(up); if(ui >= 0 && up !== c.rl){ c.mem.splice(ui, 1); save(); } }
       else if(a === 'ledit'){ P.edit = !P.edit; }
+      else if(a === 'svnew'){ P.svForm = { name: '', date: new Date().toISOString().slice(0, 10) }; P.svReset = false; }
+      else if(a === 'svcx'){ P.svForm = null; }
+      else if(a === 'svcopy'){ P.lastText = planText(); copyText(P.lastText); }
+      else if(a === 'svok' && canEditReal()){ var fm = P.svForm || {}, nmv = String(fm.name || '').trim().slice(0, 40) || 'Plan ' + (saves().length + 1);
+        saves().push({ id: 's' + Date.now().toString(36), name: nmv, date: fm.date || new Date().toISOString().slice(0, 10), at: Date.now(), by: (typeof AUTH !== 'undefined' && AUTH.pid) || '', L: JSON.parse(JSON.stringify(real().L || {})) });
+        P.svForm = null; save(); if(typeof toast === 'function') toast('Plan saved as ' + nmv + '.'); }
+      else if(a === 'svreset' && canEditReal()){ if(!P.svReset){ P.svReset = true; setTimeout(function(){ if(P.svReset){ P.svReset = false; render(); } }, 4000); } else { P.svReset = false; real().L = {}; P.sel = null; P.draft = null; save(); if(typeof toast === 'function') toast('Plan cleared. Saved plans are kept.'); } }
+      else if(a === 'svopen'){ P.view = b.getAttribute('data-sv'); VIEWC = { id: null, p: null }; P.sel = null; P.draft = null; P.svForm = null; P.svDel = null; P.edit = false; }
+      else if(a === 'svback'){ P.view = null; P.svDel = null; }
+      else if(a === 'svload' && canEditReal()){ var ld = viewing(); if(ld){ real().L = JSON.parse(JSON.stringify(ld.L || {})); P.view = null; save(); if(typeof toast === 'function') toast(ld.name + ' is now the current plan.'); } }
+      else if(a === 'svdel' && canEditReal()){ var dv = viewing(); if(dv){ if(P.svDel !== dv.id) P.svDel = dv.id; else { var ss = saves(); ss.splice(ss.indexOf(dv), 1); P.view = null; P.svDel = null; save(); } } }
       else if(a === 'lreset'){ LAYOUT[C.lk || C.id] = {}; setLayout({}); layoutPush(); }
       else if(a === 'undo' && c){ ph(c).p.pop(); save(); }
       else if(a === 'step3' || a === 'bld') P.step = 3;
@@ -13288,12 +13370,15 @@ function heroGenOf(heroes){
       var a = b.getAttribute('data-ta'); if(a) action(a, b);
     }
     function onInput(e){
+      if(e.target.getAttribute && e.target.getAttribute('data-f') === 'sqnote'){ var nt0 = teams().filter(function(x){ return x.id === e.target.getAttribute('data-team'); })[0]; if(nt0 && canEdit()) nt0.notes = e.target.value.slice(0, 600); return; }
+      var sf = e.target.getAttribute && e.target.getAttribute('data-f'); if(P.svForm && (sf === 'svname' || sf === 'svdate')){ P.svForm[sf === 'svname' ? 'name' : 'date'] = e.target.value; return; }
       if(e.target.getAttribute && e.target.getAttribute('data-f') === 'jq'){ P.jq = e.target.value; var pos = e.target.selectionStart; render(); var f = $(C.id + 'JQ'); if(f){ f.focus(); try { f.setSelectionRange(pos, pos); } catch(x){} } return; }
       var d = P.draft, f = e.target.getAttribute && e.target.getAttribute('data-f'); if(!d || !f || f === 'tag' || f === 'rl') return;
       d[f] = e.target.value;
       if(f === 'q'){ var pos = e.target.selectionStart; render(); var q = $(C.id + 'Q'); if(q){ q.focus(); try { q.setSelectionRange(pos, pos); } catch(x){} } }
     }
     function onChange(e){
+      if(e.target.getAttribute && e.target.getAttribute('data-f') === 'sqnote'){ if(canEdit()) save(); return; }
       if(e.target.getAttribute && e.target.getAttribute('data-f') === 'sqrl'){ var st = teams().filter(function(x){ return x.id === e.target.getAttribute('data-team'); })[0];
         if(st){ var nv = e.target.value; if(st.rl && st.rl !== nv){ var oi = st.mem.indexOf(st.rl); if(oi >= 0) st.mem.splice(oi, 1); } st.rl = nv; if(nv && st.mem.indexOf(nv) < 0) st.mem.unshift(nv); P.sel = st.id; save(); render(); } return; }
       if(P.draft && e.target.getAttribute && e.target.getAttribute('data-f') === 'rl'){ P.draft.rl = e.target.value; return; }
@@ -13422,7 +13507,7 @@ function heroGenOf(heroes){
       merc: { n: 'Mercenary Camp', s: 100, late: 1, pm: '240', p: 'Sends a mercenary strike on an enemy building. Opens at 15:00. First control 1,200, then +240 a minute' }
     },
     phases: [['o', 'Opening 0-15'], ['m', 'From 15:00'], ['e', 'Endgame']],
-    sides: [['B', 'Blue'], ['R', 'Red']], sideLabels: {}, photo: 1, spr: SW_SPR, lk: 'swp',
+    sides: [['B', 'Blue'], ['R', 'Red']], sideLabels: {}, photo: 1, spr: SW_SPR, lk: 'swp', noSide: 1, noTips: 1, saves: 1,
     sideOf: function(){ return ''; }, homeXY: function(s){ return s === 'R' ? { x: 1240, y: 130 } : { x: 100, y: 660 }; },
     short: function(id){ return SWN[id]; }, long: function(id){ return SWN[id]; },
     label: function(id){ return SWL[id] || SWN[id]; }, labelBelow: function(){ return true; },
@@ -13514,7 +13599,8 @@ function heroGenOf(heroes){
     if(!window.KE_ON && !adm() && pageOn('scout') && typeof showPage === 'function') showPage('home');
   }
   // The KvK tab is there for everyone while an enemy is set, and for admins from 1 day before the KvK.
-  function avail(){ var w = KE.d && KE.d.window; return on() || !!(adm() && w && w.open); }
+  function avail(){ return on() || (adm() && !!(KE.d && KE.d.window)); }
+  function open(){ var w = KE.d && KE.d.window; return !!(w && w.open); }
   // ── growth: whale score now vs when the enemy was set, top 100 of each kingdom ──
   function grow(base, last){
     if(!base || !last || !window.CR || !CR.whale) return null;
@@ -13586,6 +13672,8 @@ function heroGenOf(heroes){
       + (V ? '<div class="sc2HeroR"><div><div class="sc2K">THREAT</div><div class="sc2Verdict" style="color:' + V.col + '">' + V.label + '</div></div></div>' : '') + '</div>';
   }
   function kvkView(){
+    var w = KE.d.window;
+    if(!on() && !open()) return '<div class="bstatCard"><div class="lkEmpty">The KvK tab opens ' + esc(when(w.from)) + ', 1 day before Prep Day 1 (' + esc(day(w.day1)) + '). Then you can set the enemy here, and everyone sees it until the KvK ends, ' + esc(when(w.to)) + '.</div></div>';
     return '<div id="keBox"></div>' + (on() ? status() + banner() + growCard()
       : '<div class="bstatCard"><div class="lkEmpty">No KvK enemy set yet. Set it above; everyone then sees it here.</div></div>');
   }
@@ -13600,7 +13688,7 @@ function heroGenOf(heroes){
     tab(); lede();
     var tabs = $('sc2Tabs'), head = $('sc2Head'), body = $('sc2Body'); if(!tabs || !body) return;
     if(!avail()){ if(SC2.view === 'kvk') SC2.view = 'overview'; return; }
-    if(!adm() || (!SC2.data && SC2.view !== 'kvk' && !KE.picked)) SC2.view = 'kvk';
+    if(!adm() || (!SC2.data && SC2.view !== 'kvk' && !KE.picked && (on() || open()))) SC2.view = 'kvk';
     tabs.insertAdjacentHTML('afterbegin', tabBtn());
     if(!adm()) tabs.querySelectorAll('[data-sc="view"]').forEach(function(t){ t.remove(); });
     if(SC2.view !== 'kvk') return;
