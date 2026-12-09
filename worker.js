@@ -10013,6 +10013,7 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .sqAdd{border-style:dashed}.sqPick{margin-top:8px;padding:8px;border-radius:10px;border:1px dashed var(--rvLine2,rgba(217,166,72,.3))}
 .sqPick input{display:block;width:100%;margin-bottom:6px;font:inherit;font-size:16px;color:var(--text,#f3e9d8);background:var(--rvWell,rgba(13,10,8,.6));border:1px solid var(--rvLine2,rgba(217,166,72,.3));border-radius:9px;padding:7px 10px}
 .sqPick .taSm{margin-top:6px}
+.taEdit .swHandle{fill:rgba(255,243,196,.12);stroke:#fff3c4;stroke-width:2;stroke-dasharray:6 5;pointer-events:none}
 /* Transfers */
 #page-transfers .trCard{padding:16px}
 .trBar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}
@@ -13050,20 +13051,21 @@ function heroGenOf(heroes){
         h += '<path d="M0 0 L-12 -7 L-12 7Z" fill="' + esc(col(t)) + '" opacity="' + (on ? 1 : 0.35) + '" transform="translate(' + (L.x - Math.cos(ang) * rr).toFixed(1) + ' ' + (L.y - Math.sin(ang) * rr).toFixed(1) + ') rotate(' + (ang * 180 / Math.PI).toFixed(1) + ')"/>';
       });
       Object.keys(N).forEach(function(id){
-        var n = N[id], ty = C.types[n.t], s = ty.s, own = ts.filter(function(t){ return ph(t).b === id; }), k = c ? ph(c).p.indexOf(id) + 1 : 0;
+        var tg = '', n = N[id], ty = C.types[n.t], s = ty.s, own = ts.filter(function(t){ return ph(t).b === id; }), k = c ? ph(c).p.indexOf(id) + 1 : 0;
         h += '<g class="taN' + (n.side && n.side === ours ? ' us' : '') + (HOLD && C.types[n.t].gather && locked(id) ? ' swGhost' : '') + '" data-n="' + id + '" tabindex="0" role="button" aria-label="' + esc(bName(id)) + '">';
         if(!C.photo){ h += '<ellipse class="taB" cx="' + n.x + '" cy="' + (n.y + s * 0.3) + '" rx="' + (s * 0.4) + '" ry="' + (s * 0.13) + '"/>';
         h += '<image href="' + C.img[n.t] + '" x="' + (n.x - s / 2) + '" y="' + (n.y - s * 0.66) + '" width="' + s + '" height="' + s + '"/>'; }
         h += '<circle cx="' + n.x + '" cy="' + (n.y - s * 0.1) + '" r="' + (s * 0.45) + '" fill="transparent"/>';
+        if(C.photo && P.edit) h += '<circle class="swHandle" cx="' + n.x + '" cy="' + (n.y - s * 0.1) + '" r="' + (s * 0.45) + '"/>';
         if(HOLD){
           // in-game look: green points a minute and the building name plate always; the rally leader rides a bubble above the building
           var hold = own[0], pm = C.types[n.t].pm, py = n.y + s * 0.34, lk = locked(id);
           var gth = C.types[n.t].gather;
           if(lk && !gth) h += '<g class="swDome"><circle cx="' + n.x + '" cy="' + (n.y - s * 0.12) + '" r="' + (s * 0.62) + '"/><path d="M' + (n.x - s * 0.4) + ' ' + (n.y - s * 0.4) + ' A' + (s * 0.5) + ' ' + (s * 0.5) + ' 0 0 1 ' + (n.x + s * 0.05) + ' ' + (n.y - s * 0.68) + '"/></g>';
           if(gth && lk){ h += '</g>'; return; }   // not there yet: only the faded picture
-          tags += '<text class="swPm' + (lk ? ' lk' : '') + '" x="' + n.x + '" y="' + (py + 14) + '">' + (lk ? (gth ? 'Appears 15:00' : 'Opens 15:00') : (gth ? 'Gather' : (pm ? '+' + pm + '/m' : ''))) + '</text>';
+          tg += '<text class="swPm' + (lk ? ' lk' : '') + '" x="' + n.x + '" y="' + (py + 14) + '">' + (lk ? (gth ? 'Appears 15:00' : 'Opens 15:00') : (gth ? 'Gather' : (pm ? '+' + pm + '/m' : ''))) + '</text>';
           var plate = C.label(id), pw = Math.max(64, plate.length * 9.4 + 22), ty = py + 22;
-          tags += '<g class="swPlate' + (hold ? ' held' : '') + '"><rect x="' + (n.x - pw / 2) + '" y="' + ty + '" width="' + pw + '" height="24" rx="5"' + (hold ? ' stroke="' + esc(col(hold)) + '"' : '') + '/><text x="' + n.x + '" y="' + (ty + 17) + '">' + esc(plate) + '</text></g>';
+          tg += '<g class="swPlate' + (hold ? ' held' : '') + '"><rect x="' + (n.x - pw / 2) + '" y="' + ty + '" width="' + pw + '" height="24" rx="5"' + (hold ? ' stroke="' + esc(col(hold)) + '"' : '') + '/><text x="' + n.x + '" y="' + (ty + 17) + '">' + esc(plate) + '</text></g>';
           own.forEach(function(t, i){
             var bt = (t.rl ? who(t.rl) : t.name), bw = Math.max(70, bt.length * 11.5 + 30), bx = n.x - bw / 2 + (i - (own.length - 1) / 2) * (bw + 6), by = C.photo ? Math.max(4, n.y - s * 0.5 - 38) : n.y - s * 0.66 - 44;
             bubs += '<g class="swBub' + (c && t.id !== P.sel ? ' dim' : '') + '" style="animation-delay:-' + ((n.x * 7 + i * 300) % 1600) + 'ms"><rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="32" rx="16" fill="' + esc(col(t)) + '"/>'
@@ -13073,6 +13075,7 @@ function heroGenOf(heroes){
           h += C.labelBelow(id) ? '<text class="taL" x="' + n.x + '" y="' + (n.y + s * 0.5 + 10) + '">' + esc(C.label(id)) + '</text>' : '<text class="taL" x="' + n.x + '" y="' + (n.y - s * 0.66 - 1) + '">' + esc(C.label(id)) + '</text>';
           own.forEach(function(t, i){ h += '<g transform="translate(' + (n.x + s * 0.28 + i * 12) + ' ' + (n.y - s * 0.62) + ')"><path d="M0 0V20" stroke="#f3e9d8" stroke-width="2"/><path d="M1 0H17L13 6L17 12H1Z" fill="' + esc(col(t)) + '"/></g>'; });
         }
+        if(P.edit) h += tg; else tags += tg;
         if(k && ed) h += '<circle cx="' + (n.x - s * 0.32) + '" cy="' + (n.y - s * 0.42) + '" r="8.5" fill="' + esc(col(c)) + '"/><text class="taK" x="' + (n.x - s * 0.32) + '" y="' + (n.y - s * 0.42 + 3.5) + '">' + k + '</text>';
         h += '</g>';
       });
