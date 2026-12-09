@@ -11742,7 +11742,7 @@ function heroGenOf(heroes){
     if(done) (LU.wait || (LU.wait = [])).push(done);
     if(LU.loading) return;
     LU.loading = true;
-    var fin = function(){ LU.loading = false; LU.loaded = true; var w = LU.wait || []; LU.wait = []; w.forEach(function(f){ try { f(); } catch(e){} }); };
+    var fin = function(){ LU.loading = false; LU.loaded = true; LU.at = Date.now(); var w = LU.wait || []; LU.wait = []; w.forEach(function(f){ try { f(); } catch(e){} }); };
     getJSON('/mp/lineups').then(function(d){ if(d && d.ok && d.lineups){ Object.keys(d.lineups).forEach(function(k){ if(!LU.map[k] || num(d.lineups[k].at) > num(LU.map[k].at)) LU.map[k] = d.lineups[k]; }); LU.n++; } fin(); })
       .catch(fin);
   }
@@ -12888,6 +12888,7 @@ function heroGenOf(heroes){
     if(!root._ra){ root._ra = true; root.addEventListener('click', raClick); root.addEventListener('change', raChange); }
     var ours = typeof SC2 !== 'undefined' && SC2.ours && SC2.ours.boards && SC2.ours.boards.length ? SC2.ours : null;
     if(ours && (!WH.data || WH.data.error || num(ours.at) > num(WH.data.at))) WH.data = ours;
+    if(LU.loaded && !LU.loading && Date.now() - (LU.at || 0) > 30000) LU.loaded = false;   // lineups checked elsewhere (Lookup, Scout) since the last read
     luEnsure(function(){ if(pageOn('rally') && WH.data && !WH.data.error) raRender(); });
     if(WH.data && !WH.data.error){ raRender(); return; }
     WH.busy = true; raRender();
@@ -14306,7 +14307,7 @@ function mpEquipIcon(id){ return /^[0-9]{4,10}$/.test(String(id == null ? '' : i
 // Full player card, on demand (rally leader+, or your own), cached 2 h. v2 = MightPulse player-page layout.
 async function mpPlayerCard(env, pid){
   const cached = await kvJson(env, MPC.player + pid);
-  if (cached && cached.v === 2){ const l = await kvJson(env, MP_LINEUPS); if (!l || !l[String(pid)]) await mpLineupSave(env, pid, cached); return cached; }
+  if (cached && cached.v === 2){ const l = await kvJson(env, MP_LINEUPS), o = l && l[String(pid)]; if (!o || !(o.h || []).some(function(x){ return x[6]; })) await mpLineupSave(env, pid, cached); return cached; }
   const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base,heroes,ranks,gov_gear,troops');
   const p = d.player || {}, al = p.alliance || {}, rk = d.ranks || {}, tr = d.troops || (d.player && d.player.troops) || null;
   const T = function(t){ return t ? { tier: t.tier || null, tg: t.truegold ? (t.truegold_level || 0) : null } : null; };
