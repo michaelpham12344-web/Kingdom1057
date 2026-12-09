@@ -6993,6 +6993,7 @@ function enterApp(role) {
   if(atTab) atTab.style.display = (isRally || isR4 || isAdm) ? '' : 'none';
   // Enemy Scout + Admin — admin only
   ['tabScout','tabAdmin','navSepAdmin'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = isAdm ? '' : 'none'; });
+  if (window.KE_ON) { const ksT = document.getElementById('tabScout'); if (ksT) ksT.style.display = ''; }
   const kdTab = document.getElementById('tabKingdom');
   if(kdTab) kdTab.style.display = '';
   const lkTab = document.getElementById('tabLookup');
@@ -7018,7 +7019,7 @@ function showPageDirect(p) {
   if (p === 'swordland' || p === 'trialliance') { ATT_TYPE = p === 'swordland' ? 'sw' : 'ta'; p = 'attendance'; }
   if (p === 'lookup' && !isRallyLeader()) { if (typeof toast === 'function') toast('Lookup is for leaders.'); return; }
   if (p === 'transfers' && !isR4R5()) { if (typeof toast === 'function') toast('Transfers is for R4/R5.'); return; }
-  if (ADMIN_ONLY_PAGES.indexOf(p) >= 0 && !isAdmin()) {
+  if (ADMIN_ONLY_PAGES.indexOf(p) >= 0 && !isAdmin() && !(p === 'scout' && window.KE_ON)) {
     if (typeof toast === 'function') toast('That section is admin-only.');
     return;
   }
@@ -10064,6 +10065,34 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 @keyframes trShine{from{background-position:120% 0}to{background-position:-130% 0}}
 @media (prefers-reduced-motion:reduce){#trTabList{animation:none}}
 .trView{margin:0 0 6px}
+/* KvK enemy on Enemy Scout */
+.keMember .sc2Form,.keMember #sc2Recent,.keMember [data-sc="fresh"],.keMember [data-sc2x="luRun"],.keMember [data-sc2x="line"]{display:none!important}
+.keStatus{flex-wrap:wrap;gap:10px 22px}.keStatus b{color:#f0d9a8}.keMute{color:#a89a82}.keErr{color:#ff9a8e}
+.keStatus .bstatBtnGhost{margin-left:auto}
+.keSet{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;padding:16px 20px;margin:0 0 16px;border:1px solid rgba(217,166,72,.45)}
+.keSetT{flex:1 1 340px}.keSetT b{font-size:16px}.keSetT p{margin:2px 0 0;color:#c9b99c;font-size:13px}
+.keForm{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.keForm label,.kvkRow label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#a89a82}
+.keForm input,.kvkRow input{width:120px;padding:9px 12px;border-radius:8px;border:1px solid #4a3c2a;background:#1a130d;color:#f0e3c8;font:600 15px var(--mono,monospace)}
+.kvkRow input{width:auto;font-family:inherit}
+.keMsg{flex-basis:100%;font-size:13px;color:#c9b99c;min-height:0}.keMsg:empty{display:none}
+.keGrow{padding:20px 22px;margin:0 0 18px}
+.keGH{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.keGH h3{margin:0;font-size:19px}.keGH span{color:#a89a82;font-size:13px}
+.keTot{display:flex;flex-wrap:wrap;gap:8px 28px;margin:10px 0 14px;font-size:14px}.keTot b{font-family:var(--mono,monospace)}
+.keTot .e,.keSide.e,.keG.e{color:#ff9a8e}.keTot .o,.keSide.o,.keG.o{color:#6fe0a5}
+.keCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:26px;margin-bottom:12px}
+.keSide{font-weight:600;margin-bottom:4px}
+.keRow{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(40px,90px) 74px 52px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.05)}
+.keRk{color:#a89a82;text-align:right;font-variant-numeric:tabular-nums}
+.keNm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.keNm small{color:#a89a82}
+.keBar{height:8px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden}.keBar i{display:block;height:100%}.keBar i.e{background:#ff9a8e}.keBar i.o{background:#6fe0a5}
+.keG{font:600 13px var(--mono,monospace);text-align:right}.keP{font-size:12px;color:#a89a82;text-align:right}
+.keNone{color:#a89a82;font-size:14px;padding:8px 0}
+.keFoot{margin:12px 0 0;color:#a89a82;font-size:12px}
+.keBack{border-color:rgba(255,154,142,.5)!important;color:#ff9a8e!important}
+.kvkDates{margin:0 0 16px}.kvkDates p{font-size:13px;margin:2px 0 12px}
+.kvkRow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+@media (max-width:600px){.keRow{grid-template-columns:20px minmax(0,1fr) 64px 42px}.keBar{display:none}}
 </style>
 <script id="mxJS">
 (function(){
@@ -12052,7 +12081,7 @@ function heroGenOf(heroes){
       ['WHALES TOP 20', none ? '-' : big(es.avg20), os && O.m.parts ? big(os.avg20) : '-', 'average whale score, best 20'],
       ['ACTIVE 7 DAYS', E.active, O ? O.active : '-', 'players active in the last 7 days'],
       ['ACTIVE 30 DAYS', num(E.ov.active_30d) ? num(E.ov.active_30d).toLocaleString('en-US') : '-', O && num(O.ov.active_30d) ? num(O.ov.active_30d).toLocaleString('en-US') : '-', 'players active in the last 30 days']];
-    var tgv = function(t){ return t && t.checked ? t.tg8 + ' of ' + t.checked : 'none checked'; }, tcv = function(t){ return t && t.tcBoard ? t.tc8 + (t.tcCapped ? '+' : '') : '-'; };
+    var tgv = function(t){ return t && t.checked ? t.tg8 + ' of ' + t.checked : '-'; }, tcv = function(t){ return t && t.tcBoard ? t.tc8 + (t.tcCapped ? '+' : '') : '-'; };
     if((E.tg && (E.tg.checked || E.tg.tcBoard)) || (O && O.tg && (O.tg.checked || O.tg.tcBoard))) grades.splice(3, 0, ['TG8 TROOPS', tgv(E.tg), O ? tgv(O.tg) : '-', 'players with TG8 troops, out of those whose card we loaded (Check lineups). Town Centers at TG8: ' + tcv(E.tg) + ' vs ' + (O ? tcv(O.tg) : '-')]);
     if(E.rt.avg || (O && O.rt && O.rt.avg)) grades.splice(3, 0, ['RALLY COMBAT TOP 20', E.rt.avg ? big(E.rt.avg) : '-', O && O.rt && O.rt.avg ? big(O.rt.avg) : '-', 'average rally combat score, best 20 <button class="rvLink crWhLink" data-sc2x="rally">How it works</button>']);
     var g = '<div class="bstatCard"><div class="bstatCardT">Threat read <span class="bstatHint">from their boards</span></div>' + vsBanner() + lineEditor(line, !(SCX.line > 0))
@@ -13454,6 +13483,174 @@ function heroGenOf(heroes){
     attType._ta = true;
   }
 })();
+
+// ════════ KvK ENEMY: the admin sets the enemy kingdom; everyone sees it on Enemy Scout during the KvK ════════
+(function(){
+  var KE = window.KE = { d: null, busy: false, at: 0 };
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function num(v){ v = Number(v); return isFinite(v) ? v : 0; }
+  function big(v){ v = num(v); var a = Math.abs(v); return a >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(v / 1e3) + 'K' : String(Math.round(v)); }
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function hm(t){ var d = new Date(t); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
+  function day(t){ var d = new Date(t); return WD[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; }
+  function when(t){ return day(t) + ', ' + hm(t) + ' UTC'; }
+  function left(ms){ ms = Math.max(0, ms); var h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return (h ? h + 'h ' : '') + m + 'm'; }
+  function adm(){ return typeof isAdmin === 'function' && isAdmin(); }
+  function nowT(){ return typeof nowSync === 'function' ? nowSync() : Date.now(); }
+  function get(path, opt){ return fetch(path, Object.assign({ headers: stateHeaders({ 'Content-Type': 'application/json' }) }, opt || {})).then(function(r){ return r.json(); }); }
+  function wrap(name, fn){ var o = window[name]; if(typeof o !== 'function') return; window[name] = function(){ return fn.call(this, o, arguments); }; }
+  function on(){ return !!(KE.d && KE.d.active && KE.d.rec); }
+
+  // Load the enemy (and the window); members get the Enemy Scout tab while it is on.
+  KE.load = function(done){
+    if(KE.busy) return; KE.busy = true;
+    get('/kvk/enemy').then(function(d){ KE.busy = false; KE.at = Date.now(); KE.d = d && d.ok ? d : null; tab(); if(done) done(); })
+      .catch(function(){ KE.busy = false; if(done) done(); });
+  };
+  function tab(){
+    window.KE_ON = on();
+    var t = $('tabScout'); if(t && !adm()) t.style.display = window.KE_ON ? '' : 'none';
+    var pg = $('page-scout'); if(pg) pg.classList.toggle('keMember', window.KE_ON && !adm());
+    if(!window.KE_ON && !adm() && pg && pg.classList.contains('active') && typeof showPage === 'function') showPage('home');
+  }
+  // Show the enemy in Enemy Scout, unless the admin is looking at another kingdom.
+  function apply(){
+    if(!on() || SC2.manual) return false;
+    var r = KE.d.rec;
+    SC2.data = r.last.enemy; SC2.ours = r.last.ours || SC2.ours; SC2.kid = String(r.kid); SC2.ke = true; SC2.meta = { cached: true };
+    return true;
+  }
+
+  // ── growth: whale score now vs when the enemy was set, top 100 of each kingdom ──
+  function grow(base, last){
+    if(!base || !last || !window.CR || !CR.whale) return null;
+    var mb = CR.whale.model(base), ml = CR.whale.model(last); if(!mb || !ml) return null;
+    var top = ml.list.filter(function(p){ return p.whale > 0; }).slice().sort(function(a, b){ return b.whale - a.whale; }).slice(0, 100);
+    var rows = [], fresh = 0;
+    top.forEach(function(p){ var b = mb.map[p.id]; if(!b || !(b.whale > 0)){ fresh++; return; } rows.push({ n: p.n, t: p.t, now: p.whale, g: p.whale - b.whale }); });
+    rows.sort(function(a, b){ return b.g - a.g; });
+    return { rows: rows, fresh: fresh, sum: rows.reduce(function(s, r){ return s + r.g; }, 0) };
+  }
+  function growTable(G, cls, all){
+    if(!G || !G.rows.length || !G.rows.some(function(r){ return r.g !== 0; })) return '<div class="keNone">No growth yet. The first update after the enemy was set shows it.</div>';
+    var L = all ? G.rows : G.rows.slice(0, 10), mx = Math.max(1, G.rows[0].g);
+    return L.map(function(r, i){ var base = r.now - r.g, pc = base > 0 ? r.g / base * 100 : 0;
+      return '<div class="keRow"><span class="keRk">' + (i + 1) + '</span><span class="keNm"><b>' + esc(r.n) + '</b>' + (r.t ? ' <small>[' + esc(r.t) + ']</small>' : '') + '</span>'
+        + '<span class="keBar"><i class="' + cls + '" style="width:' + Math.max(0, r.g / mx * 100).toFixed(1) + '%"></i></span><b class="keG ' + cls + '">' + (r.g >= 0 ? '+' : '') + big(r.g) + '</b><span class="keP">' + (r.g >= 0 ? '+' : '') + pc.toFixed(1) + '%</span></div>'; }).join('');
+  }
+  function growCard(){
+    var r = KE.d.rec, A = grow(r.base.enemy, r.last.enemy), B = grow(r.base.ours, r.last.ours), kid = String(r.kid);
+    return '<div class="bstatCard keGrow"><div class="keGH"><h3>Who grew the most</h3><span>whale score growth since the enemy was set, ' + esc(when(r.base.at)) + ', top 100 of each kingdom</span></div>'
+      + '<div class="keTot"><span>K' + esc(kid) + ' total <b class="e">' + (A ? '+' + big(A.sum) : '-') + '</b></span><span>K1057 total <b class="o">' + (B ? '+' + big(B.sum) : '-') + '</b></span></div>'
+      + '<div class="keCols"><div><div class="keSide e">K' + esc(kid) + ' &#183; them</div>' + growTable(A, 'e', KE.all) + '</div><div><div class="keSide o">K1057 &#183; us</div>' + growTable(B, 'o', KE.all) + '</div></div>'
+      + ((A && A.rows.length > 10 && A.sum) || (B && B.rows.length > 10 && B.sum) ? '<button class="bstatBtnGhost" data-ke="all">' + (KE.all ? 'Show top 10' : 'Show all 100') + '</button>' : '')
+      + '<p class="keFoot">Whale score counts research, heroes, pets, masters, governor gear and charms, buildings, island and migrant score; troops are left out. Players new to a top 100 since the enemy was set are not ranked.</p></div>';
+  }
+  // ── status strip: last and next data update ──
+  function status(){
+    var r = KE.d.rec, nx = KE.d.next, now = nowT();
+    return '<div class="sc2Status keStatus"><span><i class="sc2Live"></i>Last data update <b>' + esc(when(r.last.at)) + '</b></span>'
+      + (nx ? '<span>Next data update <b>' + esc(hm(nx)) + ' UTC</b> <span class="rvGoldT mono" data-ke-cd="' + nx + '">in ' + left(nx - now) + '</span></span>' : '<span>No more updates: the KvK ends ' + esc(when(KE.d.window.to)) + '</span>')
+      + '<span class="keMute">Updates at 00:00, 06:00, 12:00 and 18:00 UTC until the KvK ends, ' + esc(day(KE.d.window.to)) + '</span>'
+      + (r.err ? '<span class="keErr">Last update failed: ' + esc(r.err.msg) + '</span>' : '')
+      + (adm() ? '<button class="bstatBtnGhost" data-ke="change">Change enemy</button>' : '') + '</div>';
+  }
+  // ── admin box: set the enemy while the window is open ──
+  function box(){
+    var el = $('keBox'); if(!el) return;
+    var w = KE.d && KE.d.window;
+    if(!adm() || !w || !w.open || (on() && !KE.edit)){ el.innerHTML = ''; return; }
+    var r = on() ? KE.d.rec : null;
+    el.innerHTML = '<div class="bstatCard keSet"><div class="keSetT"><b>KvK enemy</b> <span class="keMute">admin only</span><p>Can be set from 1 day before the KvK until it ends: ' + esc(when(w.from)) + ' to ' + esc(when(w.to))
+      + '. Setting it takes the first snapshot that growth is measured from, and everyone sees the enemy on Enemy Scout.</p></div>'
+      + '<form class="keForm" data-ke="form"><label><span>Kingdom number</span><input id="keKid" inputmode="numeric" autocomplete="off" value="' + esc(r ? r.kid : '') + '" placeholder="924"></label>'
+      + '<button type="submit" class="bstatBtnPrimary" id="keGo">Set as enemy</button>' + (r ? '<button type="button" class="bstatBtnGhost" data-ke="cancel">Cancel</button>' : '') + '</form>'
+      + '<div class="keMsg" id="keMsg"></div></div>';
+  }
+  function setEnemy(kid){
+    kid = String(kid || '').replace(/[^0-9]/g, '');
+    if(!kid){ msg('Enter a kingdom number.'); return; }
+    var b = $('keGo'); if(b){ b.disabled = true; b.textContent = 'Setting...'; }
+    msg('Reading Kingdom ' + kid + ' and ours from MightPulse (2 calls)...');
+    get('/kvk/enemy', { method: 'POST', body: JSON.stringify({ kid: kid }) }).then(function(d){
+      if(!d || !d.ok){ if(b){ b.disabled = false; b.textContent = 'Set as enemy'; } msg('Could not set the enemy: ' + esc((d && d.error) || 'error')); return; }
+      KE.d = d; KE.edit = false; SC2.manual = false; tab(); if(typeof toast === 'function') toast('Kingdom ' + kid + ' is our KvK enemy.');
+      sc2Render();
+    }).catch(function(e){ if(b){ b.disabled = false; b.textContent = 'Set as enemy'; } msg('Could not set the enemy: ' + esc(e.message)); });
+  }
+  // the page intro names the enemy while it is shown
+  function lede(){
+    var el = document.querySelector('#page-scout .sc2Top .rvLede'); if(!el) return;
+    if(el._ke == null) el._ke = el.innerHTML;
+    var r = SC2.ke && on() ? KE.d.rec : null;
+    el.innerHTML = r ? 'Our KvK enemy is <b>Kingdom ' + esc(r.kid) + (r.name ? ', ' + esc(r.name) : '') + '</b>. Both kingdoms update automatically 4 times a day, so everyone sees the same numbers.' : el._ke;
+  }
+  function msg(t){ var m = $('keMsg'); if(m) m.innerHTML = t; }
+
+  function install(){
+    var pg = $('page-scout');
+    if(pg && !$('keBox')){ var bx = document.createElement('div'); bx.id = 'keBox'; var hd = $('sc2Head'); if(hd) hd.parentNode.insertBefore(bx, hd); }
+    if(pg && !pg._ke){ pg._ke = true;
+      pg.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-ke]'); if(!b) return; var a = b.getAttribute('data-ke');
+        if(a === 'all'){ KE.all = !KE.all; sc2Render(); }
+        if(a === 'change'){ KE.edit = true; box(); var k = $('keKid'); if(k){ k.focus(); k.select(); } }
+        if(a === 'cancel'){ KE.edit = false; box(); }
+        if(a === 'back'){ SC2.manual = false; sc2Render(); } });
+      pg.addEventListener('submit', function(e){ if(e.target.getAttribute('data-ke') === 'form'){ e.preventDefault(); setEnemy($('keKid').value); } });
+    }
+    wrap('enterApp', function(o, a){ var r = o.apply(this, a); KE.load(function(){ if(pageOn('scout')) sc2Render(); }); return r; });
+    wrap('sc2Init', function(o, a){ var self = this; if(!KE.d || Date.now() - KE.at > 60000) KE.load(function(){ apply(); sc2Render(); }); return o.apply(self, a); });
+    wrap('sc2Run', function(o, a){ SC2.manual = true; SC2.ke = false; return o.apply(this, a); });
+    wrap('sc2Render', function(o, a){ if(!SC2.manual) apply(); var r = o.apply(this, a); box(); lede();
+      var rc = $('sc2Recent'); if(rc && on() && SC2.manual && adm()) rc.insertAdjacentHTML('afterbegin', '<button class="sc2Chip keBack" data-ke="back">Back to KvK enemy K' + esc(KE.d.rec.kid) + '</button>');
+      return r; });
+    wrap('sc2Status', function(o, a){ return SC2.ke && on() ? status() : o.apply(this, a); });
+    wrap('sc2Head', function(o, a){ var h = o.apply(this, a); return SC2.ke && on() && KE.d.rec.base ? h + growCard() : h; });
+    wrap('sc2Err', function(o, a){ return a[0] === 'admin-required' ? 'Only admins can load this.' : o.apply(this, a); });
+    // keep the next-update countdown ticking, and pick up each new update
+    setInterval(function(){
+      document.querySelectorAll('[data-ke-cd]').forEach(function(el){ var t = num(el.getAttribute('data-ke-cd')); el.textContent = 'in ' + left(t - nowT()); });
+      if(on() && KE.d.next && nowT() > KE.d.next + 120000 && Date.now() - KE.at > 120000) KE.load(function(){ if(pageOn('scout') && !SC2.manual){ apply(); sc2Render(); } });
+    }, 15000);
+    kvkDates();
+    wrap('showPageDirect', function(o, a){ var r = o.apply(this, a); if(a[0] === 'admin' || a[0] === 'roster') KE.dates(); return r; });
+    if(typeof AUTH !== 'undefined' && AUTH.token) KE.load(function(){ if(pageOn('scout')) sc2Render(); });
+  }
+  function pageOn(p){ var el = $('page-' + p); return !!(el && el.classList.contains('active')); }
+
+  // ════════ ADMIN: KvK dates ════════
+  function kvkDates(){
+    var pg = $('page-admin'); if(!pg || $('kvkDates')) return;
+    var c = document.createElement('div'); c.id = 'kvkDates'; c.className = 'bstatCard kvkDates';
+    var tb = $('admTabs'); if(tb) tb.parentNode.insertBefore(c, tb); else pg.appendChild(c);
+    c.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-kd]'); if(!b) return;
+      if(b.getAttribute('data-kd') === 'save'){ var v = $('kvkDay1').value; if(!v){ c.querySelector('.keMsg').textContent = 'Pick a date.'; return; } saveDay1(Date.parse(v + 'T00:00:00Z')); }
+      if(b.getAttribute('data-kd') === 'clear') saveDay1(null); });
+    drawDates();
+  }
+  KE.dates = function(){ if(!adm()) return; get('/kvk/anchor').then(function(d){ if(d && d.ok){ window.KVK_OVR = d.override; drawDates(d); } }).catch(function(){}); };
+  function drawDates(info){
+    var c = $('kvkDates'); if(!c) return;
+    var nx = typeof nextKvKStart === 'function' ? nextKvKStart(Date.now()) : 0, ovr = info ? info.override : (typeof KVK !== 'undefined' && window.KVK_OVR);
+    var iso = nx ? new Date(nx).toISOString().slice(0, 10) : '';
+    c.innerHTML = '<div class="bstatCardT">KvK dates <span class="bstatHint">' + (ovr ? 'set by an admin' : 'every 28 days') + '</span></div>'
+      + '<p class="keMute">The site counts a KvK every 28 days. If the game moves a KvK, set its new Prep Day 1 here. The top bar, Ministers sign-ups and assignments, and the KvK enemy all follow it, and later KvKs keep the 28-day rhythm from that date.</p>'
+      + '<div class="kvkRow"><label><span>Next Prep Day 1, 00:00 UTC</span><input type="date" id="kvkDay1" value="' + iso + '"></label><button class="bstatBtnPrimary" data-kd="save">Save</button>'
+      + '<button class="bstatBtnGhost" data-kd="clear">Back to the built-in date</button><span class="keMute">Now: ' + (nx ? esc(when(nx)) : '-') + '</span></div><div class="keMsg"></div>';
+  }
+  function saveDay1(t){
+    var m = document.querySelector('#kvkDates .keMsg'); if(m) m.textContent = 'Saving...';
+    get('/kvk/anchor', { method: 'POST', body: JSON.stringify({ day1: t }) }).then(function(d){
+      if(!d || !d.ok){ if(m) m.textContent = 'Could not save: ' + ((d && d.error) || 'error'); return; }
+      if(typeof KVK !== 'undefined') KVK.ANCHOR = d.anchor;
+      window.KVK_OVR = d.override; drawDates(d);
+      if(typeof toast === 'function') toast('KvK dates saved. Reloading so every page uses them.');
+      setTimeout(function(){ location.reload(); }, 900);
+    }).catch(function(e){ if(m) m.textContent = 'Could not save: ' + e.message; });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
 </script>
 <script id="rvJS">
 (function(){
@@ -14370,6 +14567,47 @@ async function mpLineupSave(env, pid, card){
 
 // ── Enemy Scout: any kingdom from MightPulse, kept 6 h so repeat views are free ──
 const SCOUT_TTL = 21600;
+// ── KvK enemy + KvK date ──
+const KE_KEY = 'kvk_enemy', KVK_ANCHOR_KEY = 'kvk_anchor', KE_SLOT = 6 * 3600000;
+const KVK_BASE_ANCHOR = KVK.ANCHOR;
+const KA = { at: 0 };
+// The admin's KvK date (if any) replaces the built-in anchor; read at most once a minute per isolate.
+async function kvkAnchorLoad(env){
+  if (Date.now() - KA.at < 60000) return;
+  KA.at = Date.now();
+  try { const o = await kvJson(env, KVK_ANCHOR_KEY); KVK.ANCHOR = o && Number(o.day1) ? Number(o.day1) : KVK_BASE_ANCHOR; } catch(e){}
+}
+function kvkHtml(){ return KVK.ANCHOR === KVK_BASE_ANCHOR ? SITE_HTML : SITE_HTML.replace('"ANCHOR":' + KVK_BASE_ANCHOR + ',', '"ANCHOR":' + KVK.ANCHOR + ','); }
+// Enemy window: from 1 day before Prep Day 1 until the KvK ends.
+function keWindow(now){
+  let day1 = currentKvKDay1Srv(now);
+  const end = day1 + KVK.TOTAL_DAYS * 86400000;
+  if (now >= end) day1 = nextKvKStartSrv(now);
+  const from = day1 - 86400000, to = day1 + KVK.TOTAL_DAYS * 86400000;
+  return { day1: day1, from: from, to: to, open: now >= from && now < to };
+}
+function keNext(rec, now, win){ const n = (Math.floor(now / KE_SLOT) + 1) * KE_SLOT; return n < win.to ? n : null; }
+// Both kingdoms: their overview and top 100 boards (1 call each). Ours also refreshes the nightly cache.
+async function keSnap(env, kid){
+  const d = await mpGet(env, '/kingdoms/' + kid + '?include=boards&limit=100');
+  const enemy = { at: Date.now(), kid: Number(kid), overview: mpOverview(d.kingdom || {}), boards: (Array.isArray(d.boards) ? d.boards : []).map(mpTrimBoard) };
+  await kvPutJson(env, 'mp_scout_k_' + kid, enemy, SCOUT_TTL);
+  try { await mpRefreshKingdom(env); } catch(e){}
+  return { at: Date.now(), enemy: enemy, ours: await scoutOurs(env) };
+}
+// Cron: at 00:00, 06:00, 12:00 and 18:00 UTC, while the KvK window is open.
+async function keTick(env){
+  if (!env.MIGHTPULSE_KEY) return;
+  const now = Date.now(), win = keWindow(now);
+  if (!win.open) return;
+  const rec = await kvJson(env, KE_KEY);
+  if (!rec || rec.day1 !== win.day1 || !rec.last) return;
+  const slot = Math.floor(now / KE_SLOT) * KE_SLOT;
+  if (rec.last.at >= slot) return;
+  try { rec.last = await keSnap(env, rec.kid); rec.err = null; }
+  catch(e){ rec.err = { at: now, msg: e.message }; }
+  await kvPutJson(env, KE_KEY, rec);
+}
 // ── Transfers ──
 // One kingdom's overview and top 100 boards. Shares Enemy Scout's 6-hour cache, but does not touch its recent list.
 async function trKingdom(env, kid){
@@ -14612,6 +14850,7 @@ export class KingdomState {
   }
 
   async alarm(){
+    await kvkAnchorLoad(this.env);
     await this.init();
     if (this.firePetPlans()){
       await this.persist();
@@ -14727,6 +14966,7 @@ export class KingdomState {
   }
 
   async fetch(request){
+    await kvkAnchorLoad(this.env);
     await this.init();
     const url = new URL(request.url);
 
@@ -15131,6 +15371,7 @@ Object.assign(KingdomState.prototype, ROSTER_DO);
 
 export default {
   async fetch(request, env, ctx) {
+    await kvkAnchorLoad(env);
     const url = new URL(request.url);
     if (request.method==='OPTIONS') return new Response(null,{headers:cors()});
 
@@ -15582,6 +15823,40 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       return json({ok:false, error:'not-found'}, 404);
     }
 
+    // KvK enemy (any signed-in player reads it; admin sets it) and the admin KvK date.
+    if (url.pathname === '/kvk/enemy' || url.pathname === '/kvk/anchor') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who) return json({ok:false, error:'unauthorized'}, 401);
+      const now = Date.now(), win = keWindow(now);
+      if (url.pathname === '/kvk/anchor') {
+        if (request.method === 'GET') return json({ ok:true, anchor: KVK.ANCHOR, base: KVK_BASE_ANCHOR, override: KVK.ANCHOR !== KVK_BASE_ANCHOR, next: nextKvKStartSrv(now) });
+        if (who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
+        let b = {}; try { b = await request.json(); } catch(e){}
+        const d = b.day1 == null ? null : Number(b.day1);
+        if (d !== null && (!isFinite(d) || d % 86400000 !== 0)) return json({ok:false, error:'Prep Day 1 must start at 00:00 UTC'}, 400);
+        if (d === null) await env.SVS_KV.delete(KVK_ANCHOR_KEY); else await kvPutJson(env, KVK_ANCHOR_KEY, { day1: d, by: who.pid, at: now });
+        KA.at = 0; await kvkAnchorLoad(env);
+        return json({ ok:true, anchor: KVK.ANCHOR, override: KVK.ANCHOR !== KVK_BASE_ANCHOR, next: nextKvKStartSrv(Date.now()) });
+      }
+      if (request.method === 'GET') {
+        const rec = await kvJson(env, KE_KEY), on = !!(rec && win.open && rec.day1 === win.day1 && rec.last);
+        return json({ ok:true, active: on, window: win, rec: on ? rec : null, next: on ? keNext(rec, now, win) : null });
+      }
+      if (who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
+      if (!win.open) return json({ok:false, error:'The enemy can be set from 1 day before the KvK until it ends.'}, 400);
+      if (!env.MIGHTPULSE_KEY) return json({ok:false, error:'MIGHTPULSE_KEY secret not set'});
+      let b = {}; try { b = await request.json(); } catch(e){}
+      const kid = String(b.kid || '').replace(/[^0-9]/g, '').slice(0, 5);
+      if (!kid) return json({ok:false, error:'kid required'}, 400);
+      if (kid === String(ROSTER_KID)) return json({ok:false, error:'That is our own kingdom.'}, 400);
+      try {
+        const old = await kvJson(env, KE_KEY), snap = await keSnap(env, kid);
+        const keep = old && old.day1 === win.day1 && String(old.kid) === kid && old.base;   // same enemy again: keep the growth baseline
+        const rec = { kid: Number(kid), name: (snap.enemy.overview || {}).name || '', day1: win.day1, setAt: now, by: who.pid, base: keep ? old.base : snap, last: snap };
+        await kvPutJson(env, KE_KEY, rec);
+        return json({ ok:true, active: true, window: win, rec: rec, next: keNext(rec, now, win) });
+      } catch(e){ return json({ ok:false, error: e.message }, e.message === 'rate-limited' ? 429 : 200); }
+    }
     // MightPulse cache reads (any logged-in player). Never call upstream.
     if (url.pathname.startsWith('/mp/') && request.method==='GET') {
       const who = await verifyTokenFull(env, bearer(request));
@@ -15732,12 +16007,14 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       return new Response(await res.text(), {status:res.status, headers:{'Content-Type':'application/json',...cors()}});
     }
 
-    if (request.method==='GET') return new Response(SITE_HTML,{headers:{'Content-Type':'text/html;charset=UTF-8',...cors()}});
+    if (request.method==='GET') return new Response(kvkHtml(),{headers:{'Content-Type':'text/html;charset=UTF-8',...cors()}});
     return new Response('Not found',{status:404,headers:cors()});
   },
 
 // Cron: every 30 min — process next batch of 5 players, and check Minister Spots automation
   async scheduled(event, env, ctx) {
+    await kvkAnchorLoad(env);
+    ctx.waitUntil(keTick(env).catch(function(e){ console.error('kvk enemy update failed:', e && e.message); }));
     // NOTE: gift-code redemption no longer runs here. Century's API refuses
     // connections from Cloudflare Worker IPs (fetch throws before any HTTP
     // response), so redeeming is done by the GitHub Actions runner, which calls
