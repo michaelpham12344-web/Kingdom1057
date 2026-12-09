@@ -6993,7 +6993,6 @@ function enterApp(role) {
   if(atTab) atTab.style.display = (isRally || isR4 || isAdm) ? '' : 'none';
   // Enemy Scout + Admin — admin only
   ['tabScout','tabAdmin','navSepAdmin'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = isAdm ? '' : 'none'; });
-  if (window.KE_ON) { const ksT = document.getElementById('tabScout'); if (ksT) ksT.style.display = ''; }
   const kdTab = document.getElementById('tabKingdom');
   if(kdTab) kdTab.style.display = '';
   const lkTab = document.getElementById('tabLookup');
@@ -10066,7 +10065,6 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 @media (prefers-reduced-motion:reduce){#trTabList{animation:none}}
 .trView{margin:0 0 6px}
 /* KvK enemy on Enemy Scout */
-.keMember .sc2Form,.keMember #sc2Recent,.keMember [data-sc="fresh"],.keMember [data-sc2x="luRun"],.keMember [data-sc2x="line"]{display:none!important}
 .keStatus{flex-wrap:wrap;gap:10px 22px}.keStatus b{color:#f0d9a8}.keMute{color:#a89a82}.keErr{color:#ff9a8e}
 .keStatus .bstatBtnGhost{margin-left:auto}
 .keSet{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;padding:16px 20px;margin:0 0 16px;border:1px solid rgba(217,166,72,.45)}
@@ -10093,6 +10091,7 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .kvkDates{margin:0 0 16px}.kvkDates p{font-size:13px;margin:2px 0 12px}
 .kvkRow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
 @media (max-width:600px){.keRow{grid-template-columns:20px minmax(0,1fr) 64px 42px}.keBar{display:none}}
+.keMember .sc2Form,.keMember #sc2Recent,.keMember .crWhBtn{display:none!important}
 </style>
 <script id="mxJS">
 (function(){
@@ -13511,17 +13510,11 @@ function heroGenOf(heroes){
   function tab(){
     window.KE_ON = on();
     var t = $('tabScout'); if(t && !adm()) t.style.display = window.KE_ON ? '' : 'none';
-    var pg = $('page-scout'); if(pg) pg.classList.toggle('keMember', window.KE_ON && !adm());
-    if(!window.KE_ON && !adm() && pg && pg.classList.contains('active') && typeof showPage === 'function') showPage('home');
+    var pg = $('page-scout'); if(pg) pg.classList.toggle('keMember', !!window.KE_ON && !adm());
+    if(!window.KE_ON && !adm() && pageOn('scout') && typeof showPage === 'function') showPage('home');
   }
-  // Show the enemy in Enemy Scout, unless the admin is looking at another kingdom.
-  function apply(){
-    if(!on() || SC2.manual) return false;
-    var r = KE.d.rec;
-    SC2.data = r.last.enemy; SC2.ours = r.last.ours || SC2.ours; SC2.kid = String(r.kid); SC2.ke = true; SC2.meta = { cached: true };
-    return true;
-  }
-
+  // The KvK tab is there for everyone while an enemy is set, and for admins from 1 day before the KvK.
+  function avail(){ var w = KE.d && KE.d.window; return on() || !!(adm() && w && w.open); }
   // ── growth: whale score now vs when the enemy was set, top 100 of each kingdom ──
   function grow(base, last){
     if(!base || !last || !window.CR || !CR.whale) return null;
@@ -13575,47 +13568,71 @@ function heroGenOf(heroes){
     msg('Reading Kingdom ' + kid + ' and ours from MightPulse (2 calls)...');
     get('/kvk/enemy', { method: 'POST', body: JSON.stringify({ kid: kid }) }).then(function(d){
       if(!d || !d.ok){ if(b){ b.disabled = false; b.textContent = 'Set as enemy'; } msg('Could not set the enemy: ' + esc((d && d.error) || 'error')); return; }
-      KE.d = d; KE.edit = false; SC2.manual = false; tab(); if(typeof toast === 'function') toast('Kingdom ' + kid + ' is our KvK enemy.');
-      sc2Render();
+      KE.d = d; KE.edit = false; tab(); if(typeof toast === 'function') toast('Kingdom ' + kid + ' is our KvK enemy.');
+      render();
     }).catch(function(e){ if(b){ b.disabled = false; b.textContent = 'Set as enemy'; } msg('Could not set the enemy: ' + esc(e.message)); });
-  }
-  // the page intro names the enemy while it is shown
-  function lede(){
-    var el = document.querySelector('#page-scout .sc2Top .rvLede'); if(!el) return;
-    if(el._ke == null) el._ke = el.innerHTML;
-    var r = SC2.ke && on() ? KE.d.rec : null;
-    el.innerHTML = r ? 'Our KvK enemy is <b>Kingdom ' + esc(r.kid) + (r.name ? ', ' + esc(r.name) : '') + '</b>. Both kingdoms update automatically 4 times a day, so everyone sees the same numbers.' : el._ke;
   }
   function msg(t){ var m = $('keMsg'); if(m) m.innerHTML = t; }
 
+  // ── the KvK tab inside Enemy Scout ──
+  function banner(){
+    var r = KE.d.rec, en = r.last.enemy, ov = en.overview || {}, chips = [];
+    if(ov.player_count) chips.push(num(ov.player_count).toLocaleString('en-US') + ' players');
+    if(ov.alliance_count) chips.push(ov.alliance_count + ' alliances');
+    if(ov.age_days) chips.push(ov.age_days + ' days old');
+    var V = null; try { V = sc2Verdict(sc2Analyze(en), sc2Analyze(r.last.ours)); } catch(e){}
+    return '<div class="sc2Hero"><div class="sc2HeroL"><div class="sc2Shield">' + esc(r.kid) + '</div><div><div class="sc2Name">' + esc(ov.name || ('Kingdom ' + r.kid)) + '</div><div class="sc2Chips">'
+      + chips.map(function(c){ return '<span>' + esc(c) + '</span>'; }).join('') + (ov.health ? '<span class="h">Health ' + esc(ov.health) + '</span>' : '') + '</div></div></div>'
+      + (V ? '<div class="sc2HeroR"><div><div class="sc2K">THREAT</div><div class="sc2Verdict" style="color:' + V.col + '">' + V.label + '</div></div></div>' : '') + '</div>';
+  }
+  function kvkView(){
+    return '<div id="keBox"></div>' + (on() ? status() + banner() + growCard()
+      : '<div class="bstatCard"><div class="lkEmpty">No KvK enemy set yet. Set it above; everyone then sees it here.</div></div>');
+  }
+  function tabBtn(){ return '<div class="bstatSubtab keTab' + (SC2.view === 'kvk' ? ' active' : '') + '" data-ke="tab">KvK<i>enemy &#183; growth</i></div>'; }
+  function lede(){
+    var el = document.querySelector('#page-scout .sc2Top .rvLede'); if(!el) return;
+    if(el._ke == null) el._ke = el.innerHTML;
+    var r = on() && !adm() ? KE.d.rec : null;
+    el.innerHTML = r ? 'Our enemy this KvK is <b>Kingdom ' + esc(r.kid) + (r.name ? ', ' + esc(r.name) : '') + '</b>. Both kingdoms update automatically 4 times a day.' : el._ke;
+  }
+  function afterRender(){
+    tab(); lede();
+    var tabs = $('sc2Tabs'), head = $('sc2Head'), body = $('sc2Body'); if(!tabs || !body) return;
+    if(!avail()){ if(SC2.view === 'kvk') SC2.view = 'overview'; return; }
+    if(!adm() || (!SC2.data && SC2.view !== 'kvk' && !KE.picked)) SC2.view = 'kvk';
+    tabs.insertAdjacentHTML('afterbegin', tabBtn());
+    if(!adm()) tabs.querySelectorAll('[data-sc="view"]').forEach(function(t){ t.remove(); });
+    if(SC2.view !== 'kvk') return;
+    tabs.querySelectorAll('[data-sc="view"]').forEach(function(t){ t.classList.remove('active'); });
+    if(head) head.innerHTML = '';
+    body.innerHTML = kvkView(); box();
+  }
+  function render(){ if(pageOn('scout')) sc2Render(); }
   function install(){
     var pg = $('page-scout');
-    if(pg && !$('keBox')){ var bx = document.createElement('div'); bx.id = 'keBox'; var hd = $('sc2Head'); if(hd) hd.parentNode.insertBefore(bx, hd); }
     if(pg && !pg._ke){ pg._ke = true;
-      pg.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-ke]'); if(!b) return; var a = b.getAttribute('data-ke');
+      pg.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-ke],[data-sc="view"]'); if(!b) return;
+        if(b.getAttribute('data-sc') === 'view'){ KE.picked = true; return; }
+        var a = b.getAttribute('data-ke');
+        if(a === 'tab'){ SC2.view = 'kvk'; sc2Render(); }
         if(a === 'all'){ KE.all = !KE.all; sc2Render(); }
         if(a === 'change'){ KE.edit = true; box(); var k = $('keKid'); if(k){ k.focus(); k.select(); } }
-        if(a === 'cancel'){ KE.edit = false; box(); }
-        if(a === 'back'){ SC2.manual = false; sc2Render(); } });
+        if(a === 'cancel'){ KE.edit = false; box(); } });
       pg.addEventListener('submit', function(e){ if(e.target.getAttribute('data-ke') === 'form'){ e.preventDefault(); setEnemy($('keKid').value); } });
     }
-    wrap('enterApp', function(o, a){ var r = o.apply(this, a); KE.load(function(){ if(pageOn('scout')) sc2Render(); }); return r; });
-    wrap('sc2Init', function(o, a){ var self = this; if(!KE.d || Date.now() - KE.at > 60000) KE.load(function(){ apply(); sc2Render(); }); return o.apply(self, a); });
-    wrap('sc2Run', function(o, a){ SC2.manual = true; SC2.ke = false; return o.apply(this, a); });
-    wrap('sc2Render', function(o, a){ if(!SC2.manual) apply(); var r = o.apply(this, a); box(); lede();
-      var rc = $('sc2Recent'); if(rc && on() && SC2.manual && adm()) rc.insertAdjacentHTML('afterbegin', '<button class="sc2Chip keBack" data-ke="back">Back to KvK enemy K' + esc(KE.d.rec.kid) + '</button>');
-      return r; });
-    wrap('sc2Status', function(o, a){ return SC2.ke && on() ? status() : o.apply(this, a); });
-    wrap('sc2Head', function(o, a){ var h = o.apply(this, a); return SC2.ke && on() && KE.d.rec.base ? h + growCard() : h; });
-    wrap('sc2Err', function(o, a){ return a[0] === 'admin-required' ? 'Only admins can load this.' : o.apply(this, a); });
+    wrap('sc2Render', function(o, a){ var r = o.apply(this, a); afterRender(); return r; });
+    wrap('sc2Run', function(o, a){ if(SC2.view === 'kvk') SC2.view = 'overview'; return o.apply(this, a); });
+    wrap('sc2Init', function(o, a){ var r = o.apply(this, a); if(!KE.d || Date.now() - KE.at > 60000) KE.load(render); return r; });
+    wrap('enterApp', function(o, a){ var r = o.apply(this, a); KE.load(render); return r; });
+    wrap('showPageDirect', function(o, a){ var r = o.apply(this, a); if(a[0] === 'admin' || a[0] === 'roster') KE.dates(); return r; });
     // keep the next-update countdown ticking, and pick up each new update
     setInterval(function(){
       document.querySelectorAll('[data-ke-cd]').forEach(function(el){ var t = num(el.getAttribute('data-ke-cd')); el.textContent = 'in ' + left(t - nowT()); });
-      if(on() && KE.d.next && nowT() > KE.d.next + 120000 && Date.now() - KE.at > 120000) KE.load(function(){ if(pageOn('scout') && !SC2.manual){ apply(); sc2Render(); } });
+      if(on() && KE.d.next && nowT() > KE.d.next + 120000 && Date.now() - KE.at > 120000) KE.load(render);
     }, 15000);
     kvkDates();
-    wrap('showPageDirect', function(o, a){ var r = o.apply(this, a); if(a[0] === 'admin' || a[0] === 'roster') KE.dates(); return r; });
-    if(typeof AUTH !== 'undefined' && AUTH.token) KE.load(function(){ if(pageOn('scout')) sc2Render(); });
+    if(typeof AUTH !== 'undefined' && AUTH.token) KE.load(render);
   }
   function pageOn(p){ var el = $('page-' + p); return !!(el && el.classList.contains('active')); }
 
