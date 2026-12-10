@@ -6761,12 +6761,12 @@ function rsRows() {
   var q = RS.q.toLowerCase(), roles = ['member', 'rallyleader', 'r4r5'];
   var pinTxt = { set: 'PIN set', waiting: 'Chooses PIN at next login', none: 'No PIN needed' };
   var list = RS.players.filter(function(p){ return !q || String(p.id).indexOf(q) >= 0 || String(p.name || '').toLowerCase().indexOf(q) >= 0; })
-    .sort(function(a, b){ var r = { admin: 0, r4r5: 1, rallyleader: 2, member: 3 }; return (r[a.role] - r[b.role]) || String(a.name).localeCompare(String(b.name)); });
+    .sort(typeof rsSortFn === 'function' ? rsSortFn : function(a, b){ var r = { admin: 0, r4r5: 1, rallyleader: 2, member: 3 }; return (r[a.role] - r[b.role]) || String(a.name).localeCompare(String(b.name)); });
   box.innerHTML = list.slice(0, 400).map(function(p){
     var isAdm = p.role === 'admin';
     var rb = isAdm ? '<span class="lkRole admin">Admin</span>' : roles.map(function(r){ return '<button class="rsRoleBtn' + (p.role === r ? ' on' : '') + '" data-act="role" data-role="' + r + '" data-pid="' + lg2Esc(p.id) + '">' + LG2_ROLE_LABEL[r] + '</button>'; }).join('');
     var hint = (p.igRank === 'R4' || p.igRank === 'R5') && p.role === 'member' ? ' <span class="rsHint">in-game ' + p.igRank + ' · suggest R4/R5</span>' : (p.igRank ? ' <span class="rsIg">' + lg2Esc(p.igRank) + '</span>' : '');
-    return '<div class="rsRow' + (p.left || p.blocked ? ' dim' : '') + '"><div class="rsWho"><b>' + lg2Esc(p.name) + hint + '</b><i>' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + lg2Esc(p.id) + (p.blocked ? ' · blocked' : p.left ? ' · left alliance' : '') + '</i></div>'
+    return '<div class="rsRow' + (p.left || p.blocked ? ' dim' : '') + '"><div class="rsWho"><b>' + lg2Esc(p.name) + hint + '</b><i>' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + lg2Esc(p.id) + (p.blocked ? ' · blocked' : p.left ? ' · left alliance' : '') + (typeof rsSeenTxt === 'function' ? rsSeenTxt(p) : '') + '</i></div>'
       + '<div class="rsRoles">' + rb + '</div><div class="rsPin ' + p.pin + '">' + (pinTxt[p.pin] || '') + '</div><div class="rsActs">'
       + (p.pin === 'set' && !isAdm ? '<button class="bstatBtnGhost" data-act="clear-pin" data-pid="' + lg2Esc(p.id) + '">Reset PIN</button>' : '')
       + (!isAdm ? '<button class="bstatBtnGhost" data-act="' + (p.blocked ? 'unblock' : 'block') + '" data-pid="' + lg2Esc(p.id) + '">' + (p.blocked ? 'Unblock' : 'Block') + '</button>' : '') + '</div></div>';
@@ -7063,6 +7063,7 @@ function admTab(t){
   document.querySelectorAll('#admTabs .bstatSubtab').forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-p') === t); });
   document.querySelectorAll('#page-admin .v2Pane').forEach(function(x){ x.classList.toggle('on', x.id === 'admPane-' + t); });
   if (t === 'roster') rsInit();
+  if (t === 'online' && window.AC) AC.open();
   if (t === 'gifts' && typeof adminLoadGiftLog === 'function') adminLoadGiftLog();
 }
 
@@ -8297,9 +8298,11 @@ function sc2Wire(){
   <div class="lkHead"><div><h1 class="lkTitle">Roster and settings</h1><p class="rvLede">Who can log in and what they can do, gift codes, and resetting data between KvKs.</p></div></div>
   <div class="bstatSubtabs" id="admTabs" role="tablist">
     <div class="bstatSubtab active" data-p="roster" role="tab" onclick="admTab('roster')">Roster and roles</div>
+    <div class="bstatSubtab" data-p="online" role="tab" onclick="admTab('online')">Who is online</div>
     <div class="bstatSubtab" data-p="gifts" role="tab" onclick="admTab('gifts')">Gift codes</div>
     <div class="bstatSubtab" data-p="reset" role="tab" onclick="admTab('reset')">Data reset</div>
   </div>
+  <div class="v2Pane" id="admPane-online"><div id="acRoot"></div></div>
   <div class="v2Pane on" id="admPane-roster"><div id="rsRoot">
   <div class="lkWrap">
     <div class="lkSide2">
@@ -10223,7 +10226,7 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 #mainNav #dsNav{margin-left:auto}
 #mainNav #syncStatusNav{margin-left:0!important}
 #mainNav #kvkTimer{margin-left:0!important}
-@media (max-width:1760px){.mbT{display:none}.madeBy{padding:3px}}
+@media (max-width:2040px){.mbT{display:none}.madeBy{padding:3px;margin-right:6px}}
 @media (max-width:1560px){.nav > .tab{padding:0 9px}.navSep{margin:0 3px}}
 @media (max-width:1680px){.navGroup{display:none}}
 @media (max-width:1440px){.nav > .tab{padding:0 6px;font-size:13px}#kvkLabel{display:none}.nav-logo{margin-right:8px}#mainNav #kvkTimer{margin-right:6px!important;padding:4px 9px!important}.utc-clock{font-size:13px!important;margin-right:6px}}
@@ -10320,6 +10323,36 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .pgPlRow em{font-style:normal;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}.pgPlRow em small{font-weight:400;opacity:.8}
 .pgPlRow .pgFig{min-width:0}
 @media (max-width:700px){.pgPlHead,.pgPlRow{grid-template-columns:24px minmax(0,1fr) 64px 90px}.pgPlHead span:last-child,.pgPlRow .pgFig{display:none}}
+/* Home tab, highlighted WAR / KINGDOM, your progress */
+#mainNav .navGroup{color:#f0c56b;font-size:10.5px;letter-spacing:.16em;padding:3px 9px;margin:0 4px 0 8px;border-radius:999px;border:1px solid rgba(240,197,107,.45);background:rgba(240,197,107,.1);text-shadow:0 0 10px rgba(240,197,107,.35)}
+.hpBar0{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:2px 0 10px}
+.hpRow{padding:8px 0;border-top:1px solid rgba(217,166,72,.1)}
+.hpT{display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;align-items:baseline}
+.hpT span{font-size:13px;color:#c9b99c}.hpT small{color:#8f8170;font-size:11.5px}
+.hpT b{font-size:16px;color:#f0e3c8;font-variant-numeric:tabular-nums}.hpT em{font-style:normal;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.hpT em.up{color:#3ddc84}.hpT em.dn{color:#ff7070}
+.hpSp{display:block;width:100%;height:28px;margin:4px 0}
+.hpBar{height:7px;border-radius:99px;background:#2a2017;overflow:hidden;margin-top:4px}.hpBar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b8842a,#f0c56b)}
+.hpPc{font-size:11.5px;color:#a89a82;margin-top:3px}
+@media (max-width:1560px){#mainNav .navGroup{padding:2px 6px;margin:0 2px 0 4px;letter-spacing:.1em}}
+@media (min-width:1441px) and (max-width:2040px){.nav > .tab{padding:0 11px}}
+@media (max-width:1440px){.madeBy{display:none}.nav .navSep{display:none}}
+.hpSq{padding:10px 0;border-top:1px solid rgba(217,166,72,.1)}.hpSq b{color:#f0e3c8}.hpSq small{color:#a89a82}
+.hpSqR{font-size:12.5px;color:#f0c56b;margin:2px 0 6px}
+.hpSqW{display:grid;gap:4px;font-size:13px}.hpSqW span{display:grid;grid-template-columns:110px 1fr;gap:8px}.hpSqW i{font-style:normal;color:#8f8170}.hpSqW em{color:#6b6050;font-style:normal}
+.hpSqN{margin-top:6px;font-size:12.5px;color:#c9b99c;font-style:italic}
+/* Admin: who is online; Players and roles sorting */
+.acSort{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}.acSort span{font-size:12.5px;color:#a89a82;margin-right:4px}
+.acSort button{font-family:inherit;font-weight:600;font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid rgba(217,166,72,.25);background:transparent;color:#c9b99c;cursor:pointer}
+.acSort button.on{background:rgba(217,166,72,.18);border-color:#d9a648;color:#f3e7cf}
+.acCard{margin-bottom:16px}.acH{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.acH .bstatCardT{margin:0}
+.acChips{display:flex;flex-wrap:wrap;gap:8px}
+.acChip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid rgba(61,220,132,.35);background:rgba(61,220,132,.06);font-size:13px}.acChip small{color:#a89a82}
+.acDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px rgba(61,220,132,.7);margin-right:4px}
+.acTab{font-size:13.5px}.acRow{display:grid;grid-template-columns:minmax(160px,1.6fr) 110px 140px 70px 120px;gap:10px;padding:7px 0;border-bottom:1px solid rgba(217,166,72,.08);align-items:center}
+.acRow small{color:#a89a82}.acHead{font-size:12px;color:#8f8170;border-bottom-color:rgba(217,166,72,.18)}
+.acNote{font-size:12px;color:#8f8170;margin:10px 0 0}
+@media (max-width:700px){.acRow{grid-template-columns:1fr 90px 90px}.acRow span:nth-child(4),.acRow span:nth-child(5){display:none}}
 </style>
 <script id="mxJS">
 (function(){
@@ -13759,6 +13792,7 @@ function heroGenOf(heroes){
   // ── Swordland: open battlefield, no roads. Layout and points from the in-game map (Kingshot Wiki / Mastery) ──
   var SWN = { UC1: 'Undercellar NW 1', UC2: 'Undercellar NW 2', UC3: 'Undercellar NE 1', UC4: 'Undercellar NE 2', UC5: 'Undercellar SW 1', UC6: 'Undercellar SW 2', UC7: 'Undercellar SE 1', UC8: 'Undercellar SE 2', SH: 'Swordshrine', SAW: 'West Sanctum', SAE: 'East Sanctum', ABN: 'North Abbey', ABE: 'East Abbey', ABW: 'West Abbey', ABS: 'South Abbey',
     BT: 'Bell Tower', RS: 'Royal Stables', HR: 'Hall of Reformation', MC: 'Mercenary Camp' };
+  window.SW_NAMES = SWN;
   var SWL = { UC1: 'Undercellar', UC2: 'Undercellar', UC3: 'Undercellar', UC4: 'Undercellar', UC5: 'Undercellar', UC6: 'Undercellar', UC7: 'Undercellar', UC8: 'Undercellar', SH: 'Swordshrine', HR: 'Reformation', MC: 'Mercenary', RS: 'Stables' };
   window.SW = makePlanner({
     id: 'sw', key: 'swPlan', el: 'swPlan', att: 'sw', title: 'Swordland battlefield', mode: 'hold',
@@ -14161,7 +14195,7 @@ function heroGenOf(heroes){
   function src(k){ if(k === 'live') return { at: now(), live: true }; return DS.d && DS.d.src ? DS.d.src[k] : null; }
   function state(k, s){
     if(!s) return 'n'; if(s.live) return 'g'; if(s.err) return 'r'; if(!s.at) return 'n';
-    var i = INFO[k], h = (now() - s.at) / H; if(!i[2]) return 'g';
+    var i = INFO[k], h = (now() - dt(k, s)) / H; if(!i[2]) return 'g';
     return h < i[2] ? 'g' : h < i[3] ? 'a' : 'r';
   }
   function next(k, s){
@@ -14174,7 +14208,7 @@ function heroGenOf(heroes){
   function extra(k, s){
     if(!s) return ''; var x = [];
     if(s.err) x.push('Last update failed: ' + s.err);
-    if(k === 'boards' && s.cap) x.push('MightPulse read the game ' + at(s.cap));
+    if(k === 'boards' && s.cap) x.push('Numbers as MightPulse read them in game; we last checked MightPulse ' + ago(s.at) + ' (' + at(s.at) + ')');
     if(k === 'boards' && (s.joined || s.left)) x.push(s.joined + ' joined, ' + s.left + ' left');
     if(k === 'players' && s.count) x.push(s.count + ' players' + (s.old ? ', ' + s.old + ' older than a day' : '') + ', newest ' + ago(s.newest));
     if(k === 'kvk' && s.kid) x.push('Enemy: K' + s.kid + ', 4 updates a day');
@@ -14182,7 +14216,8 @@ function heroGenOf(heroes){
     if(k === 'gift' && s.at) x.push(s.codes + ' codes' + (s.fail ? ', ' + s.fail + ' failed' : ''));
     return x.join(' · ');
   }
-  function when(k, s){ return s && s.live ? 'live' : k === 'players' && s && s.at ? 'oldest ' + ago(s.at) : ago(s && s.at); }
+  function dt(k, s){ return s && k === 'boards' && s.cap ? Math.min(s.cap, s.at || s.cap) : s && s.at; }
+  function when(k, s){ return s && s.live ? 'live' : k === 'players' && s && s.at ? 'oldest ' + ago(s.at) : ago(dt(k, s)); }
   // the line at the top of a page
   function strip(p){
     var ks = PAGE[p] || []; if(!ks.length || !DS.d) return '';
@@ -14206,7 +14241,7 @@ function heroGenOf(heroes){
       + '<p class="dsSub">All times in UTC. Green is fresh, yellow is getting old, red means old or the last update failed.</p>'
       + ks.map(function(k){ var s = src(k), e = extra(k, s), i = INFO[k];
         return '<div class="dsRow"><i class="dsDot ' + state(k, s) + '"></i><div class="dsName">' + esc(i[0]) + ' <small>' + esc(i[1]) + '</small></div>'
-          + '<div class="dsWhen"><b>' + esc(when(k, s)) + '</b>' + (s && s.at && !s.live ? '<small>' + esc(at(s.at)) + '</small>' : '') + '</div>'
+          + '<div class="dsWhen"><b>' + esc(when(k, s)) + '</b>' + (s && s.at && !s.live ? '<small>' + esc(at(dt(k, s))) + '</small>' : '') + '</div>'
           + '<div class="dsMeta">' + esc([next(k, s), e].filter(Boolean).join(' · ')) + '</div>'
           + '<div class="dsUse">' + USES[k].map(function(u){ return '<span>' + esc(u) + '</span>'; }).join('') + '</div></div>'; }).join('') + '</div>';
   }
@@ -14646,6 +14681,176 @@ function heroGenOf(heroes){
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
+
+// ════════ HOME: Home tab, and your own progress instead of the latest event ════════
+(function(){
+  var HP = window.HP = { d: null, at: 0, range: 7, busy: false };
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var ROWS = [['personal_power', 'Personal power'], ['troop_power', 'Troop power'], ['hero_total', 'Hero total power'], ['kills', 'Kills'], ['research_power', 'Research power'],
+    ['building_power', 'Building power'], ['pet_power', 'Pet power'], ['master_power', 'Master power'], ['hero_equip', 'Hero gear power'], ['gov_gear', 'Governor gear'],
+    ['gov_charm', 'Governor charms'], ['mystic_trial', 'Mystic Trial'], ['island_prosperity', 'Island prosperity'], ['migrant_score', 'Migrant score'], ['single_hero', 'Best single hero'], ['hero_no_equip', 'Hero power (base)']];
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function num(v){ v = Number(v); return isFinite(v) ? v : 0; }
+  function big(v){ v = num(v); var a = Math.abs(v); return a >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : Math.round(v).toLocaleString('en-US'); }
+  function load(){
+    if(HP.busy || (HP.d && Date.now() - HP.at < 600000) || typeof AUTH === 'undefined' || !AUTH.pid) return;
+    HP.busy = true;
+    fetch('/prog?player=' + encodeURIComponent(AUTH.pid), { headers: typeof stateHeaders === 'function' ? stateHeaders({}) : {} }).then(function(r){ return r.json(); })
+      .then(function(d){ HP.busy = false; HP.at = Date.now(); HP.d = d && d.ok ? d : { days: [], b: {} }; var el = $('rvHomeEv'); if(el && typeof pageOn === 'function' && pageOn('home')) HP.render(el); })
+      .catch(function(){ HP.busy = false; });
+  }
+  function spark(vs, up){
+    var pts = vs.map(function(v, i){ return [i, v]; }).filter(function(p){ return p[1] != null; }); if(pts.length < 2) return '';
+    var lo = Math.min.apply(null, pts.map(function(p){ return p[1]; })), hi = Math.max.apply(null, pts.map(function(p){ return p[1]; })); if(hi === lo) hi = lo + 1;
+    var n = vs.length - 1 || 1, d = pts.map(function(p, k){ return (k ? 'L' : 'M') + (p[0] / n * 100).toFixed(1) + ' ' + (28 - (p[1] - lo) / (hi - lo) * 24).toFixed(1); }).join(' ');
+    return '<svg class="hpSp" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="' + (up ? '#3ddc84' : '#ff7070') + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+  }
+  HP.render = function(el){
+    if(!el) return;
+    var head = '<div class="rvPh2"><h2 class="rvH2">Your progress</h2><button class="rvLink" data-hp="open">All players</button></div>';
+    if(!HP.d){ el.innerHTML = head + '<div class="rvEmpty">Loading your progress.</div>'; load(); bind(el); return; }
+    load();
+    var ds = (HP.d.days || []).slice().sort(), B = HP.d.b || {}, keys = ROWS.filter(function(r){ return B[r[0]]; });
+    if(!keys.length){ el.innerHTML = head + '<div class="rvEmpty">You are not in any of our top 100 lists yet. Your progress shows here once you are, from the daily saved MightPulse data.</div>'; bind(el); return; }
+    var win = ds.slice(-HP.range - 1), first = win[0], last = win[win.length - 1], one = win.length < 2;
+    var seg = '<span class="taSeg hpSeg">' + [[7, '7 days'], [30, '30 days']].map(function(r){ return '<button data-hpr="' + r[0] + '" class="' + (HP.range === r[0] ? 'on' : '') + '">' + r[1] + '</button>'; }).join('') + '</span>';
+    var rows = keys.slice(0, 6).map(function(r){
+      var q = B[r[0]], now = q.v[last], from = q.v[first], g = now != null && from != null ? now - from : null, pc = HP.range === 7 ? q.p7 : q.p30;
+      return '<div class="hpRow"><div class="hpT"><span>' + r[1] + (q.rank ? ' <small>#' + q.rank + ' in the kingdom</small>' : '') + '</span><b>' + (now == null ? '-' : big(now)) + '</b>'
+        + (one || g == null ? '' : '<em class="' + (g > 0 ? 'up' : g < 0 ? 'dn' : '') + '">' + (g > 0 ? '+' : g < 0 ? '-' : '') + big(Math.abs(g)) + '</em>') + '</div>'
+        + (one ? '' : spark(win.map(function(d){ return q.v[d] == null ? null : num(q.v[d]); }), g >= 0))
+        + (pc == null ? '' : '<div class="hpBar" title="Your growth compared with the top 100"><i style="width:' + Math.max(3, pc) + '%"></i></div><div class="hpPc">Grew faster than ' + pc + '% of the top 100</div>') + '</div>';
+    }).join('');
+    var D = last ? last.split('-') : null;
+    el.innerHTML = head + '<div class="hpBar0">' + seg + '<span class="rvSubT">' + (one ? 'Saved daily from today, so your lines start tomorrow' : 'up to ' + Number(D[2]) + ' ' + MON[Number(D[1]) - 1]) + '</span></div>' + rows;
+    bind(el);
+  };
+  function bind(el){
+    if(el._hp) return; el._hp = true;
+    el.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-hp],[data-hpr]'); if(!b) return;
+      if(b.hasAttribute('data-hpr')){ HP.range = Number(b.getAttribute('data-hpr')); HP.render(el); return; }
+      if(typeof showPage === 'function') showPage('kingdom'); setTimeout(function(){ if(typeof kdShow === 'function') kdShow('progress'); }, 50); });
+  }
+  // ── Swordland and Tri Alliance: your squad, if your alliance's plan has you in one ──
+  var KIND = { atk: 'Attacking squad', hold: 'Holding squad', def: 'Defense squad', gat: 'Gathering squad' };
+  var EVS = [['SW', 'Swordland', 'swordland', 'hpSword'], ['TA', 'Tri Alliance', 'trialliance', 'hpTri']];
+  function mySquads(X){
+    var pid = typeof AUTH !== 'undefined' ? String(AUTH.pid || '') : '', P = window[X], SP = P && P.plan; if(!pid || !SP || !P.cfg) return [];
+    var C = P.cfg, out = [], nm = function(id){ try { var n = P.N && P.N[id], tn = n && C.types[n.t] ? C.types[n.t].n : ''; return esc(String(C.long(id, tn) || C.short(id) || id).trim()); } catch(e){ return esc(id); } };
+    Object.keys(SP).forEach(function(tag){ var L = (SP[tag] && SP[tag].L) || {};
+      Object.keys(L).forEach(function(leg){ (L[leg].teams || []).forEach(function(t){
+        var isRl = !!t.rl && String(t.rl) === pid, isMem = (t.mem || []).map(String).indexOf(pid) >= 0; if(!isRl && !isMem) return;
+        out.push({ leg: leg, name: t.name || 'Squad', kind: KIND[t.kind] || 'Squad', rl: isRl, hold: C.mode === 'hold', note: t.notes || t.note || '',
+          where: (C.phases || []).map(function(ph){ var q = t.plan && t.plan[ph[0]]; if(!q) return [ph[1], null];
+            var v = q.b ? nm(q.b) : (q.p && q.p.length ? q.p.map(nm).join(' &rarr; ') : null); return [ph[1], v]; }) });
+      }); }); });
+    return out;
+  }
+  function squadCard(ev){
+    var el = $(ev[3]); if(!el) return; var M = mySquads(ev[0]);
+    el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">Your ' + ev[1] + ' squad</h2><button class="rvLink" data-hpev="' + ev[2] + '">Open</button></div>'
+      + (M.length ? M.map(function(m){ return '<div class="hpSq"><b>' + esc(m.name) + '</b> <small>' + esc(m.kind) + ', legion ' + esc(m.leg) + '</small><div class="hpSqR">' + (m.rl ? 'You lead it as rally leader' : 'You are in it') + '</div>'
+          + '<div class="hpSqW">' + m.where.map(function(w){ return '<span><i>' + esc(w[0]) + '</i>' + (w[1] ? w[1] : '<em>' + (m.hold ? 'no building yet' : 'no path yet') + '</em>') + '</span>'; }).join('') + '</div>'
+          + (m.note ? '<div class="hpSqN">' + esc(m.note) + '</div>' : '') + '</div>'; }).join('')
+        : '<div class="rvEmpty">You are not in a ' + ev[1] + ' squad yet. Your R4/R5 puts you in one on Alliance Events.</div>');
+  }
+  HP.sword = function(){ EVS.forEach(squadCard); };
+  function swordCard(){
+    var side = document.querySelector('#page-home .rvSide'); if(!side) return;
+    var prev = $('rvHomeMin');
+    EVS.forEach(function(ev){ if($(ev[3])) { prev = $(ev[3]); return; }
+      var c = document.createElement('div'); c.className = 'rvPanel'; c.id = ev[3]; c.style.marginBottom = '16px';
+      if(prev && prev.parentNode === side) side.insertBefore(c, prev.nextSibling); else side.appendChild(c); prev = c;
+      c.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-hpev]'); if(b && typeof showPage === 'function') showPage(b.getAttribute('data-hpev')); }); });
+  }
+  function navTab(){
+    var nav = $('mainNav'); if(!nav || $('tabHome')) return;
+    var t = document.createElement('div'); t.className = 'tab'; t.id = 'tabHome'; t.textContent = 'Home'; t.setAttribute('onclick', "showPage('home')");
+    var g = nav.querySelector('.navGroup'); nav.insertBefore(t, g || null);
+  }
+  function mark(p){ var t = $('tabHome'); if(!t) return; t.classList.toggle('active', p === 'home');
+    if(p === 'home') document.querySelectorAll('#mainNav > .tab').forEach(function(x){ if(x !== t) x.classList.remove('active'); }); }
+  function install(){
+    navTab(); swordCard();
+    var o = window.showPageDirect; if(typeof o === 'function') window.showPageDirect = function(p){ var r = o.apply(this, arguments); mark(p); return r; };
+    var page = document.querySelector('.page.active'); if(page) mark(page.id.replace('page-', ''));
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+
+// ════════ ADMIN: who is online, who has been on, and sorting Players and roles ════════
+(function(){
+  var AC = window.AC = { d: null, f: 1, sort: 'role', dir: 1, timer: 0 };
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var RL = { admin: 'Admin', r4r5: 'R4/R5', rallyleader: 'Rally leader', member: 'Member' }, RO = { admin: 0, r4r5: 1, rallyleader: 2, member: 3 };
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function ago(t){ if(!t) return 'never'; var m = Math.max(0, Math.round((Date.now() - t) / 60000)); if(m < 1) return 'just now'; if(m < 60) return m + ' min ago'; var h = Math.round(m / 60); return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago'; }
+  function at(t){ var d = new Date(t); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ', ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC'; }
+  function players(){ return typeof RS !== 'undefined' && RS.players ? RS.players : []; }
+  function byId(){ var o = {}; players().forEach(function(p){ o[String(p.id)] = p; }); return o; }
+  function seen(p){ var s = AC.d && AC.d.seen ? AC.d.seen[String(p.id)] : null; return Math.max(s ? s.at || 0 : 0, p.lastLogin || 0); }
+  // used by the Players and roles list
+  window.rsSortFn = function(a, b){
+    var r = 0, d = AC.dir;
+    if(AC.sort === 'name') r = String(a.name).localeCompare(String(b.name));
+    else if(AC.sort === 'tag') r = String(a.tag || '~').localeCompare(String(b.tag || '~')) || String(a.name).localeCompare(String(b.name));
+    else if(AC.sort === 'seen') r = seen(b) - seen(a);
+    else r = (RO[a.role] - RO[b.role]) || String(a.name).localeCompare(String(b.name));
+    return r * d;
+  };
+  window.rsSeenTxt = function(p){ var t = seen(p); return t ? ' · on the site ' + ago(t) : ''; };
+  function sorter(){
+    var card = $('rsQ') && $('rsQ').parentNode; if(!card || $('acSort')) return;
+    var w = document.createElement('div'); w.id = 'acSort'; w.className = 'acSort';
+    card.parentNode.insertBefore(w, card.nextSibling); drawSorter();
+    w.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-acs]'); if(!b) return; var k = b.getAttribute('data-acs');
+      if(AC.sort === k) AC.dir = -AC.dir; else { AC.sort = k; AC.dir = 1; } drawSorter(); if(typeof rsRows === 'function') rsRows(); });
+    if(!AC.d) load();
+  }
+  function drawSorter(){ var w = $('acSort'); if(!w) return;
+    w.innerHTML = '<span>Sort by</span>' + [['name', 'Player'], ['role', 'Role'], ['tag', 'Alliance'], ['seen', 'Last on the site']].map(function(x){
+      return '<button data-acs="' + x[0] + '" class="' + (AC.sort === x[0] ? 'on' : '') + '" aria-pressed="' + (AC.sort === x[0]) + '">' + x[1] + (AC.sort === x[0] ? (AC.dir > 0 ? ' &#9650;' : ' &#9660;') : '') + '</button>'; }).join(''); }
+  function load(){
+    return fetch('/admin/activity', { headers: typeof stateHeaders === 'function' ? stateHeaders({}) : {} }).then(function(r){ return r.json(); })
+      .then(function(d){ if(d && d.ok){ AC.d = d; draw(); if(typeof rsRows === 'function' && $('rsRows')) rsRows(); } }).catch(function(){});
+  }
+  AC.open = function(){
+    draw(); if(!players().length && typeof rsInit === 'function') rsInit(); load();
+    clearInterval(AC.timer); AC.timer = setInterval(function(){ var p = $('admPane-online'); if(p && p.classList.contains('on') && document.visibilityState === 'visible') load(); else clearInterval(AC.timer); }, 30000);
+  };
+  function draw(){
+    var root = $('acRoot'); if(!root) return;
+    if(!AC.d){ root.innerHTML = '<div class="bstatCard"><div class="lkEmpty">Loading...</div></div>'; return; }
+    var P = byId(), now = Date.now();
+    var on = (AC.d.online || []).map(function(o){ var p = P[o.pid] || {}; return { pid: o.pid, n: p.name || o.pid, t: p.tag || '', role: p.role || o.role, since: o.since, tabs: o.tabs }; })
+      .sort(function(a, b){ return (RO[a.role] - RO[b.role]) || String(a.n).localeCompare(String(b.n)); });
+    var S = AC.d.seen || {}, lim = AC.f === 1 ? 864e5 : AC.f === 7 ? 7 * 864e5 : Infinity;
+    var ids = {}; Object.keys(S).forEach(function(k){ ids[k] = 1; }); players().forEach(function(p){ if(p.lastLogin) ids[String(p.id)] = 1; });
+    var rec = Object.keys(ids).map(function(id){ var p = P[id] || {}, s = S[id] || {}, t = Math.max(s.at || 0, p.lastLogin || 0);
+      return { pid: id, n: p.name || id, t: p.tag || '', role: p.role || 'member', at: t, n2: s.n || 0, login: p.lastLogin || 0 }; })
+      .filter(function(r){ return r.at && now - r.at <= lim; }).sort(function(a, b){ return b.at - a.at; });
+    var chip = function(r){ return '<span class="acChip"><i class="acDot"></i><b>' + esc(r.n) + '</b>' + (r.t ? ' [' + esc(r.t) + ']' : '') + ' <small>' + esc(RL[r.role] || r.role) + (r.since ? ' &middot; on for ' + ago(r.since).replace(' ago', '') : '') + (r.tabs > 1 ? ' &middot; ' + r.tabs + ' tabs' : '') + '</small></span>'; };
+    root.innerHTML = '<div class="bstatCard acCard"><div class="acH"><div class="bstatCardT">On the site now <span class="bstatHint">' + on.length + (on.length === 1 ? ' player' : ' players') + '</span></div><button class="bstatBtnGhost" data-ac="reload">Refresh</button></div>'
+      + (on.length ? '<div class="acChips">' + on.map(chip).join('') + '</div>' : '<div class="lkEmpty">Nobody has the site open right now.</div>')
+      + '<p class="acNote">Counts everyone with the site open in a browser tab. Updates every 30 seconds.</p></div>'
+      + '<div class="bstatCard acCard"><div class="acH"><div class="bstatCardT">Who has been on the site <span class="bstatHint">' + rec.length + '</span></div><span class="taSeg">'
+      + [[1, 'Last 24 h'], [7, 'Last 7 days'], [0, 'All']].map(function(x){ return '<button data-acf="' + x[0] + '" class="' + (AC.f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</span></div>'
+      + (rec.length ? '<div class="acTab"><div class="acRow acHead"><span>Player</span><span>Role</span><span>Last on the site</span><span>Visits</span><span>Last sign-in</span></div>' + rec.map(function(r){
+          var live = on.some(function(o){ return o.pid === r.pid; });
+          return '<div class="acRow"><span><b>' + esc(r.n) + '</b>' + (r.t ? ' <small>[' + esc(r.t) + ']</small>' : '') + '</span><span>' + esc(RL[r.role] || r.role) + '</span><span title="' + esc(at(r.at)) + '">' + (live ? '<i class="acDot"></i>now' : esc(ago(r.at))) + '</span><span>' + (r.n2 || '-') + '</span><span>' + (r.login ? esc(ago(r.login)) : '-') + '</span></div>'; }).join('') + '</div>'
+        : '<div class="lkEmpty">Nobody in this period.</div>')
+      + '<p class="acNote">"Last on the site" is the last time they opened the site; "Visits" counts page loads since this was added; "Last sign-in" is when they last signed in with their ID.</p></div>';
+  }
+  function install(){
+    var root = $('acRoot');
+    if(root) root.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-ac],[data-acf]'); if(!b) return;
+      if(b.hasAttribute('data-acf')){ AC.f = Number(b.getAttribute('data-acf')); draw(); } else load(); });
+    var o = window.rsRender; if(typeof o === 'function') window.rsRender = function(){ var r = o.apply(this, arguments); sorter(); return r; };
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
 </script>
 <script id="rvJS">
 (function(){
@@ -15027,10 +15232,10 @@ function heroGenOf(heroes){
   function myEntry(){ return (typeof MS !== 'undefined' && MS.submissionsByPlayer && AUTH.pid) ? MS.submissionsByPlayer[AUTH.pid] || null : null; }
   function myLeader(){ return (typeof S !== 'undefined' && AUTH.pid) ? (S.leaders || []).find(function(l){ return String(l.playerId || '') === String(AUTH.pid); }) || null : null; }
   function homeHead(w, now){
-    var h1 = w.between ? 'Between KvKs' : w.isBattleDay ? 'Battle day' : 'Prep day ' + w.dayIndex, lede;
-    if(w.between) lede = 'The next KvK starts ' + dayLbl(w.day1, now) + ' at 00:00 UTC. Minister signups open now.';
-    else if(w.isBattleDay) lede = 'Battle day ends at 00:00 UTC, in ' + dur(w.end - now) + '. Launch times are on the Strategy page.';
-    else lede = 'Battle day starts ' + dayLbl(w.battleStart, now) + ' at 00:00 UTC, in ' + dur(w.battleStart - now) + '.';
+    var h1 = 'Your personal home page', lede;
+    if(w.between) lede = 'Between KvKs. The next KvK starts ' + dayLbl(w.day1, now) + ' at 00:00 UTC. Minister signups open now.';
+    else if(w.isBattleDay) lede = 'Battle day. It ends at 00:00 UTC, in ' + dur(w.end - now) + '. Launch times are on the Strategy page.';
+    else lede = 'Prep day ' + w.dayIndex + '. Battle day starts ' + dayLbl(w.battleStart, now) + ' at 00:00 UTC, in ' + dur(w.battleStart - now) + '.';
     $('rvHomeH1').textContent = h1; $('rvHomeLede').textContent = lede;
     $('rvHomeKvkT').textContent = w.between ? 'Next KvK' : 'This KvK';
   }
@@ -15095,6 +15300,7 @@ function heroGenOf(heroes){
     countUp('#rvHomeKd .rvCount', 1000);
   }
   function homeEvents(){
+    if(window.HP){ HP.render($('rvHomeEv')); return; }   // your own progress replaces the latest event
     var el = $('rvHomeEv'), E = typeof KD !== 'undefined' && KD.events && KD.events.events;
     if(!E || !E.length){
       el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">Latest event</h2></div><div class="rvEmpty">' + (RV.evLoading ? 'Loading event results.' : 'No event results yet. They arrive with the nightly sync.') + '</div>';
@@ -15168,6 +15374,7 @@ function heroGenOf(heroes){
   }
   function homeRender(){
     if(!$('page-home')) return;
+    RV.homeSig = homeSig();
     var now = nowMs(), w = kvkWindow(now);
     RV.homeAt = now;
     try { homeHead(w, now); homeRib(w, now); homeAgenda(w, now); homeCta(now); } catch(e){}
@@ -15176,6 +15383,7 @@ function heroGenOf(heroes){
     try { homeBattle(now); } catch(e){}
     try { homeMin(); } catch(e){}
     try { homeNeeds(); } catch(e){}
+    try { if(window.HP && HP.sword) HP.sword(); } catch(e){}
   }
   function cdTick(){
     var now = Date.now();
@@ -15183,10 +15391,19 @@ function heroGenOf(heroes){
       var at = Number(s.getAttribute('data-rv-cd')); s.textContent = at > now ? 'in ' + (window.RVS ? RVS.inTxt(at - now) : '') : 'now';
     });
   }
+  // What the Home cards show; when any of it changes (data arriving after a reload, a plan change), redraw at once.
+  function homeSig(){
+    try {
+      var l = myLeader(), m = myEntry(), sl = l && l.bsSlot || {}, k = typeof KD !== 'undefined' ? KD : {};
+      return [AUTH.pid, (S.leaders || []).length, l ? 1 : 0, sl.slotType || '', sl.slotId || '', l && l.march, l && l.pet && l.pet.startMs, m ? (m.boards || []).join(',') : '-',
+        Object.keys((typeof MS !== 'undefined' && MS._allocByBoard) || {}).join(','), (S.teams || []).length, window.SW && SW.plan ? JSON.stringify(SW.plan).length : 0, window.TA && TA.plan ? JSON.stringify(TA.plan).length : 0, k.kingdom && k.kingdom.at, k.events && k.events.at, RV.adm ? 1 : 0].join('|');
+    } catch(e){ return ''; }
+  }
   function homeTick(){
     cdTick();
     if(!pageOn('home')) return;
-    var now = nowMs();
+    var now = nowMs(), sg = homeSig();
+    if(sg !== RV.homeSig){ RV.homeSig = sg; return homeRender(); }
     if(now - RV.homeAt > 30000) return homeRender();
     document.querySelectorAll('#page-home [data-rv-cd]').forEach(function(s){
       var at = Number(s.getAttribute('data-rv-cd')); if(at <= now) return homeRender();
@@ -16109,7 +16326,10 @@ export class KingdomState {
       const client = pair[0], server = pair[1];
       this.ctx.acceptWebSocket(server);
       const view = await this.viewOf(url.searchParams.get('pid'), url.searchParams.get('role'));
-      try { server.serializeAttachment({ pid: url.searchParams.get('pid') || '', role: url.searchParams.get('role') || '', tag: view.tag }); } catch(e){}
+      try { server.serializeAttachment({ pid: url.searchParams.get('pid') || '', role: url.searchParams.get('role') || '', tag: view.tag, at: Date.now() }); } catch(e){}
+      // last time each player opened the site, and how many times (one write per page load)
+      try { const pid0 = url.searchParams.get('pid') || ''; if (pid0){ const seen = (await this.ctx.storage.get('seen')) || {}; const s0 = seen[pid0] || { n: 0, first: Date.now() };
+        s0.at = Date.now(); s0.n = (s0.n || 0) + 1; seen[pid0] = s0; await this.ctx.storage.put('seen', seen); } } catch(e){}
       try {
         server.send(JSON.stringify({ type:'hello', rev:this.rev, now:Date.now(), state:this.scope(this.snapshot(), view) }));
       } catch(e){}
@@ -16267,6 +16487,14 @@ export class KingdomState {
         if (/^[0-9]{3,20}$/.test(id)){ eds = eds.filter(function(x){ return x !== id; }); if (b.on) eds.push(id); await this.ctx.storage.put('stratEd', eds.slice(0, 50)); }
       }
       return json({ ok:true, eds: eds });
+    }
+
+    // Admin activity: open connections right now, and last-seen times.
+    if (url.pathname === '/online'){
+      const on = {};
+      this.ctx.getWebSockets().forEach(function(ws){ let a = {}; try { a = ws.deserializeAttachment() || {}; } catch(e){}
+        if (!a.pid) return; const o = on[a.pid] || (on[a.pid] = { pid: a.pid, role: a.role || '', since: a.at || null, tabs: 0 }); o.tabs++; if (a.at && (!o.since || a.at < o.since)) o.since = a.at; });
+      return json({ ok:true, now: Date.now(), online: Object.values(on), seen: (await this.ctx.storage.get('seen')) || {} });
     }
 
     if (url.pathname === '/automation'){
@@ -17111,6 +17339,24 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         const snap = await kvJson(env, 'prog_' + d);
         return json(snap ? Object.assign({ ok:true, day: d }, snap) : { ok:false, error:'no-day' });
       }
+      // One player's own progress on every board: values by day, rank today, and how their growth compares with the top 100.
+      if (url.searchParams.get('player')) {
+        await progSnapIfDue(env);
+        const id = String(url.searchParams.get('player')).replace(/[^0-9]/g, '').slice(0, 20), out = {}; let days = [];
+        for (const key of PROG_PL){
+          const S = await kvJson(env, 'prog_pl_' + key); if (!S || !S.p) continue;
+          if (S.days.length > days.length) days = S.days;
+          const q = S.p[id]; if (!q) continue;
+          const last = S.days[S.days.length - 1], today = q.v[last];
+          let rank = null; if (today != null) { rank = 1; Object.keys(S.p).forEach(function(k){ const v = S.p[k].v[last]; if (v != null && v > today) rank++; }); }
+          const pct = function(n){ const from = S.days[Math.max(0, S.days.length - 1 - n)]; if (from === last || today == null || q.v[from] == null) return null;
+            const mine = today - q.v[from]; let below = 0, all = 0;
+            Object.keys(S.p).forEach(function(k){ const v = S.p[k].v; if (v[last] == null || v[from] == null) return; all++; if (v[last] - v[from] < mine) below++; });
+            return all > 1 ? Math.round(below / (all - 1) * 100) : null; };
+          out[key] = { v: q.v, rank: rank, p7: pct(7), p30: pct(30) };
+        }
+        return json({ ok:true, id: id, days: days, b: out });
+      }
       if (url.searchParams.get('players')) {
         const key = String(url.searchParams.get('players')).replace(/[^a-z_]/g, '').slice(0, 30);
         if (PROG_PL.indexOf(key) < 0) return json({ok:false, error:'bad-board'}, 400);
@@ -17118,6 +17364,12 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       }
       const days = await progSnapIfDue(env);
       return json({ ok:true, days: days, series: (await kvJson(env, 'prog_series')) || {} });
+    }
+    // Admin: who is on the site now and when everyone was last on it.
+    if (url.pathname === '/admin/activity') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who || who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
+      return json(await (await kingdomStub(env).fetch('https://kingdom/online')).json());
     }
     // MightPulse cache reads (any logged-in player). Never call upstream.
     if (url.pathname.startsWith('/mp/') && request.method==='GET') {
