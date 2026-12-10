@@ -1075,7 +1075,7 @@ document.addEventListener('touchend',function(e){
   <div class="tab" onclick="showPage('minister')">Ministers</div>
   <div class="tab" id="tabScout" onclick="showPage('scout')" style="display:none">Enemy Scout</div>
   <span class="navSep" aria-hidden="true"></span><span class="navGroup">KINGDOM</span>
-  <div class="tab" id="tabKingdom" onclick="showPage('kingdom')" style="display:none">Kingdom</div>
+  <div class="tab" id="tabKingdom" onclick="showPage('kingdom')" style="display:none">Kingdom info</div>
   <div class="tab" id="tabLookup" onclick="showPage('lookup')" style="display:none">Lookup</div>
   <div class="tab" id="tabTransfers" onclick="showPage('transfers')" style="display:none">Transfers</div>
   <div class="tab" id="tabAttendance" onclick="showPage('attendance')" style="display:none">Alliance Events</div>
@@ -6662,10 +6662,15 @@ async function lkInit() {
     const res = await fetch('/roster', { headers: stateHeaders({}) });
     const d = await res.json();
     if (!d.ok) throw new Error(d.error || 'error');
-    LK.players = d.players || []; LK.meta = d.meta || {};
+    LK.all = d.players || []; LK.meta = d.meta || {}; LK.top = lkTopTags(LK.all, LK.meta); LK.players = LK.all.filter(function(p){ return LK.top.indexOf(p.tag) >= 0; });
   } catch (e) { if (box) box.innerHTML = '<div class="lkEmpty">Could not load the roster.</div>'; return; }
   if (!LK.sel && LK.players.length) LK.sel = (LK.players.find(function(p){ return String(p.id) === String(AUTH.pid); }) || LK.players[0]).id;
   lkRender();
+}
+function lkTopTags(all, meta) {
+  var order = (meta.alliances || []).map(function(a){ return typeof a === 'string' ? a : (a && (a.tag || a.abbr)) || ''; }).filter(Boolean);
+  if (!order.length) { var sum = {}; all.forEach(function(p){ if (p.tag) sum[p.tag] = (sum[p.tag] || 0) + (Number(p.power) || 0); }); order = Object.keys(sum).sort(function(a, b){ return sum[b] - sum[a]; }); }
+  return order.slice(0, 10);
 }
 function lkFiltered() {
   var q = LK.q.toLowerCase();
@@ -6675,7 +6680,7 @@ function lkFiltered() {
 }
 function lkRender() {
   var meta = document.getElementById('lkMeta');
-  if (meta) meta.textContent = LK.players.length + ' players · synced ' + lkAgo(LK.meta.syncedAt);
+  if (meta) meta.textContent = LK.players.length + ' players in the 10 strongest alliances by power · synced ' + lkAgo(LK.meta.syncedAt);
   var tags = ['All'].concat(Array.from(new Set(LK.players.map(function(p){ return p.tag; }).filter(Boolean))).sort());
   var chips = document.getElementById('lkChips');
   if (chips) chips.innerHTML = tags.map(function(t){ return '<button class="lkChip' + (t === LK.ally ? ' on' : '') + '" data-ally="' + lg2Esc(t) + '">' + lg2Esc(t) + '</button>'; }).join('');
@@ -6992,7 +6997,7 @@ function enterApp(role) {
 
   // Attendance (Swordland + Tri Alliance) — rally leaders view, R4/R5 and admin edit
   const atTab = document.getElementById('tabAttendance');
-  if(atTab) atTab.style.display = (isRally || isR4 || isAdm) ? '' : 'none';
+  if(atTab) atTab.style.display = (isMemberOnly || isRally || isR4 || isAdm) ? '' : 'none';
   // Enemy Scout + Admin — admin only
   ['tabScout','tabAdmin','navSepAdmin'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = isAdm ? '' : 'none'; });
   const kdTab = document.getElementById('tabKingdom');
@@ -7020,7 +7025,7 @@ function showPageDirect(p) {
   if (p === 'swordland' || p === 'trialliance') { ATT_TYPE = p === 'swordland' ? 'sw' : 'ta'; p = 'attendance'; }
   if (p === 'lookup' && !isRallyLeader()) { if (typeof toast === 'function') toast('Lookup is for leaders.'); return; }
   if (p === 'transfers' && !isR4R5()) { if (typeof toast === 'function') toast('Transfers is for R4/R5.'); return; }
-  if (ADMIN_ONLY_PAGES.indexOf(p) >= 0 && !isAdmin() && !(p === 'scout' && window.KE_ON)) {
+  if (ADMIN_ONLY_PAGES.indexOf(p) >= 0 && !isAdmin() && !(p === 'scout' && (window.KE_ON || isRallyLeader()))) {
     if (typeof toast === 'function') toast('That section is admin-only.');
     return;
   }
@@ -8193,7 +8198,7 @@ function sc2Wire(){
 <!-- ADMIN PAGE -->
 <!-- ══════════════ KINGDOM (all players) — cached MightPulse data ══════════════ -->
 <div id="page-kingdom" class="page">
-  <div class="lkHead"><div><h1 class="lkTitle" id="rvKdH1">Kingdom</h1><p class="rvLede">Kingdom 1057 from MightPulse, synced every night. Your alliances are in gold.</p></div><div class="lkSync" id="rvKdSync" style="display:none"><span class="mxLive" aria-hidden="true"></span><span id="rvKdSyncT"></span></div></div>
+  <div class="lkHead"><div><h1 class="lkTitle" id="rvKdH1">Kingdom</h1><p class="rvLede">Kingdom 1057 from MightPulse, updated every 6 hours. Your alliances are in gold.</p></div><div class="lkSync" id="rvKdSync" style="display:none"><span class="mxLive" aria-hidden="true"></span><span id="rvKdSyncT"></span></div></div>
   <div class="bstatSubtabs">
     <div class="bstatSubtab active" data-p="overview">Overview</div>
     <div class="bstatSubtab" data-p="boards">Leaderboards</div>
@@ -8349,7 +8354,7 @@ function sc2Wire(){
 </div>
 
 <div id="page-attendance" class="page">
-  <div class="lkHead"><div><h1 class="lkTitle">Alliance Events</h1><p class="rvLede">Swordland and Tri Alliance: battle plans and who showed up. R4/R5 can edit; rally leaders can look.</p></div>
+  <div class="lkHead"><div><h1 class="lkTitle">Alliance Events</h1><p class="rvLede">Swordland and Tri Alliance: battle plans and who showed up. R4/R5 can edit; everyone else can view their alliance&#8217;s plans.</p></div>
     <div class="bstatSubtabs" id="attTypeTabs" role="tablist" style="margin:0">
       <div class="bstatSubtab active" data-p="sw" role="tab" onclick="attType('sw')">Swordland</div>
       <div class="bstatSubtab" data-p="ta" role="tab" onclick="attType('ta')">Tri Alliance</div>
@@ -10087,6 +10092,31 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 @keyframes trShine{from{background-position:120% 0}to{background-position:-130% 0}}
 @media (prefers-reduced-motion:reduce){#trTabList{animation:none}}
 .trView{margin:0 0 6px}
+/* Transfer list: Truegold, heroes, power limit */
+.trRead{color:var(--text3)}
+.trPa{display:flex;gap:6px;margin-top:6px}
+.trMini{font:600 12px var(--body,inherit);padding:3px 9px;border-radius:999px;border:1px solid rgba(217,166,72,.3);background:transparent;color:#d9a648;cursor:pointer}
+.trMini:hover,.trMini.on{background:rgba(217,166,72,.16);color:#f3e7cf}
+.trTg b{font-size:15px;color:#f0c56b}.trTg small{display:block;color:var(--text3);font-size:11.5px}
+.trTg span{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:3px}.trTg i{font-style:normal;font-size:12px;color:#c9b99c}
+.trOver{color:#ff9a8e!important;font-weight:700}.trOver small{display:block;font-size:11px;font-weight:600}
+.trLimit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 14px;padding:12px 16px;border-radius:12px;border:1px solid rgba(217,166,72,.3);background:rgba(217,166,72,.07)}
+.trLimK{display:block;font-size:12px;color:var(--text3)}.trLimit b{font-size:22px;color:#f0c56b;margin-right:10px}.trLimit small{color:var(--text3);font-size:12.5px}
+.trLimSet{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}.trLimSet label{display:block;width:100%;font-size:12px;color:var(--text3)}
+/* Transfer list as cards: everything fits, no sideways scrolling */
+.trPlist{display:flex;flex-direction:column;gap:10px}
+.trRow{display:grid;grid-template-columns:minmax(210px,1.1fr) minmax(320px,2fr) minmax(260px,1.5fr);gap:10px 18px;align-items:center;padding:14px 16px;border-radius:14px;border:1px solid rgba(217,166,72,.16);background:rgba(20,15,10,.5)}
+.trRow .trPp small{display:block}
+.trStats{display:grid;grid-template-columns:auto 1.4fr auto auto;gap:6px 18px;align-items:start}
+.trS>span{display:block;font-size:11.5px;color:var(--text3);margin-bottom:2px}.trS b{font-size:15px;color:#f0e3c8;font-variant-numeric:tabular-nums}
+.trS.trOver b{color:#ff9a8e}.trS.trOver small{display:block;color:#ff9a8e;font-size:11px;font-weight:700}
+.trCtl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.trF span{display:block;font-size:11.5px;color:var(--text3);margin-bottom:2px}.trF select{width:100%}
+.trFoot{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.trFoot .trNt{flex:1 1 260px;min-width:0}.trFoot .trBy{font-size:12px;color:var(--text3)}
+.trPlist .trEmpty{padding:18px;text-align:center;color:var(--text3)}
+@media (max-width:1280px){.trRow{grid-template-columns:1fr 1fr}.trCtl{grid-column:1/-1}}
+@media (max-width:700px){.trRow{grid-template-columns:1fr}.trStats{grid-template-columns:1fr 1fr}.trCtl{grid-template-columns:1fr}}
 /* KvK enemy on Enemy Scout */
 .keStatus{flex-wrap:wrap;gap:10px 22px}.keStatus b{color:#f0d9a8}.keMute{color:#a89a82}.keErr{color:#ff9a8e}
 .keStatus .bstatBtnGhost{margin-left:auto}
@@ -10115,6 +10145,11 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .kvkRow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
 @media (max-width:600px){.keRow{grid-template-columns:20px minmax(0,1fr) 64px 42px}.keBar{display:none}}
 .keMember .sc2Form,.keMember #sc2Recent,.keMember .crWhBtn{display:none!important}
+/* Enemy Scout outside the KvK, for rally leaders and R4/R5 */
+#page-scout.keClosedOn > :not(#keClosed){display:none!important}
+.keClosed{max-width:820px}.keClosedC{padding:22px 24px;margin-top:14px}.keClosedC h2{margin:0 0 10px;font-size:20px;color:#f0c56b}
+.keClosedC p{margin:0 0 12px;line-height:1.6;color:#e9dcc4;max-width:70ch}.keClosedC a{color:#f0c56b}.keWhen b{color:#f0c56b}
+.keClosed .dsWrap{display:none}
 /* Made by Olaf: a golden badge with his picture, a slow shine and a soft glow */
 .madeBy{position:relative;display:inline-flex;align-items:center;gap:8px;margin:0 10px 0 2px;padding:3px 12px 3px 3px;border-radius:999px;border:0;cursor:pointer;font:inherit;flex-shrink:0;
   background:linear-gradient(#1c140c,#1c140c) padding-box,linear-gradient(115deg,#7a5a1e,#f6d77c,#b8862b,#fff1bd,#9a7024) border-box;border:1.5px solid transparent;
@@ -10213,6 +10248,78 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .apiLog{margin-top:18px}.apiLog>div{display:grid;grid-template-columns:80px 180px 1fr 80px;gap:10px;padding:5px 0;border-top:1px solid rgba(217,166,72,.08);color:#c9b99c;font-size:13px}
 .apiLog>div b{color:#f0e3c8;font-weight:600}.apiLog .ok{color:#6fe0a5}.apiLog .bad{color:#ff9a8e}
 @media (max-width:900px){.apiTop{grid-template-columns:1fr 1fr}.apiGrid{grid-template-columns:1fr}.apiLog>div{grid-template-columns:70px 1fr 60px}.apiLog>div span:nth-child(3){grid-column:2/4}}
+/* Strategy view only */
+.stratRONote{margin:0 0 14px;padding:10px 14px;border-radius:12px;border:1px solid rgba(91,155,240,.35);background:rgba(91,155,240,.08);color:#cfe0f7;font-size:13.5px}
+.stratRONote b{color:#8fb8f2}
+#page-strategy.stratRO .bs4app input,#page-strategy.stratRO .bs4app select,#page-strategy.stratRO .bs4app textarea,#page-strategy.stratRO .rvWinSeg{pointer-events:none;opacity:.75}
+/* Admin: battle plan editors */
+.stratEd{padding:18px 22px;margin:0 0 22px}.seMute{color:#a89a82;font-size:13px;margin:4px 0 12px}
+.seList{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.seChip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-radius:999px;border:1px solid rgba(217,166,72,.3);font-size:13px}.seChip small{color:#a89a82}
+.seChip button{border:0;background:none;color:#ff9a8e;font-size:16px;cursor:pointer;padding:0 6px}
+.seAdd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.seAdd label{font-size:12.5px;color:#a89a82}
+.seAdd input{padding:8px 12px;border-radius:10px;border:1px solid #4a3c2a;background:#1a130d;color:#f0e3c8;font:inherit}
+.seMsg{font-size:12.5px;color:#ff9a8e}
+/* view only: controls that change the plan are hidden */
+#page-strategy.stratRO [onclick*="bsAddAlliance("],#page-strategy.stratRO [onclick*="bsAddLeaderById("],#page-strategy.stratRO [onclick*="bsAddPetPlan("],#page-strategy.stratRO [onclick*="bsAddTeam("],#page-strategy.stratRO [onclick*="bsAddTeamTo("],#page-strategy.stratRO [onclick*="bsAddToSlot("],#page-strategy.stratRO [onclick*="bsDeleteTeam("],#page-strategy.stratRO [onclick*="bsEditMarch("],#page-strategy.stratRO [onclick*="bsLookupPlayer("],#page-strategy.stratRO [onclick*="bsMoveTo("],#page-strategy.stratRO [onclick*="bsMultiClear("],#page-strategy.stratRO [onclick*="bsMultiSetDelay("],#page-strategy.stratRO [onclick*="bsMultiToggle("],#page-strategy.stratRO [onclick*="bsOpenAddModal("],#page-strategy.stratRO [onclick*="bsOpenMoveModal("],#page-strategy.stratRO [onclick*="bsRemoveAlliance("],#page-strategy.stratRO [onclick*="bsRemoveFromSlot("],#page-strategy.stratRO [onclick*="bsRemoveLeaderOverview("],#page-strategy.stratRO [onclick*="bsRemovePetPlan("],#page-strategy.stratRO [onclick*="bsRenameAlliance("],#page-strategy.stratRO [onclick*="bsRenameTeam("],#page-strategy.stratRO [onclick*="bsResetTap("],#page-strategy.stratRO [onclick*="bsSetOffset("],#page-strategy.stratRO [onclick*="bsSetOffsetManual("],#page-strategy.stratRO [onclick*="bsSetTeamAlliance("],#page-strategy.stratRO [onclick*="bsTogglePet("],#page-strategy.stratRO [onclick*="petToggle("],#page-strategy.stratRO [onclick*="rvGo("],#page-strategy.stratRO [onclick*="rvPlaceCancel("],#page-strategy.stratRO [onclick*="bsPetSelToggle("],#page-strategy.stratRO .rvAddRow,#page-strategy.stratRO #bsAddPreview,#page-strategy.stratRO .bs4card .bs4desc+.rvAddRow{display:none!important}
+/* Lookup: Players / Compare */
+.lcTabs{margin:0 0 14px}
+#page-lookup.lcOn .lkBar,#page-lookup.lcOn .lkWrap{display:none!important}
+.lcPicks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.lcPick span{display:block;font-size:12px;color:#a89a82;margin-bottom:4px}
+.lcPick select{width:100%;padding:9px 10px;border-radius:10px;border:1px solid #4a3c2a;background:#1a130d;color:#f0e3c8;font:inherit}
+.lcCard{padding:8px 16px 14px}.lcEmpty{padding:24px;text-align:center;color:#a89a82}
+.lcTab{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.lcTab th,.lcTab td{padding:9px 10px;border-bottom:1px solid rgba(217,166,72,.1);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.lcTab tbody th{width:180px;color:#a89a82;font-weight:600;font-size:13px}
+.lcTab td.n{font-variant-numeric:tabular-nums}.lcTab .lcTop{color:#f0c56b;font-weight:800}
+.lcName b{display:block;color:#f0e3c8;font-size:15px}.lcName small{color:#a89a82;font-weight:400;font-size:12px}
+.lcMute{color:#6b6050}.lcNote{font-size:12.5px;color:#a89a82;margin:10px 0 0}
+@media (max-width:700px){.lcPicks{grid-template-columns:1fr}.lcTab tbody th{width:110px}}
+.lcTab th{text-transform:none;letter-spacing:0;font-family:inherit}
+.lcTab tbody th small{display:block;font-size:11px;font-weight:400;color:#6b6050}
+/* Kingdom info -> Progress */
+#kdPane-progress{position:relative}
+.pgBar0{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:4px 0 14px}.pgMute{color:#a89a82;font-size:12.5px}
+.pgNote{margin:0 0 12px;padding:8px 12px;border-radius:10px;border:1px solid rgba(217,166,72,.25);color:#f2d79a;font-size:13px}
+.pgGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:16px}
+.pgCard{padding:12px 14px 8px;border-radius:14px;border:1px solid rgba(217,166,72,.14);background:rgba(30,22,17,.75)}
+.pgCard header{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;margin-bottom:6px}
+.pgCard header span{font-size:12.5px;color:#a89a82;grid-column:1/-1}.pgCard header small{color:#6b6050}
+.pgCard header b{font-size:20px;color:#f0e3c8;font-variant-numeric:tabular-nums}.pgCard header em{font-style:normal;font-size:13px;font-weight:700;color:#a89a82;text-align:right}
+.up{color:#3ddc84!important}.dn{color:#ff7070!important}
+.pgFig{position:relative;width:100%}.pgSvg{display:block;overflow:visible}
+.pgSvg .pgBase{stroke:rgba(217,166,72,.15);stroke-width:1}
+.pgX{stroke:rgba(240,227,200,.45);stroke-width:1;pointer-events:none}
+.pgAx{fill:#8f8170;font-size:10.5px;font-family:inherit}
+.pgTip{position:absolute;z-index:5;min-width:160px;max-width:220px;padding:8px 10px;border-radius:10px;background:#120d09;border:1px solid rgba(217,166,72,.35);box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12.5px;color:#e9dcc4;pointer-events:none}
+.pgTip>b{display:block;margin-bottom:4px;color:#f0c56b}.pgTip span{display:flex;align-items:center;gap:6px}.pgTip span b{margin-left:auto}
+.pgTip i,.pgLeg i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.pgAl{padding:16px 18px;margin-bottom:16px}.pgH{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:10px}.pgH h3{margin:0;font-size:17px}.pgH span{font-size:12.5px;color:#a89a82}
+.pgLeg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px}.pgLeg span{display:inline-flex;align-items:center;gap:6px}.pgLeg b{font-weight:700;font-size:12.5px}
+.pgTops{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px 22px}
+.pgTop h4,.pgIO h4{margin:0 0 6px;font-size:14px;color:#f0e3c8}
+.pgRow{display:grid;grid-template-columns:22px minmax(0,1fr) 70px 64px;gap:8px;align-items:center;padding:3px 0;font-size:13px}
+.pgRk{color:#8f8170}.pgNm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pgNm small{color:#a89a82}
+.pgBar{height:8px;border-radius:99px;background:#2a2017;overflow:hidden}.pgBar i{display:block;height:100%;border-radius:99px;background:#3ddc84}
+.pgRow b{text-align:right;color:#3ddc84;font-variant-numeric:tabular-nums}
+.pgIO{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pgChip{display:inline-block;margin:0 6px 6px 0;padding:3px 9px;border-radius:999px;font-size:12.5px;border:1px solid}
+.pgChip.in{border-color:rgba(61,220,132,.4)}.pgChip.out{border-color:rgba(255,112,112,.4)}.pgChip small{color:#a89a82}
+.pgNo{padding:14px;color:#a89a82;font-size:13px}
+#kdPane-progress .bstatCard{margin-bottom:16px;padding:16px 18px}
+@media (max-width:700px){.pgIO{grid-template-columns:1fr}}
+.pgSec{margin:6px 0 10px}.pgSec h3{font-size:18px}
+.pgTabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.pgTabs button{font-family:inherit;font-weight:600;font-size:12.5px;padding:6px 11px;border-radius:999px;border:1px solid rgba(217,166,72,.25);background:transparent;color:#c9b99c;cursor:pointer}
+.pgTabs button.on{background:rgba(217,166,72,.18);border-color:#d9a648;color:#f3e7cf}
+.pgPl{padding:12px 16px}.pgPlBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:8px}
+.pgPlHead,.pgPlRow{display:grid;grid-template-columns:30px minmax(140px,1.4fr) 80px 130px minmax(120px,2fr);gap:10px;align-items:center}
+.pgPlHead{font-size:11.5px;color:#8f8170;padding:4px 0;border-bottom:1px solid rgba(217,166,72,.15)}
+.pgPlRow{padding:3px 0;border-bottom:1px solid rgba(217,166,72,.06);font-size:13.5px}
+.pgPlRow.me{background:rgba(217,166,72,.08)}.pgPlRow b{font-variant-numeric:tabular-nums;color:#f0e3c8;text-align:right}
+.pgPlRow em{font-style:normal;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}.pgPlRow em small{font-weight:400;opacity:.8}
+.pgPlRow .pgFig{min-width:0}
+@media (max-width:700px){.pgPlHead,.pgPlRow{grid-template-columns:24px minmax(0,1fr) 64px 90px}.pgPlHead span:last-child,.pgPlRow .pgFig{display:none}}
 </style>
 <script id="mxJS">
 (function(){
@@ -10434,11 +10541,11 @@ function heroGenOf(heroes){
   function isAdm(){ return typeof isAdmin === 'function' && isAdmin(); }
   function dShort(t){ var d = new Date(t), M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return d.getUTCDate() + ' ' + M[d.getUTCMonth()]; }
   var TR = window.TRS = { tab: 'cmp', built: false, kd: {}, order: [], sort: 'rl', shown: 40, open: null, run: 0, busy: false, line: 0, plan: null,
-    list: null, caps: { Normal: 35, Special: 3 }, filter: 'all', tags: [], arm: null };
+    list: null, caps: { Normal: 35, Special: 3 }, filter: 'all', tags: [], arm: null, limit: null };
   // MightPulse allows 60 calls a minute: new lookups go one at a time, 1.2 s apart; saved ones need no wait.
   var MAX_RUN = 400, GAP = 1200, WAIT429 = 30000;
   var SORTS = [['rl', 'Rally leader combat power'], ['wh', 'Whale power'], ['mt', 'Mystic Trial'], ['mg', 'Migrant score'], ['kp', 'Kingdom power'], ['ac', 'Active players'], ['age', 'Kingdom age']];
-  var STS = ['Interested', 'Talking', 'Accepted', 'Moved in', 'Declined'];
+  var STS = ['Talking', 'Accepted', 'Declined'];
 
   // ── shell ──
   function build(){
@@ -10460,17 +10567,19 @@ function heroGenOf(heroes){
       + '<p class="trNote"><b>How the numbers are made.</b> Rally leaders, whale power, Mystic Trial and Migrant score cover each kingdom&#8217;s top 100; kingdom power and active players are for the whole kingdom, as MightPulse counts them (7 and 30 days). Whale power and rally leader power use the same scoring as Enemy Scout; whales counts players above our whale line. Only an admin runs a compare; each new kingdom is one lookup, about one a second. The result is saved for every officer for 7 days, so it is still here after you log in again. Tap a kingdom for its full card.</p>';
     $('trList').innerHTML = '<div class="card trCard">'
       + '<div class="trBar"><div class="trFld"><label for="trPid">Player ID</label><input id="trPid" inputmode="numeric" placeholder="for example 158134757"></div>'
-      + '<button class="btn btn-gold" data-tr="add">Add player</button><span class="rvSmall" id="trPmsg" aria-live="polite">One lookup per player. Name, picture, kingdom and power come from MightPulse.</span></div>'
-      + '<div class="trCaps" id="trCaps"></div>'
+      + '<button class="btn btn-gold" data-tr="add">Add player</button><span class="rvSmall" id="trPmsg" aria-live="polite">One lookup per player. Name, kingdom, power, Truegold and troops come from MightPulse.</span></div>'
+      + '<div class="trCaps" id="trCaps"></div><div class="trLimit" id="trLimit"></div>'
       + '<div class="trChips" role="group" aria-label="Show"><span>Show</span>' + ['all'].concat(STS).map(function(x){ return '<button class="trChip' + (x === TR.filter ? ' on' : '') + '" data-trf="' + esc(x) + '">' + (x === 'all' ? 'All' : esc(x)) + '</button>'; }).join('') + '</div>'
-      + '<div class="trScroll"><table class="trTab trPl"><thead><tr><th>Player</th><th>From</th><th>Joins alliance</th><th class="n">Power</th><th class="n">Whale score</th><th class="n">Mystic Trial</th><th>Invitation</th><th>Status</th><th>Note</th><th>Added by</th><th></th></tr></thead><tbody id="trPbody"></tbody></table></div></div>'
+      + '<div class="trPlist" id="trPbody"></div></div>'
       + '<p class="trNote"><b>Who sees it.</b> R4/R5 and admins add players, set the invitation and status, and write notes. Accepted players use the kingdom&#8217;s invitations: at most 35 normal and 3 special. Only admins can remove a player; otherwise set the status to Declined. Joins alliance lists our active alliances, the same ones Lookup shows.</p>';
     wire();
   }
   function wire(){
     var pg = $('page-transfers');
     pg.addEventListener('click', function(e){
-      var t = e.target.closest('[data-tr],[data-trs],[data-trf],[data-trk],[data-trx]'); if(!t) return;
+      var t = e.target.closest('[data-tr],[data-trs],[data-trf],[data-trk],[data-trx],[data-trh],[data-trr],[data-trl]'); if(!t) return;
+      if(t.hasAttribute('data-trr')){ refreshP(t.getAttribute('data-trr')); return; }
+      if(t.hasAttribute('data-trl')){ saveLimit(t.getAttribute('data-trl')); return; }
       if(t.hasAttribute('data-trs')){ TR.sort = t.getAttribute('data-trs'); TR.shown = 40; renderK(); return; }
       if(t.hasAttribute('data-trf')){ TR.filter = t.getAttribute('data-trf'); renderP(); return; }
       if(t.hasAttribute('data-trk')){ var k = t.getAttribute('data-trk'); TR.open = TR.open === k ? null : k; renderK(); return; }
@@ -10480,7 +10589,7 @@ function heroGenOf(heroes){
       else if(a === 'add') addPlayer();
     });
     pg.addEventListener('change', function(e){
-      var t = e.target, tr = t.closest('tr[data-pid]'); if(!tr) return;
+      var t = e.target, tr = t.closest('[data-pid]'); if(!tr) return;
       var f = t.getAttribute('data-trset'); if(f) setField(tr.getAttribute('data-pid'), f, t.value, t);
     });
     pg.addEventListener('keydown', function(e){
@@ -10625,7 +10734,8 @@ function heroGenOf(heroes){
   // ── our transfer list ──
   function pmsg(t){ $('trPmsg').textContent = t; }
   function loadList(){
-    getJ('/tr/list').then(function(d){ if(d && d.ok){ TR.list = d.players || []; TR.caps = d.caps || TR.caps; renderP(); } else pmsg('Could not load the list.'); }).catch(function(){ pmsg('Could not load the list.'); });
+    getJ('/tr/list').then(function(d){ if(d && d.ok){ TR.list = d.players || []; TR.caps = d.caps || TR.caps; renderP(); renderLimit(); } else pmsg('Could not load the list.'); }).catch(function(){ pmsg('Could not load the list.'); });
+    loadLimit();
     if(!TR.tags.length) getJ('/roster').then(function(d){ if(d && d.ok && typeof CR !== 'undefined' && CR.activeTags){ TR.tags = CR.activeTags(d.players || [], d.meta || {}); renderP(); } }).catch(function(){});
   }
   function whaleOf(p){
@@ -10643,21 +10753,52 @@ function heroGenOf(heroes){
     $('trCaps').innerHTML = '<span class="trCap' + (n >= TR.caps.Normal ? ' full' : '') + '"><b>' + n + '</b> / ' + TR.caps.Normal + ' normal invitations</span>'
       + '<span class="trCap' + (sp >= TR.caps.Special ? ' full' : '') + '"><b>' + sp + '</b> / ' + TR.caps.Special + ' special invitations</span><span class="rvSmall">used by Accepted players</span>';
     document.querySelectorAll('#trList [data-trf]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-trf') === TR.filter); });
-    if(!TR.list){ body.innerHTML = '<tr><td colspan="11" class="trEmpty">Loading...</td></tr>'; return; }
+    if(!TR.list){ body.innerHTML = '<div class="trEmpty">Loading...</div>'; return; }
     var tags = TR.tags.slice(), rows = TR.list.filter(function(p){ return TR.filter === 'all' || p.st === TR.filter; });
     body.innerHTML = rows.map(function(p){
-      var img = safeImg(p.img), wh = whaleOf(p), al = tags.indexOf(p.al) < 0 && p.al ? [p.al].concat(tags) : tags;
-      var sel = function(f, opts, v, cls){ return '<select data-trset="' + f + '" class="' + (cls || '') + '" aria-label="' + f + ' for ' + esc(p.n) + '">' + opts.map(function(o){ return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
-      return '<tr data-pid="' + esc(p.id) + '"><td><div class="trPp"><span class="trAv">' + (img ? '<img src="' + esc(img) + '" alt="">' : esc(String(p.n || '?').charAt(0).toUpperCase())) + '</span><div><b>' + esc(p.n || p.id) + '</b><small>ID ' + esc(p.id) + '</small></div></div></td>'
-        + '<td>' + (p.k === 1057 ? 'Already here' : p.k ? 'Kingdom ' + esc(p.k) : '-') + '</td>'
-        + '<td>' + sel('al', [['', 'Not decided']].concat(al.map(function(t){ return [t, t]; })), p.al || '') + '</td>'
-        + '<td class="n">' + big(p.pw) + '</td><td class="n">' + (wh == null ? '-' : big(wh)) + '</td><td class="n">' + (p.mt == null ? '-' : esc(num(p.mt).toLocaleString('en-US'))) + '</td>'
-        + '<td>' + sel('inv', [['Normal', 'Normal'], ['Special', 'Special']], p.inv, p.inv === 'Special' ? 'trSpecial' : '') + '</td>'
-        + '<td>' + sel('st', STS.map(function(x){ return [x, x]; }), p.st, 'trSt-' + String(p.st).split(' ')[0]) + '</td>'
-        + '<td><input class="trNt" data-trset="nt" maxlength="200" value="' + esc(p.nt || '') + '" placeholder="Add a note" aria-label="Note for ' + esc(p.n) + '"></td>'
-        + '<td><span class="trBy">' + esc(p.by || '') + '<small>' + (p.on ? dShort(p.on) : '') + '</small></span></td>'
-        + '<td>' + (isAdm() ? '<button class="trX" data-trx="' + esc(p.id) + '" title="Remove (admins only)" aria-label="Remove ' + esc(p.n) + '">&times;</button>' : '') + '</td></tr>';
-    }).join('') || '<tr><td colspan="11" class="trEmpty">' + (TR.list.length ? 'No players with this status.' : 'No players yet. Add one by player ID.') + '</td></tr>';
+      var img = safeImg(p.img), wh = whaleOf(p), al = tags.indexOf(p.al) < 0 && p.al ? [p.al].concat(tags) : tags, over = TR.limit && num(p.pw) > TR.limit.power;
+      var sel = function(f, lbl, opts, v, cls){ return '<label class="trF"><span>' + lbl + '</span><select data-trset="' + f + '" class="' + (cls || '') + '" aria-label="' + lbl + ' for ' + esc(p.n) + '">' + opts.map(function(o){ return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; };
+      var stat = function(lbl, v, cls){ return '<div class="trS' + (cls ? ' ' + cls : '') + '"><span>' + lbl + '</span>' + v + '</div>'; };
+      return '<article class="trRow" data-pid="' + esc(p.id) + '">'
+        + '<div class="trPp"><span class="trAv">' + (img ? '<img src="' + esc(img) + '" alt="">' : esc(String(p.n || '?').charAt(0).toUpperCase())) + '</span><div><b>' + esc(p.n || p.id) + '</b>'
+        + '<small>ID ' + esc(p.id) + ' &middot; ' + (p.k === 1057 ? 'already here' : p.k ? 'Kingdom ' + esc(p.k) : 'kingdom unknown') + '</small>'
+        + '<small class="trRead">' + (p.dt ? 'Read in game ' + esc(dShort(p.dt)) + ', ' + esc(agoTxt(p.dt)) : 'Not read with Truegold yet') + ' <button class="trMini" data-trr="' + esc(p.id) + '">Refresh</button></small></div></div>'
+        + '<div class="trStats">' + stat('Power', '<b>' + big(p.pw) + '</b>' + (over ? '<small>over the limit</small>' : ''), over ? 'trOver' : '') + stat('Truegold', tgCell(p))
+        + stat('Whale score', '<b>' + (wh == null ? '-' : big(wh)) + '</b>') + stat('Mystic Trial', '<b>' + (p.mt == null ? '-' : esc(num(p.mt).toLocaleString('en-US'))) + '</b>') + '</div>'
+        + '<div class="trCtl">' + sel('al', 'Joins alliance', [['', 'Not decided']].concat(al.map(function(t){ return [t, t]; })), p.al || '')
+        + sel('inv', 'Invitation', [['Normal', 'Normal'], ['Special', 'Special']], p.inv, p.inv === 'Special' ? 'trSpecial' : '')
+        + sel('st', 'Status', STS.map(function(x){ return [x, x]; }), p.st, 'trSt-' + String(p.st).split(' ')[0]) + '</div>'
+        + '<div class="trFoot"><input class="trNt" data-trset="nt" maxlength="200" value="' + esc(p.nt || '') + '" placeholder="Add a note" aria-label="Note for ' + esc(p.n) + '">'
+        + '<span class="trBy">Added by ' + esc(p.by || '-') + (p.on ? ', ' + dShort(p.on) : '') + '</span>'
+        + (isAdm() ? '<button class="trX" data-trx="' + esc(p.id) + '" title="Remove (admins only)" aria-label="Remove ' + esc(p.n) + '">&times;</button>' : '') + '</div></article>';
+    }).join('') || '<div class="trEmpty">' + (TR.list.length ? 'No players with this status.' : 'No players yet. Add one by player ID.') + '</div>';
+  }
+  // Truegold: Town Center 70 is TG8 (each TG level is 5 Town Center levels above 30), then each troop type's tier and Truegold.
+  function tcTg(tc){ tc = num(tc); return tc > 30 ? Math.floor((tc - 30) / 5) : 0; }
+  function agoTxt(t){ var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; }
+  function tgCell(p){
+    if(!p.tc && !p.tr) return '<span class="trDim">Refresh to load</span>';
+    var t = p.tc ? tcTg(p.tc) : 0, k = ['Inf', 'Cav', 'Arc'];
+    return '<div class="trTg"><b>' + (!p.tc ? 'TC unknown' : t ? 'TG' + t : 'No TG') + '</b> <small>Town Center ' + esc(p.tc || '-') + '</small>'
+      + (p.tr ? '<span>' + p.tr.map(function(x, i){ return x ? '<i>' + k[i] + ' T' + esc(x[0] || '-') + (x[1] != null ? ' TG' + esc(x[1]) : '') + '</i>' : ''; }).join('') + '</span>' : '') + '</div>';
+  }
+  function refreshP(id){
+    pmsg('Reading ' + id + ' again...');
+    postJ('/tr/op', { op: 'refresh', id: id }).then(function(d){ if(d && d.ok){ apply(d); pmsg('Updated from MightPulse.'); } else pmsg('Could not refresh' + (d && d.error ? ': ' + d.error : '') + '.'); }).catch(function(){ pmsg('Could not refresh.'); });
+  }
+  // Transfer power limit: admins set it, every officer sees it.
+  function loadLimit(){ getJ('/tr/limit').then(function(d){ if(d && d.ok){ TR.limit = d.limit; renderLimit(); renderP(); } }).catch(function(){}); }
+  function renderLimit(){
+    var el = $('trLimit'); if(!el) return; var L = TR.limit;
+    var over = L ? (TR.list || []).filter(function(p){ return num(p.pw) > L.power; }).length : 0;
+    el.innerHTML = '<div><span class="trLimK">Transfer power limit</span><b>' + (L ? big(L.power) : 'Not set') + '</b>'
+      + (L ? '<small>set by ' + esc(L.by) + ' on ' + esc(dShort(L.at)) + (over ? ' &middot; ' + over + ' on the list are over it' : '') + '</small>' : '<small>' + (isAdm() ? 'Set it so players over the limit stand out.' : 'An admin sets it.') + '</small>') + '</div>'
+      + (isAdm() ? '<div class="trLimSet"><label for="trLimIn">Limit in millions</label><input id="trLimIn" class="trNum" inputmode="decimal" value="' + (L ? esc(Math.round(L.power / 1e5) / 10) : '') + '" placeholder="for example 150"><button class="btn btn-gold" data-trl="save">Save limit</button>' + (L ? '<button class="btn btn-ghost" data-trl="clear">Clear</button>' : '') + '</div>' : '');
+  }
+  function saveLimit(a){
+    var v = a === 'clear' ? null : parseFloat(String($('trLimIn').value).replace(',', '.')) * 1e6;
+    if(a !== 'clear' && !(v >= 1e6)){ pmsg('Enter the limit in millions, for example 150.'); return; }
+    postJ('/tr/limit', { power: v }).then(function(d){ if(d && d.ok){ TR.limit = d.limit; renderLimit(); renderP(); pmsg(d.limit ? 'Limit saved.' : 'Limit cleared.'); } else pmsg('Could not save the limit' + (d && d.error ? ': ' + d.error : '') + '.'); }).catch(function(){ pmsg('Could not save the limit.'); });
   }
   function apply(d){ if(d && d.players){ TR.list = d.players; if(d.caps) TR.caps = d.caps; } renderP(); }
   function addPlayer(){
@@ -11571,7 +11712,7 @@ function heroGenOf(heroes){
   function allyOf(t){ return (S.alliances || []).find(function(a){ return a.id === t.alliance; }) || null; }
   CR.teams = function(){
     var box = $('crTeams'); if(!box || typeof S === 'undefined') return;
-    var teams = S.teams || [], can = isRL(), allies = S.alliances || [];
+    var teams = S.teams || [], can = isRL() && !(window.SE && SE.ro && SE.ro()), allies = S.alliances || [];
     var chips = teams.map(function(t){
       var n = teamLeaders(t.id).length, a = allyOf(t), st;
       if(typeof bsTeamRallying === 'function' && bsTeamRallying(t.id)) st = '<span class="rvPill bad">Rallying</span>';
@@ -12217,13 +12358,11 @@ function heroGenOf(heroes){
       ['WHALES TOP 20', none ? '-' : big(es.avg20), os && O.m.parts ? big(os.avg20) : '-', 'average whale score, best 20'],
       ['ACTIVE 7 DAYS', E.active, O ? O.active : '-', 'players active in the last 7 days'],
       ['ACTIVE 30 DAYS', num(E.ov.active_30d) ? num(E.ov.active_30d).toLocaleString('en-US') : '-', O && num(O.ov.active_30d) ? num(O.ov.active_30d).toLocaleString('en-US') : '-', 'players active in the last 30 days']];
-    var tgv = function(t){ return t && t.checked ? t.tg8 + ' of ' + t.checked : '-'; }, tcv = function(t){ return t && t.tcBoard ? t.tc8 + (t.tcCapped ? '+' : '') : '-'; };
-    if((E.tg && (E.tg.checked || E.tg.tcBoard)) || (O && O.tg && (O.tg.checked || O.tg.tcBoard))) grades.splice(3, 0, ['TG8 TROOPS', tgv(E.tg), O ? tgv(O.tg) : '-', 'players with TG8 troops, out of those whose card we loaded (Check lineups). Town Centers at TG8: ' + tcv(E.tg) + ' vs ' + (O ? tcv(O.tg) : '-')]);
     if(E.rt.avg || (O && O.rt && O.rt.avg)) grades.splice(3, 0, ['RALLY COMBAT TOP 20', E.rt.avg ? big(E.rt.avg) : '-', O && O.rt && O.rt.avg ? big(O.rt.avg) : '-', 'average rally combat score, best 20 <button class="rvLink crWhLink" data-sc2x="rally">How it works</button>']);
     var g = '<div class="bstatCard"><div class="bstatCardT">Threat read <span class="bstatHint">from their boards</span></div>' + vsBanner() + lineEditor(line, !(SCX.line > 0))
       + (none ? '<div class="crNote">This scout has none of the whale boards, so whales cannot be counted.</div>' : '') + luBar(E, O) + '<div class="sc2Grades">'
       + grades.map(function(x){ return '<div class="sc2Grade"><div class="sc2K">' + x[0] + '</div>' + vsCell(x[1], x[2]) + '<div class="sc2Sub">' + x[3] + '</div></div>'; }).join('')
-      + '</div><div class="sc2Call"><span>CALL</span>' + esc(sc2Call(V, allies)) + '</div></div>';
+      + '</div></div>';
     var wl = function(m, st, cls, title){
       if(!m || !m.parts) return '<div class="crWl"><h4>' + title + '</h4><div class="rvEmpty">No whale boards.</div></div>';
       return '<div class="crWl"><h4>' + title + '</h4>' + m.list.slice(0, 8).map(function(p, i){ var isW = p.whale >= line && line > 0;
@@ -12487,7 +12626,7 @@ function heroGenOf(heroes){
     var msum = function(m, k){ var t = 0; (m ? m.list : []).forEach(function(p){ t += num(p[k]); }); return t; };
     PARTS.forEach(function(d){ H.push([d[1].toUpperCase(), ovv(eo, d[0]), ovv(oo, d[0]), 1]); });
     H.push(['RALLY HEROES', msum(E.m, 'rallyHero'), msum(O.m, 'rallyHero'), 1]);
-    if(E.tg && O.tg){ if(E.tg.tcBoard || O.tg.tcBoard) H.push(['TG8 TOWN CENTERS', E.tg.tc8, O.tg.tc8, 0]); if(E.tg.checked || O.tg.checked) H.push(['TG8 TROOPS (CHECKED)', E.tg.tg8, O.tg.tg8, 0]); }
+    if(E.tg && O.tg){ if(E.tg.tcBoard || O.tg.tcBoard) H.push(['TG8 TOWN CENTERS', E.tg.tc8, O.tg.tc8, 0]); }
     H.push(['TROOPS', eo.troop_power, oo.troop_power, 1], ['ACTIVE 7D', E.active, O.active, 0]);
     H = H.filter(function(r, i){ return i < 4 || num(r[1]) || num(r[2]); });
     var won = 0, lost = 0;
@@ -12669,7 +12808,7 @@ function heroGenOf(heroes){
     var tracked = LK.players.filter(function(p){ return !p.left; }), act = tracked.filter(act3).length, T = trackInfo();
     el.innerHTML = '<span class="crMeta"><b>' + (k && k.player_count ? num(k.player_count).toLocaleString('en-US') : '-') + '</b> players in the kingdom</span>'
       + '<span class="crMeta"><b>' + act + '</b> active in the last 3 days</span>'
-      + '<span class="crMetaS">' + tracked.length + ' players tracked in our synced alliances' + (T.young ? ', activity counted since ' + (T.since ? dShort(T.since) : 'the next sync') : '') + ' · synced ' + esc(ago(LK.meta.syncedAt)) + '</span>';
+      + '<span class="crMetaS">' + tracked.length + ' players tracked in the 10 strongest alliances by power' + (T.young ? ', activity counted since ' + (T.since ? dShort(T.since) : 'the next sync') : '') + ' · synced ' + esc(ago(LK.meta.syncedAt)) + '</span>';
   };
   CR.lkChips = function(){
     var chips = $('lkChips'); if(!chips || typeof LK === 'undefined') return;
@@ -13238,7 +13377,7 @@ function heroGenOf(heroes){
       });
       (C.photo ? Object.keys(N).sort(function(a, b){ return N[a].y - N[b].y; }) : Object.keys(N)).forEach(function(id){
         var tg = '', n = N[id], ty = C.types[n.t], s = ty.s, own = ts.filter(function(t){ return ph(t).b === id; }), k = c ? ph(c).p.indexOf(id) + 1 : 0;
-        h += '<g class="taN' + (n.side && n.side === ours ? ' us' : '') + (HOLD && C.types[n.t].gather && locked(id) ? ' swGhost' : '') + (C.photo && C.types[n.t].gather ? ' swGrey' : '') + '" data-n="' + id + '" tabindex="0" role="button" aria-label="' + esc(bName(id)) + '">';
+        h += '<g class="taN' + (n.side && n.side === ours ? ' us' : '') + (HOLD && C.types[n.t].gather && (locked(id) || C.photo) ? ' swGhost' : '') + (C.photo && C.types[n.t].gather ? ' swGrey' : '') + '" data-n="' + id + '" tabindex="0" role="button" aria-label="' + esc(bName(id)) + '">';
         var sp = C.photo && C.spr ? C.spr[id] : null;
         if(sp) h += '<image href="' + sp[0] + '" x="' + (n.x + sp[1]) + '" y="' + (n.y + sp[2]) + '" width="' + sp[3] + '" height="' + sp[4] + '"/>';
         else if(!C.photo){ h += '<ellipse class="taB" cx="' + n.x + '" cy="' + (n.y + s * 0.3) + '" rx="' + (s * 0.4) + '" ry="' + (s * 0.13) + '"/>';
@@ -13250,7 +13389,7 @@ function heroGenOf(heroes){
           var hold = own[0], pm = C.types[n.t].pm, py = sp ? n.y + sp[2] + sp[4] - 16 : n.y + s * 0.34, lk = locked(id);
           var gth = C.types[n.t].gather;
           if(lk && !gth) h += '<g class="swDome"><circle cx="' + n.x + '" cy="' + (n.y - s * 0.12) + '" r="' + (s * 0.62) + '"/><path d="M' + (n.x - s * 0.4) + ' ' + (n.y - s * 0.4) + ' A' + (s * 0.5) + ' ' + (s * 0.5) + ' 0 0 1 ' + (n.x + s * 0.05) + ' ' + (n.y - s * 0.68) + '"/></g>';
-          if(gth && lk){ h += '</g>'; return; }   // not there yet: only the faded picture
+          if(gth && (lk || (C.photo && !own.length))){ h += '</g>'; return; }   // Undercellars: only the faded picture in every phase, unless a squad is sent there
           tg += '<text class="swPm' + (lk ? ' lk' : '') + '" x="' + n.x + '" y="' + (py + 14) + '">' + (lk ? (gth ? 'Appears 15:00' : 'Opens 15:00') : (gth ? 'Gather' : (pm ? '+' + pm + '/m' : ''))) + '</text>';
           var plate = C.label(id), pw = Math.max(64, plate.length * 9.4 + 22), ty = py + 22;
           tg += '<g class="swPlate' + (hold ? ' held' : '') + '"><rect x="' + (n.x - pw / 2) + '" y="' + ty + '" width="' + pw + '" height="24" rx="5"' + (hold ? ' stroke="' + esc(col(hold)) + '"' : '') + '/><text x="' + n.x + '" y="' + (ty + 17) + '">' + esc(plate) + '</text></g>';
@@ -13720,11 +13859,24 @@ function heroGenOf(heroes){
     get('/kvk/enemy').then(function(d){ KE.busy = false; KE.at = Date.now(); KE.d = d && d.ok ? d : null; tab(); if(done) done(); })
       .catch(function(){ KE.busy = false; if(done) done(); });
   };
+  // Rally leaders and R4/R5 always have the tab; outside the KvK it only says when it opens. Members get it while an enemy is set.
+  function rl(){ return typeof isRallyLeader === 'function' && isRallyLeader(); }
   function tab(){
     window.KE_ON = on();
-    var t = $('tabScout'); if(t && !adm()) t.style.display = window.KE_ON ? '' : 'none';
-    var pg = $('page-scout'); if(pg) pg.classList.toggle('keMember', !!window.KE_ON && !adm());
-    if(!window.KE_ON && !adm() && pageOn('scout') && typeof showPage === 'function') showPage('home');
+    var t = $('tabScout'); if(t && !adm()) t.style.display = window.KE_ON || rl() ? '' : 'none';
+    var pg = $('page-scout'); if(pg){ pg.classList.toggle('keMember', !!window.KE_ON && !adm()); pg.classList.toggle('keClosedOn', !window.KE_ON && !adm()); }
+    closed();
+    if(!window.KE_ON && !adm() && !rl() && pageOn('scout') && typeof showPage === 'function') showPage('home');
+  }
+  function closed(){
+    var pg = $('page-scout'); if(!pg) return; var el = $('keClosed');
+    if(window.KE_ON || adm()){ if(el) el.remove(); return; }
+    if(!el){ el = document.createElement('section'); el.id = 'keClosed'; el.className = 'keClosed'; pg.insertBefore(el, pg.firstChild); }
+    var nx = typeof nextKvKStart === 'function' ? nextKvKStart(nowT()) : 0, opens = nx ? nx - 864e5 : 0;
+    el.innerHTML = '<h1 class="lkTitle">Enemy Scout</h1><div class="bstatCard keClosedC"><h2>Opens 1 day before the KvK</h2>'
+      + '<p>When the KvK window opens and an admin sets our enemy, this page shows their kingdom next to ours, updated 4 times a day, with who grew the most on each side.</p>'
+      + (opens ? '<p class="keWhen">Next opening: <b>' + esc(when(opens)) + '</b>, the day before Prep Day 1 (' + esc(day(nx)) + ').</p>' : '')
+      + '<p>Want to look up kingdoms before then? Use sites that pull data from the game, like <b>Jeabslist</b> or <a href="https://mightpulse.com" target="_blank" rel="noopener">MightPulse</a> (mightpulse.com).</p></div>';
   }
   // The KvK tab is there for everyone while an enemy is set, and for admins from 1 day before the KvK.
   function avail(){ return on() || (adm() && !!(KE.d && KE.d.window)); }
@@ -14177,6 +14329,320 @@ function heroGenOf(heroes){
   }
   function install(){
     var o = window.showPageDirect; if(typeof o === 'function') window.showPageDirect = function(p){ var r = o.apply(this, arguments); if(p === 'admin' || p === 'roster') API.load(false); return r; };
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+
+// ════════ BATTLE PLAN EDITORS: Strategy is view only except for admins and editors an admin adds ════════
+(function(){
+  var SE = window.SE = { me: null, eds: null };
+  var KEYS = ['leaders','teams','alliances','garrisonAllianceName','attackAllianceName','bsMultiSched','rally','teamRally','petPlans','bsSetup','bsFrozen','finalCalc','rlSkip'];
+  // Buttons that only change what you look at, never the plan
+  var VIEW = ['bsShowTab','bsToggleHowTo','rvHowToggle','bsSelectTeam','bsCopySelectedTeam','bsCopyTeamResult','bsMultiCopy','bsMultiCopyAll','bsMultiOpen','bsMultiClose','rvLeaderFilter','bsCloseAddModal','bsCloseMoveModal','rvSlotMode'];
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function adm(){ return typeof isAdmin === 'function' && isAdmin(); }
+  function hdr(){ return typeof stateHeaders === 'function' ? stateHeaders({ 'Content-Type': 'application/json' }) : { 'Content-Type': 'application/json' }; }
+  function can(){ return adm() || SE.me === true; }
+  function ro(){ return !can(); }
+  SE.ro = ro;
+  SE.load = function(){
+    fetch('/strat-editors', { headers: hdr() }).then(function(r){ return r.json(); }).then(function(d){ if(d && d.ok){ SE.me = !!d.me; if(d.editors) SE.eds = d.editors; mark(); drawAdmin(); } }).catch(function(){});
+  };
+  function mark(){
+    var pg = $('page-strategy'); if(!pg) return;
+    pg.classList.toggle('stratRO', ro());
+    if(typeof CR !== 'undefined' && CR.teams) try { CR.teams(); } catch(e){}
+    var n = $('stratRONote');
+    if(ro()){
+      if(!n){ n = document.createElement('div'); n.id = 'stratRONote'; n.className = 'stratRONote'; var app = pg.querySelector('.bs4app'); pg.insertBefore(n, app || null); }
+      n.innerHTML = '<b>View only.</b> Only battle plan editors can change the plan, so nothing is changed by accident during a battle. Ask an admin if you need to edit.';
+    } else if(n) n.remove();
+  }
+  // A click that would change the plan is stopped; looking around still works.
+  function allowed(el){
+    var t = el.closest('[onclick],button,input,select,textarea,label,a,[role="button"],[draggable="true"],[data-ro-ok]');
+    if(!t) return true;
+    if(t.closest('.rvSub,#rvHowBtn,#rvHowPop,#stratRONote,[data-ro-ok]')) return true;
+    var oc = (t.getAttribute('onclick') || '').split('event.stopPropagation();').join('').trim(), fn = oc.split('(')[0].trim();
+    return !!fn && VIEW.indexOf(fn) >= 0;
+  }
+  var told = 0;
+  function stop(e){
+    if(!ro()) return; var pg = $('page-strategy'); if(!pg || !pg.contains(e.target)) return;
+    if(allowed(e.target)) return;
+    e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation();
+    if(e.type === 'click' && Date.now() - told > 4000 && typeof toast === 'function'){ told = Date.now(); toast('View only. Only battle plan editors can change the plan.'); }
+  }
+  // ── admin card: who may edit ──
+  function drawAdmin(){
+    if(!adm()) return; var pg = $('page-admin'); if(!pg) return;
+    var c = $('stratEdCard');
+    if(!c){ c = document.createElement('section'); c.id = 'stratEdCard'; c.className = 'bstatCard stratEd'; var at = $('admTabs'); if(at) at.parentNode.insertBefore(c, at); else pg.appendChild(c); c.addEventListener('click', onAdmin); }
+    var L = SE.eds || [];
+    c.innerHTML = '<div class="bstatCardT">Battle plan editors <span class="bstatHint">' + L.length + ' added</span></div>'
+      + '<p class="seMute">Strategy is view only for everyone else, rally leaders and R4/R5 included, so the plan is not changed by accident during a battle. Admins can always edit.</p>'
+      + (L.length ? '<div class="seList">' + L.map(function(e){ return '<span class="seChip"><b>' + esc(e.name) + '</b>' + (e.tag ? ' [' + esc(e.tag) + ']' : '') + ' <small>' + esc(e.pid) + '</small><button data-se="off" data-id="' + esc(e.pid) + '" aria-label="Remove ' + esc(e.name) + '">&times;</button></span>'; }).join('') + '</div>' : '<p class="seMute">No editors yet. Only admins can change the plan.</p>')
+      + '<div class="seAdd"><label for="seId">Player ID</label><input id="seId" inputmode="numeric" placeholder="for example 158134757"><button class="bstatBtnPrimary" data-se="on">Add editor</button><span class="seMsg" id="seMsg"></span></div>';
+  }
+  function onAdmin(e){
+    var b = e.target.closest && e.target.closest('[data-se]'); if(!b) return;
+    var on = b.getAttribute('data-se') === 'on', id = on ? String($('seId').value || '').trim() : b.getAttribute('data-id');
+    if(on && !(id.length >= 3 && id.length <= 20 && /^[0-9]+$/.test(id))){ $('seMsg').textContent = 'Enter a player ID.'; return; }
+    fetch('/strat-editors', { method: 'POST', headers: hdr(), body: JSON.stringify({ pid: id, on: on }) }).then(function(r){ return r.json(); }).then(function(d){
+      if(d && d.ok){ SE.eds = d.editors || []; drawAdmin(); if(typeof toast === 'function') toast(on ? 'Editor added.' : 'Editor removed.'); }
+      else { var m = $('seMsg'); if(m) m.textContent = d && d.error === 'not-in-roster' ? 'That player is not in our roster.' : 'Could not save' + (d && d.error ? ': ' + d.error : '') + '.'; }
+    }).catch(function(){ var m = $('seMsg'); if(m) m.textContent = 'Could not save.'; });
+  }
+  function install(){
+    var sc = window.syncCanWrite; if(typeof sc === 'function') window.syncCanWrite = function(k){ if(KEYS.indexOf(k) >= 0 && ro()) return false; return sc.apply(this, arguments); };
+    ['click', 'change', 'input', 'keydown', 'dragstart', 'pointerdown', 'submit'].forEach(function(t){ document.addEventListener(t, function(e){ if(t === 'keydown' && ['INPUT', 'SELECT', 'TEXTAREA'].indexOf(e.target.tagName) < 0) return; if(t === 'pointerdown' && !e.target.closest('[draggable="true"]')) return; stop(e); }, true); });
+    var ea = window.enterApp; if(typeof ea === 'function') window.enterApp = function(){ var r = ea.apply(this, arguments); SE.load(); return r; };
+    var sp = window.showPageDirect; if(typeof sp === 'function') window.showPageDirect = function(p){ var r = sp.apply(this, arguments); if(p === 'strategy') mark(); if(p === 'admin' || p === 'roster') SE.load(); return r; };
+    SE.load();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+
+// ════════ LOOKUP: compare players side by side ════════
+(function(){
+  var LC = window.LC = { on: false, ids: ['', '', ''], boards: null, busy: {} };
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function num(v){ v = Number(v); return isFinite(v) ? v : 0; }
+  function big(v){ if(v == null || v === '') return '-'; v = num(v); var a = Math.abs(v); return a >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : a >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v)); }
+  function hdr(){ return typeof stateHeaders === 'function' ? stateHeaders({}) : {}; }
+  function getJ(p){ return fetch(p, { headers: hdr() }).then(function(r){ return r.json(); }); }
+  function cache(){ return typeof LKC !== 'undefined' ? LKC : (window.LKC_ || (window.LKC_ = {})); }
+  function players(){ return typeof LK !== 'undefined' && LK.players ? LK.players : []; }
+  function tg(tc){ tc = num(tc); return tc > 30 ? Math.floor((tc - 30) / 5) : 0; }
+  function shell(){
+    var pg = $('page-lookup'); if(!pg || $('lcTabs')) return;
+    var t = document.createElement('div'); t.id = 'lcTabs'; t.className = 'rvSub lcTabs'; t.setAttribute('role', 'group'); t.setAttribute('aria-label', 'Lookup views');
+    t.innerHTML = '<button data-lc="list" class="on" aria-pressed="true">Players</button><button data-lc="cmp" aria-pressed="false">Compare</button>';
+    var bar = pg.querySelector('.lkBar'); pg.insertBefore(t, bar);
+    var box = document.createElement('section'); box.id = 'lcBox'; box.className = 'lcBox'; box.hidden = true; pg.insertBefore(box, bar);
+    pg.addEventListener('click', click); pg.addEventListener('change', change);
+  }
+  function view(on){
+    LC.on = on; var pg = $('page-lookup'); pg.classList.toggle('lcOn', on);
+    pg.querySelectorAll('#lcTabs button').forEach(function(b){ var x = b.getAttribute('data-lc') === (on ? 'cmp' : 'list'); b.classList.toggle('on', x); b.setAttribute('aria-pressed', String(x)); });
+    $('lcBox').hidden = !on; if(on){ if(!LC.ids[0] && typeof AUTH !== 'undefined' && AUTH.pid) LC.ids[0] = String(AUTH.pid); draw(); loadAll(); }
+  }
+  function click(e){ var b = e.target.closest && e.target.closest('[data-lc]'); if(!b) return; var a = b.getAttribute('data-lc');
+    if(a === 'list' || a === 'cmp') view(a === 'cmp');
+    if(a === 'clear'){ LC.ids[Number(b.getAttribute('data-i'))] = ''; draw(); } }
+  function change(e){ var s = e.target; if(!s.hasAttribute || !s.hasAttribute('data-lci')) return; LC.ids[Number(s.getAttribute('data-lci'))] = s.value; draw(); loadAll(); }
+  function loadAll(){
+    if(!LC.boards && !LC.bb){ LC.bb = 1; getJ('/mp/boards').then(function(d){ LC.boards = d && d.ok ? d : { boards: [] }; draw(); }).catch(function(){}); }
+    LC.ids.forEach(function(id){ var C = cache(); if(!id || C[id] || LC.busy[id]) return; LC.busy[id] = 1;
+      getJ('/mp/player?id=' + encodeURIComponent(id)).then(function(d){ C[id] = d; delete LC.busy[id]; draw(); }).catch(function(){ delete LC.busy[id]; }); });
+  }
+  function picker(i){
+    var L = players().slice().sort(function(a, b){ return num(b.power) - num(a.power); });
+    return '<label class="lcPick"><span>Player ' + (i + 1) + '</span><select data-lci="' + i + '"><option value="">Choose a player</option>'
+      + L.map(function(p){ return '<option value="' + esc(p.id) + '"' + (String(p.id) === LC.ids[i] ? ' selected' : '') + '>' + esc(p.name) + (p.tag ? ' [' + esc(p.tag) + ']' : '') + ' ' + big(p.power) + '</option>'; }).join('') + '</select></label>';
+  }
+  // the rows: label, value getter, higher is better (true), or text only (null)
+  // the rows: label, value getter, higher is better. Board values come from our top 100 boards (MightPulse), the rest from the player card.
+  function rows(){
+    var m = LC.boards && typeof CR !== 'undefined' && CR.whale ? CR.whale.model(LC.boards) : null;
+    var bd = function(f){ return function(c, id){ var p = m && m.map ? m.map[id] : null; return p && p[f] > 0 ? p[f] : null; }; };
+    return [['Personal Power', function(c){ return c.base.power; }, true],
+      ['Troop Power', bd('troop'), true],
+      ['Town Center Level', function(c){ return c.base.tc ? c.base.tc + (tg(c.base.tc) ? ' (TG' + tg(c.base.tc) + ')' : '') : null; }, null, function(c){ return num(c.base.tc); }],
+      ['Hero Power', bd('single'), true, null, 'best single hero'],
+      ['Hero&#8217;s Total Power', bd('heroTotal'), true],
+      ['Total Pet Power', bd('pet'), true],
+      ['Master Total Power', bd('master'), true],
+      ['Mystic Trial', function(c, id){ var v = c.stand && c.stand.mt; return v != null ? v : bd('mt')(c, id); }, true],
+      ['Building Power', bd('building'), true],
+      ['Research Power', bd('research'), true],
+      ['Hero Power (base)', bd('heroBase'), true, null, 'without gear'],
+      ['Hero Gear Power', bd('heroEquip'), true],
+      ['Governor Charm Power', bd('charm'), true],
+      ['Combat Power', bd('rally'), true, null, 'rally combat score'],
+      ['Whale Power', bd('whale'), true, null, 'whale score']];
+  }
+  function draw(){
+    var box = $('lcBox'); if(!box || !LC.on) return;
+    var C = cache(), ids = LC.ids, cards = ids.map(function(id){ var d = id && C[id]; return d && d.ok ? d.card : null; });
+    var head = '<div class="lcPicks">' + ids.map(function(id, i){ return picker(i); }).join('') + '</div>';
+    if(!cards.some(Boolean)){ box.innerHTML = head + '<div class="bstatCard lcEmpty">' + (ids.some(function(id){ return id && LC.busy[id]; }) ? 'Loading...' : 'Choose up to three players to compare. Each player is read from MightPulse once and kept for 2 hours.') + '</div>'; return; }
+    var cols = ids.map(function(id, i){ return { id: id, c: cards[i], i: i }; }).filter(function(x){ return x.id; });
+    var R = rows().map(function(r){
+      var vals = cols.map(function(x){ return x.c ? r[1](x.c, x.id) : undefined; }), sc = r[3] || (r[2] ? function(c, id){ return num(r[1](c, id)); } : null);
+      var best = sc ? Math.max.apply(null, cols.map(function(x){ return x.c ? sc(x.c, x.id) : -1; })) : null;
+      return '<tr><th>' + r[0] + (r[4] ? '<small>' + r[4] + '</small>' : '') + '</th>' + cols.map(function(x, k){ var v = vals[k];
+        if(!x.c) return '<td class="lcMute">' + (LC.busy[x.id] ? 'Loading...' : '-') + '</td>';
+        var s = r[2] ? (v == null ? '<span class="lcMute">not in top 100</span>' : (r[0] === 'Mystic Trial' ? num(v).toLocaleString('en-US') : big(v))) : esc(v == null ? '-' : v);
+        var top = sc && cols.length > 1 && sc(x.c, x.id) === best && best > 0;
+        return '<td class="' + (r[2] || r[3] ? 'n' : '') + (top ? ' lcTop' : '') + '">' + s + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    var hd = '<tr><th></th>' + cols.map(function(x){ var c = x.c, d = c ? c.at - num(c.ageS) * 1000 : 0, D = d ? new Date(d) : null;
+      return '<th class="lcName">' + (c ? '<b>' + esc(c.base.name) + '</b><small>ID ' + esc(x.id) + (D ? ' &middot; read ' + D.getUTCDate() + ' ' + MON[D.getUTCMonth()] : '') + '</small>' : '<b>' + esc(x.id) + '</b><small>' + (LC.busy[x.id] ? 'Loading...' : 'MightPulse has no card for this player') + '</small>') + '</th>'; }).join('') + '</tr>';
+    box.innerHTML = head + '<div class="bstatCard lcCard"><table class="lcTab"><thead>' + hd + '</thead><tbody>' + R + '</tbody></table>'
+      + '<p class="lcNote">Gold marks the highest value in each row. Personal power, Town Center and Mystic Trial come from the player&#8217;s card; the other values come from our kingdom&#8217;s top 100 boards on MightPulse, so a player outside a board&#8217;s top 100 shows &#8220;not in top 100&#8221;.</p></div>';
+  }
+  function install(){
+    shell();
+    var o = window.showPageDirect; if(typeof o === 'function') window.showPageDirect = function(p){ var r = o.apply(this, arguments); if(p === 'lookup'){ shell(); if(LC.on) draw(); } return r; };
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+
+// ════════ KINGDOM INFO → PROGRESS: graphs from one saved day a day ════════
+(function(){
+  var PG = window.PG = { d: null, range: 30, snaps: {}, busy: false };
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var GOLD = '#d9a648', SER = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+  // kingdom totals that get a graph: field, title, note
+  var KF = [['power', 'Total power', ''], ['active_7d', 'Active players, 7 days', ''], ['kills', 'Total kills', ''], ['active_30d', 'Active players, 30 days', ''],
+    ['migrant_score', 'Migrant score', ''], ['power_rank', 'World power rank', 'lower is better'], ['tc_pushers_7d', 'Town Center pushers, 7 days', '']];
+  // top 100 players: each board's top 100 added up (board key, title)
+  var TF = [['personal_power', 'Personal power'], ['troop_power', 'Troop power'], ['hero_total', 'Hero total power'], ['single_hero', 'Best single hero'], ['hero_no_equip', 'Hero power (base)'], ['hero_equip', 'Hero gear power'],
+    ['research_power', 'Research power'], ['building_power', 'Building power'], ['pet_power', 'Pet power'], ['master_power', 'Master power'], ['gov_gear', 'Governor gear'], ['gov_charm', 'Governor charms'],
+    ['island_prosperity', 'Island prosperity'], ['kills', 'Kills'], ['mystic_trial', 'Mystic Trial'], ['migrant_score', 'Migrant score']];
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function num(v){ v = Number(v); return isFinite(v) ? v : 0; }
+  function big(v){ v = num(v); var a = Math.abs(v); return a >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : Math.round(v).toLocaleString('en-US'); }
+  function sgn(v, f){ return (v > 0 ? '+' : v < 0 ? '-' : '') + (f || big)(Math.abs(v)); }
+  function dl(d){ var p = d.split('-'); return Number(p[2]) + ' ' + MON[Number(p[1]) - 1]; }
+  function getJ(p){ return fetch(p, { headers: typeof stateHeaders === 'function' ? stateHeaders({}) : {} }).then(function(r){ return r.json(); }); }
+  function shell(){
+    var pg = $('page-kingdom'); if(!pg || $('kdPane-progress')) return;
+    var tabs = pg.querySelector('.bstatSubtabs'); if(!tabs) return;
+    var t = document.createElement('div'); t.className = 'bstatSubtab'; t.setAttribute('data-p', 'progress'); t.textContent = 'Progress'; tabs.appendChild(t);
+    var p = document.createElement('div'); p.className = 'kdPane'; p.id = 'kdPane-progress'; p.style.display = 'none'; pg.appendChild(p);
+    p.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-pgr],[data-pgk],[data-pgs]'); if(!b) return;
+      if(b.hasAttribute('data-pgr')){ PG.range = Number(b.getAttribute('data-pgr')); draw(); loadPair(); }
+      if(b.hasAttribute('data-pgk')){ PG.tk = b.getAttribute('data-pgk'); draw(); }
+      if(b.hasAttribute('data-pgs')){ PG.sort = b.getAttribute('data-pgs'); draw(); } });
+    p.addEventListener('mousemove', hover); p.addEventListener('mouseleave', function(){ var t = $('pgTip'); if(t) t.hidden = true; p.querySelectorAll('.pgX').forEach(function(x){ x.setAttribute('opacity', '0'); }); });
+  }
+  PG.open = function(){ shell(); draw(); getJ('/prog').then(function(d){ PG.d = d && d.ok ? d : { days: [], series: {} }; draw(); loadPair(); }).catch(function(){ PG.d = { days: [], series: {} }; draw(); }); };
+  function days(){ var ds = Object.keys((PG.d && PG.d.series) || {}).sort(); return PG.range ? ds.slice(-PG.range - 1) : ds; }
+  function pair(){ var ds = days(); return ds.length >= 2 ? [ds[0], ds[ds.length - 1]] : null; }
+  function loadPair(){ var p = pair(); if(!p) return; p.forEach(function(d){ if(PG.snaps[d]) return; PG.snaps[d] = 'busy';
+    getJ('/prog/day?d=' + d).then(function(x){ PG.snaps[d] = x && x.ok ? x : null; draw(); }).catch(function(){ PG.snaps[d] = null; }); }); }
+  // ── one line chart, drawn at its real pixel size: series = [{name, color, pts:[[i, v]]}], x = days ──
+  function chart(id, ds, series, h, mini){
+    if(!series.some(function(s){ return s.pts.some(function(p){ return p[1] != null; }); })) return '<div class="pgNo">No data yet</div>';
+    PG.charts = PG.charts || {}; PG.charts[id] = { ds: ds, series: series, H: h || 120, mini: !!mini };
+    return '<div class="pgFig" data-pgc="' + id + '" style="height:' + (h || 120) + 'px" role="img" aria-label="' + esc(series.map(function(s){ return s.name; }).join(', ')) + ' over time"></div>';
+  }
+  function paint(){
+    document.querySelectorAll('#kdPane-progress .pgFig').forEach(function(f){
+      var c = PG.charts[f.getAttribute('data-pgc')]; if(!c) return;
+      var W = Math.max(60, f.clientWidth), H = c.H, L = 4, R = 8, T = c.mini ? 4 : 8, B = c.mini ? 4 : 20, ds = c.ds, all = [];
+      c.series.forEach(function(s){ s.pts.forEach(function(p){ if(p[1] != null) all.push(p[1]); }); });
+      var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all); if(hi === lo){ hi = hi + Math.abs(hi) * 0.01 + 1; lo = lo - Math.abs(lo) * 0.01 - 1; }
+      var pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+      var x = function(i){ return L + (ds.length < 2 ? (W - L - R) / 2 : i * (W - L - R) / (ds.length - 1)); }, y = function(v){ return T + (1 - (v - lo) / (hi - lo)) * (H - T - B); };
+      var g = c.mini ? '' : '<line class="pgBase" x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '"/>';
+      c.series.forEach(function(s){ var d = '', first = true; s.pts.forEach(function(p){ if(p[1] == null){ first = true; return; } d += (first ? 'M' : 'L') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1) + ' '; first = false; });
+        g += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+        var lp = s.pts.filter(function(p){ return p[1] != null; }).pop(); if(lp) g += '<circle cx="' + x(lp[0]).toFixed(1) + '" cy="' + y(lp[1]).toFixed(1) + '" r="' + (c.mini ? 3 : 4) + '" fill="' + s.color + '" stroke="#1e1611" stroke-width="2"/>'; });
+      g += '<line class="pgX" x1="0" x2="0" y1="' + T + '" y2="' + (H - B) + '" opacity="0"/>';
+      if(!c.mini) g += '<text class="pgAx" x="' + L + '" y="' + (H - 5) + '">' + dl(ds[0]) + '</text>' + (ds.length > 1 ? '<text class="pgAx" text-anchor="end" x="' + (W - R) + '" y="' + (H - 5) + '">' + dl(ds[ds.length - 1]) + '</text>' : '');
+      c.x = x; c.W = W; c.L = L; c.R = R;
+      f.innerHTML = '<svg class="pgSvg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + g + '</svg>';
+    });
+  }
+  var rsz = 0; window.addEventListener('resize', function(){ clearTimeout(rsz); rsz = setTimeout(function(){ if($('kdPane-progress') && $('kdPane-progress').style.display !== 'none') paint(); }, 150); });
+  function hover(e){
+    var fig = e.target.closest && e.target.closest('.pgFig'), tip = $('pgTip'); if(!fig || !tip){ if(tip) tip.hidden = true; return; }
+    var c = PG.charts[fig.getAttribute('data-pgc')], svg = fig.querySelector('svg'); if(!c || !svg || !c.x) return;
+    var r = svg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * c.W, n = c.ds.length;
+    var i = n < 2 ? 0 : Math.max(0, Math.min(n - 1, Math.round((fx - c.L) / ((c.W - c.L - c.R) / (n - 1)))));
+    var ln = svg.querySelector('.pgX'); ln.setAttribute('x1', c.x(i)); ln.setAttribute('x2', c.x(i)); ln.setAttribute('opacity', '1');
+    tip.innerHTML = '<b>' + dl(c.ds[i]) + '</b>' + c.series.map(function(s){ var p = s.pts[i]; return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + ' <b>' + (p && p[1] != null ? big(p[1]) : '-') + '</b></span>'; }).join('');
+    var host = $('kdPane-progress').getBoundingClientRect(); tip.hidden = false;
+    tip.style.left = Math.min(host.width - 220, e.clientX - host.left + 14) + 'px'; tip.style.top = (e.clientY - host.top + 14) + 'px';
+  }
+  function kingdomCards(ds){
+    var S = PG.d.series;
+    return '<div class="pgGrid">' + KF.map(function(f){
+      var pts = ds.map(function(d, i){ var v = S[d] && S[d].ov ? S[d].ov[f[0]] : null; return [i, v == null ? null : num(v)]; });
+      var vs = pts.filter(function(p){ return p[1] != null; }); if(!vs.length) return '';
+      var last = vs[vs.length - 1][1], ch = vs.length > 1 ? last - vs[0][1] : 0, good = f[0] === 'power_rank' ? ch < 0 : ch > 0, bad = f[0] === 'power_rank' ? ch > 0 : ch < 0;
+      return '<article class="pgCard"><header><span>' + f[1] + (f[2] ? ' <small>' + f[2] + '</small>' : '') + '</span><b>' + (f[0] === 'power_rank' ? '#' + num(last).toLocaleString('en-US') : big(last)) + '</b>'
+        + (vs.length > 1 ? '<em class="' + (good ? 'up' : bad ? 'dn' : '') + '">' + (f[0] === 'power_rank' ? sgn(ch, function(v){ return Math.round(v).toLocaleString('en-US'); }) : sgn(ch)) + '</em>' : '') + '</header>'
+        + chart('k_' + f[0], ds, [{ name: f[1], color: GOLD, pts: pts }]) + '</article>';
+    }).join('') + '</div>';
+  }
+  // ── top 100 players: a long list, one tab per board, each player with their own line ──
+  PG.tk = 'personal_power'; PG.sort = 'value'; PG.pl = {};
+  function loadPl(){ var k = PG.tk; if(PG.pl[k]) return; PG.pl[k] = 'busy';
+    getJ('/prog?players=' + k).then(function(d){ PG.pl[k] = d && d.ok ? d : { days: [], p: {} }; draw(); }).catch(function(){ PG.pl[k] = { days: [], p: {} }; draw(); }); }
+  function playerList(){
+    var tabs = '<div class="pgTabs" role="group" aria-label="Board">' + TF.map(function(f){ return '<button data-pgk="' + f[0] + '" class="' + (PG.tk === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>';
+    var D = PG.pl[PG.tk], head = '<div class="pgH pgSec"><h3>Top 100 players</h3><span>each player&#8217;s own line, from MightPulse&#8217;s top 100 for that board in Kingdom 1057</span></div>' + tabs;
+    if(!D || D === 'busy'){ loadPl(); return head + '<div class="bstatCard pgNo">Loading players...</div>'; }
+    var all = (D.days || []).slice().sort(), ds = PG.range ? all.slice(-PG.range - 1) : all;
+    if(!ds.length) return head + '<div class="bstatCard pgNo">No days saved for this board yet.</div>';
+    var last = ds[ds.length - 1], first = ds[0];
+    var rows = Object.keys(D.p || {}).map(function(id){ var q = D.p[id], vs = ds.map(function(d){ return q.v[d] == null ? null : num(q.v[d]); });
+      var now = q.v[last] == null ? null : num(q.v[last]), firstV = null; for(var i = 0; i < vs.length; i++) if(vs[i] != null){ firstV = vs[i]; break; }
+      return { id: id, n: q.n, t: q.t, now: now, g: now != null && firstV != null ? now - firstV : null, base: firstV, vs: vs }; }).filter(function(r){ return r.now != null; });
+    rows.sort(function(a, b){ return PG.sort === 'growth' ? num(b.g) - num(a.g) : b.now - a.now; });
+    rows = rows.slice(0, 100);
+    var sorter = '<span class="taSeg pgSeg">' + [['value', 'Highest now'], ['growth', 'Most growth']].map(function(x){ return '<button data-pgs="' + x[0] + '" class="' + (PG.sort === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</span>';
+    var mine = typeof AUTH !== 'undefined' ? String(AUTH.pid || '') : '';
+    return head + '<div class="bstatCard pgPl"><div class="pgPlBar">' + sorter + '<span class="pgMute">' + dl(first) + ' to ' + dl(last) + ' &middot; ' + rows.length + ' players</span></div>'
+      + '<div class="pgPlHead"><span>#</span><span>Player</span><span>Now</span><span>Change</span><span>Progress</span></div>'
+      + rows.map(function(r, i){ var pc = r.base > 0 && r.g != null ? r.g / r.base * 100 : null;
+        return '<div class="pgPlRow' + (r.id === mine ? ' me' : '') + '"><span class="pgRk">' + (i + 1) + '</span><span class="pgNm">' + esc(r.n) + (r.t ? ' <small>[' + esc(r.t) + ']</small>' : '') + '</span>'
+          + '<b>' + big(r.now) + '</b><em class="' + (r.g > 0 ? 'up' : r.g < 0 ? 'dn' : '') + '">' + (r.g == null ? '-' : sgn(r.g)) + (pc != null && r.g ? ' <small>' + (pc > 0 ? '+' : '') + pc.toFixed(1) + '%</small>' : '') + '</em>'
+          + chart('p_' + PG.tk + '_' + r.id, ds, [{ name: r.n, color: r.g < 0 ? '#ff7070' : '#338ced', pts: r.vs.map(function(v, k){ return [k, v]; }) }], 34, true) + '</div>'; }).join('') + '</div>';
+  }
+  function allianceChart(ds){
+    var S = PG.d.series, last = S[ds[ds.length - 1]], tags = last && last.al ? last.al.slice(0, 8).map(function(a){ return a[0]; }) : [];
+    if(!tags.length) return '';
+    var series = tags.map(function(t, k){ return { name: t, color: SER[k], pts: ds.map(function(d, i){ var r = (S[d] && S[d].al || []).filter(function(a){ return a[0] === t; })[0]; return [i, r ? num(r[1]) : null]; }) }; });
+    var gr = series.map(function(s){ var v = s.pts.filter(function(p){ return p[1] != null; }); return v.length > 1 ? v[v.length - 1][1] - v[0][1] : 0; });
+    return '<div class="bstatCard pgAl"><div class="pgH"><h3>Alliance power</h3><span>top 8 alliances by power today</span></div>' + chart('al', ds, series, 220)
+      + '<div class="pgLeg">' + series.map(function(s, k){ return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + ' <b class="' + (gr[k] > 0 ? 'up' : gr[k] < 0 ? 'dn' : '') + '">' + sgn(gr[k]) + '</b></span>'; }).join('') + '</div></div>';
+  }
+  // ── who grew the most between the first and last day of the range ──
+  function growth(){
+    var p = pair(); if(!p) return '';
+    var a = PG.snaps[p[0]], b = PG.snaps[p[1]];
+    if(!a || !b || a === 'busy' || b === 'busy') return '<div class="bstatCard pgNo">' + (a === null || b === null ? 'Could not load the saved days.' : 'Loading who grew the most...') + '</div>';
+    var hasM = typeof CR !== 'undefined' && CR.whale, ma = hasM ? CR.whale.model(a) : null, mb = hasM ? CR.whale.model(b) : null;
+    var board = function(s, key){ var x = (s.boards || []).filter(function(q){ return q.key === key; })[0], o = {}; if(x) (x.rows || []).forEach(function(r){ if(r.g) o[r.g] = r; }); return o; };
+    var top = function(title, fa, fb, names){ var rows = []; Object.keys(fb).forEach(function(id){ if(fa[id] == null) return; rows.push({ id: id, n: names[id] ? names[id].n : id, t: names[id] ? names[id].t : '', g: fb[id] - fa[id] }); });
+      rows.sort(function(x, y){ return y.g - x.g; }); rows = rows.slice(0, 10); var mx = Math.max(1, rows.length ? rows[0].g : 1);
+      return '<div class="pgTop"><h4>' + title + '</h4>' + (rows.length && rows[0].g > 0 ? rows.map(function(r, i){ return '<div class="pgRow"><span class="pgRk">' + (i + 1) + '</span><span class="pgNm">' + esc(r.n) + (r.t ? ' <small>[' + esc(r.t) + ']</small>' : '') + '</span><span class="pgBar"><i style="width:' + Math.max(0, r.g / mx * 100).toFixed(1) + '%"></i></span><b>' + sgn(r.g) + '</b></div>'; }).join('') : '<p class="pgNo">No growth in this range yet.</p>') + '</div>'; };
+    var pick = function(m, f){ var o = {}; if(m) m.list.forEach(function(p){ if(p.g && p[f] > 0) o[p.g] = p[f]; }); return o; };
+    var pa = board(a, 'personal_power'), pb = board(b, 'personal_power'), ka = board(a, 'kills'), kb = board(b, 'kills'), names = {};
+    [pb, kb].forEach(function(o){ Object.keys(o).forEach(function(k){ names[k] = names[k] || o[k]; }); });
+    if(mb) mb.list.forEach(function(p){ if(p.g && !names[p.g]) names[p.g] = { n: p.n, t: p.t }; });
+    var sv = function(o){ var r = {}; Object.keys(o).forEach(function(k){ r[k] = num(o[k].s); }); return r; };
+    var inn = Object.keys(pb).filter(function(k){ return !pa[k]; }).map(function(k){ return pb[k]; }), out = Object.keys(pa).filter(function(k){ return !pb[k]; }).map(function(k){ return pa[k]; });
+    var lst = function(L, cls){ return L.length ? L.slice(0, 15).map(function(r){ return '<span class="pgChip ' + cls + '">' + esc(r.n) + (r.t ? ' [' + esc(r.t) + ']' : '') + ' <small>' + big(r.s) + '</small></span>'; }).join('') + (L.length > 15 ? '<span class="pgMute">and ' + (L.length - 15) + ' more</span>' : '') : '<span class="pgMute">Nobody</span>'; };
+    return '<div class="bstatCard"><div class="pgH"><h3>Who grew the most</h3><span>' + dl(p[0]) + ' to ' + dl(p[1]) + ', top 100 of each board</span></div><div class="pgTops">'
+      + top('Whale score', pick(ma, 'whale'), pick(mb, 'whale'), names) + top('Rally combat score', pick(ma, 'rally'), pick(mb, 'rally'), names)
+      + top('Power', sv(pa), sv(pb), names) + top('Kills', sv(ka), sv(kb), names) + '</div></div>'
+      + '<div class="bstatCard"><div class="pgH"><h3>Top 100 by power</h3><span>' + dl(p[0]) + ' to ' + dl(p[1]) + '</span></div>'
+      + '<div class="pgIO"><div><h4>Entered <b class="up">' + inn.length + '</b></h4>' + lst(inn, 'in') + '</div><div><h4>Dropped out <b class="dn">' + out.length + '</b></h4>' + lst(out, 'out') + '</div></div></div>';
+  }
+  function draw(){
+    var el = $('kdPane-progress'); if(!el) return;
+    if(!PG.d){ el.innerHTML = '<div class="lkEmpty">Loading progress...</div>'; return; }
+    var ds = days(), n = Object.keys(PG.d.series || {}).length;
+    var rng = '<div class="pgBar0"><span class="taSeg pgSeg">' + [[7, '7 days'], [30, '30 days'], [90, '90 days']].map(function(r){ return '<button data-pgr="' + r[0] + '" class="' + (PG.range === r[0] ? 'on' : '') + '">' + r[1] + '</button>'; }).join('') + '</span>'
+      + '<span class="pgMute">One saved day a day, from the 6-hourly MightPulse update. ' + n + (n === 1 ? ' day' : ' days') + ' saved so far, kept for 90 days.</span></div>';
+    if(!ds.length){ el.innerHTML = rng + '<div class="bstatCard pgNo">The first day is saved after the next kingdom update. Graphs fill in day by day from then.</div>'; return; }
+    el.innerHTML = rng + (ds.length < 2 ? '<div class="pgNote">Only one day saved so far. Lines and growth show from the second day.</div>' : '')
+      + '<div class="pgTip" id="pgTip" hidden></div><div class="pgH pgSec"><h3>Kingdom</h3><span>the whole kingdom, as MightPulse counts it</span></div>' + kingdomCards(ds) + playerList() + allianceChart(ds) + growth();
+    paint();
+  }
+  function install(){
+    shell();
+    var o = window.kdShow; if(typeof o === 'function') window.kdShow = function(t){ shell(); var r = o.apply(this, arguments); if(t === 'progress') PG.open(); return r; };
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
@@ -15121,6 +15587,40 @@ async function mpLineupSave(env, pid, card){
 
 // ── Enemy Scout: any kingdom from MightPulse, kept 6 h so repeat views are free ──
 const SCOUT_TTL = 21600;
+// ── Progress: one copy a day of what the 6-hourly kingdom refresh already pulled ──
+const PROG_DAYS = 95;
+// Player boards that keep a day-by-day value for every player who was in their top 100
+const PROG_PL = ['personal_power','troop_power','hero_total','single_hero','hero_no_equip','hero_equip','research_power','building_power','pet_power','master_power','gov_gear','gov_charm','island_prosperity','kills','mystic_trial','migrant_score'];
+async function progPlayersAdd(env, day, boards){
+  for (const key of PROG_PL){
+    const b = boards.filter(function(x){ return x.key === key; })[0]; if (!b) continue;
+    const S = (await kvJson(env, 'prog_pl_' + key)) || { days: [], p: {} };
+    if (S.days.indexOf(day) < 0) S.days.push(day);
+    S.days = S.days.sort().slice(-PROG_DAYS);
+    (b.rows || []).slice(0, 100).forEach(function(r){ if (!r.g) return; const id = String(r.g), q = S.p[id] || (S.p[id] = { n: r.n, t: r.t || '', v: {} }); q.n = r.n; q.t = r.t || ''; q.v[day] = Number(r.s) || 0; });
+    const first = S.days[0];
+    Object.keys(S.p).forEach(function(id){ const v = S.p[id].v; Object.keys(v).forEach(function(d){ if (d < first) delete v[d]; }); if (!Object.keys(v).length) delete S.p[id]; });
+    await kvPutJson(env, 'prog_pl_' + key, S);
+  }
+}
+async function progSnapIfDue(env){
+  const day = new Date().toISOString().slice(0, 10), idx = (await kvJson(env, 'prog_idx')) || [];
+  if (idx.indexOf(day) >= 0) return idx;
+  const b = await kvJson(env, MPC.boards), k = await kvJson(env, MPC.kingdom);
+  if (!b || !Array.isArray(b.boards) || !b.boards.length || !k) return idx;
+  await kvPutJson(env, 'prog_' + day, { at: b.at, ov: k.overview || {}, boards: b.boards }, PROG_DAYS * 86400);
+  const ser = (await kvJson(env, 'prog_series')) || {}, ab = b.boards.filter(function(x){ return x.key === 'alliance_power'; })[0];
+  // tp: each player board's top 100 added up, for the top 100 graphs
+  const tp = {}; b.boards.forEach(function(x){ if (x.kind === 'alliance') return; let s = 0; (x.rows || []).slice(0, 100).forEach(function(r){ s += Number(r.s) || 0; }); tp[x.key] = s; });
+  ser[day] = { at: b.at, ov: k.overview || {}, tp: tp, al: ab ? (ab.rows || []).slice(0, 12).map(function(r){ return [r.t || r.n, r.s]; }) : [] };
+  const keep = Object.keys(ser).sort().slice(-PROG_DAYS), out = {}; keep.forEach(function(d){ out[d] = ser[d]; });
+  await kvPutJson(env, 'prog_series', out);
+  await progPlayersAdd(env, day, b.boards);
+  const ni = idx.concat([day]).sort().slice(-PROG_DAYS);
+  await kvPutJson(env, 'prog_idx', ni);
+  return ni;
+}
+const STRAT_KEYS = ['leaders','teams','alliances','garrisonAllianceName','attackAllianceName','bsMultiSched','rally','teamRally','petPlans','bsSetup','bsFrozen','finalCalc','rlSkip'];
 const MP_USAGE_KEY = 'mp_usage';
 // ── Data freshness ──
 function dsTime(v){ let t = typeof v === 'number' ? v : Number(v) || Date.parse(v || ''); if (isFinite(t) && t > 0 && t < 1e12) t *= 1000; return isFinite(t) && t > 0 ? t : null; }
@@ -15238,7 +15738,10 @@ function trFromCard(c){
   const b = c.base || {}, st = c.stand || {};
   return { n: String(b.name || '').slice(0, 40), img: (typeof b.avatar === 'string' && /^https:/.test(b.avatar)) ? b.avatar : null,
     k: Number(b.kid) || null, pw: Number(b.power) || 0, tag: String(b.tag || '').slice(0, 8), mt: st.mt == null ? null : st.mt,
-    ranks: (c.ranks || []).slice(0, 40).map(function(r){ return { name: String(r.name || '').slice(0, 40), value: r.value }; }), at: Date.now() };
+    ranks: (c.ranks || []).slice(0, 40).map(function(r){ return { name: String(r.name || '').slice(0, 40), value: r.value }; }), at: Date.now(),
+    // Town Center, troop tiers and Truegold, and when MightPulse read the player in game
+    tc: Number(b.tc) || null, dt: (Number(c.at) || Date.now()) - (Number(c.ageS) || 0) * 1000,
+    tr: c.troops ? ['inf', 'cav', 'arc'].map(function(k){ const t = c.troops[k]; return t ? [Number(t.tier) || null, t.tg == null ? null : Number(t.tg)] : null; }) : null };
 }
 async function trDo(env, body){
   const r = await kingdomStub(env).fetch('https://kingdom/r/tr', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
@@ -15622,6 +16125,8 @@ export class KingdomState {
       const patch = body.patch && typeof body.patch === 'object' ? body.patch : {};
       const baseRev = (typeof body.baseRev === 'number') ? body.baseRev : null;
       const revBefore = this.rev;
+      // Strategy is view only unless you are an admin or a battle plan editor: drop those keys from anyone else.
+      if (role !== 'admin'){ const eds = (await this.ctx.storage.get('stratEd')) || []; if (!pid || eds.indexOf(pid) < 0) STRAT_KEYS.forEach(function(k){ delete patch[k]; }); }
 
       // ── Admin-only guards (moved here from the Worker: they need current state) ──
       // A bulk "Run Allocation" pass, clearing/reducing submissions, or changing the
@@ -15753,6 +16258,17 @@ export class KingdomState {
       return json({ ok:true, days: c.days, log: c.log });
     }
 
+    // Battle plan editors (a list of player ids), read by the Worker.
+    if (url.pathname === '/strated'){
+      let eds = (await this.ctx.storage.get('stratEd')) || [];
+      if (request.method === 'POST'){
+        let b = {}; try { b = await request.json(); } catch(e){}
+        const id = String(b.pid || '');
+        if (/^[0-9]{3,20}$/.test(id)){ eds = eds.filter(function(x){ return x !== id; }); if (b.on) eds.push(id); await this.ctx.storage.put('stratEd', eds.slice(0, 50)); }
+      }
+      return json({ ok:true, eds: eds });
+    }
+
     if (url.pathname === '/automation'){
       const changed = msAutomationTick(this.st);
       if (changed){
@@ -15838,13 +16354,18 @@ const ROSTER_DO = {
   async trOp(b){
     const store = this.ctx.storage;
     const L = this.TR || (this.TR = (await store.get('transfers')) || { players: {} });
-    const CAP = { Normal: 35, Special: 3 }, STS = ['Interested', 'Talking', 'Accepted', 'Moved in', 'Declined'];
+    const CAP = { Normal: 35, Special: 3 }, STS = ['Talking', 'Accepted', 'Declined'];
+    // Interested and Moved in were retired (10 Dec): Interested becomes Talking, Moved in becomes Accepted
+    Object.values(L.players).forEach(function(x){ if (x.st === 'Interested') x.st = 'Talking'; else if (x.st === 'Moved in') x.st = 'Accepted'; });
     const list = function(){ return { ok:true, players: Object.values(L.players).sort(function(a, x){ return x.on - a.on; }), caps: CAP }; };
     if (b.op === 'list') return list();
     const p = L.players[b.id];
     if (b.op === 'add'){
       if (p) return Object.assign(list(), { ok:false, error:'already-listed' });
-      L.players[b.id] = Object.assign({}, b.p || {}, { id: b.id, inv:'Normal', st:'Interested', nt:'', al:'', by: b.by.name, byId: b.by.pid, on: Date.now() });
+      L.players[b.id] = Object.assign({}, b.p || {}, { id: b.id, inv:'Normal', st:'Talking', nt:'', al:'', by: b.by.name, byId: b.by.pid, on: Date.now() });
+    } else if (b.op === 'upd'){
+      if (!p) return Object.assign(list(), { ok:false, error:'not-listed' });
+      Object.assign(p, b.p || {});
     } else {
       if (!p) return Object.assign(list(), { ok:false, error:'not-listed' });
       if (b.op === 'remove') delete L.players[b.id];
@@ -16410,6 +16931,19 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         catch(e){ return json({ ok:false, error: e.message }, e.message === 'rate-limited' ? 429 : 200); }
       }
       if (url.pathname==='/tr/list' && request.method==='GET') return trDo(env, { op:'list' });
+      // Transfer power limit: every officer sees it, only an admin sets it.
+      if (url.pathname==='/tr/limit') {
+        if (request.method === 'GET') return json({ ok:true, limit: (await kvJson(env, 'tr_limit')) || null });
+        if (who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
+        let b={}; try { b = await request.json(); } catch(e){}
+        if (b.power === null || b.power === '' || b.power === 0){ await env.SVS_KV.delete('tr_limit'); return json({ ok:true, limit: null }); }
+        const v = Number(b.power);
+        if (!isFinite(v) || v < 1e6 || v > 1e12) return json({ok:false, error:'bad-power'}, 400);
+        const me = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + encodeURIComponent(who.pid))).json();
+        const lim = { power: Math.round(v), by: (me.ok && me.player.name) || String(who.pid), at: Date.now() };
+        await kvPutJson(env, 'tr_limit', lim);
+        return json({ ok:true, limit: lim });
+      }
       // Last kingdom compare, saved for every officer (no upstream calls).
       // Kept for 7 days; only an admin runs or replaces it, everyone else views it.
       if (url.pathname==='/tr/snap' && request.method==='GET') {
@@ -16442,6 +16976,13 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
           return trDo(env, { op:'add', id: id, by: by, p: trFromCard(card) });
         }
         if (b.op === 'set') return trDo(env, { op:'set', id: id, by: by, field: String(b.field || ''), value: b.value });
+        // Read the player again from MightPulse (fresh call), keeping status, notes and invitation.
+        if (b.op === 'refresh') {
+          if (!env.MIGHTPULSE_KEY) return json({ok:false, error:'MIGHTPULSE_KEY secret not set'});
+          let card; try { await env.SVS_KV.delete(MPC.player + id); card = await mpPlayerCard(env, id, 'transfers'); } catch(e){ return json({ok:false, error: e.message}); }
+          if (!card || !card.base || !card.base.name) return json({ok:false, error:'player-not-found'});
+          return trDo(env, { op:'upd', id: id, by: by, p: trFromCard(card) });
+        }
         if (b.op === 'remove') {
           if (who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
           return trDo(env, { op:'remove', id: id, by: by });
@@ -16539,6 +17080,44 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         catch(e){ u = { at: Date.now(), error: e.message }; }
       }
       return json({ ok:true, now: Date.now(), days: c.days || {}, log: c.log || [], usage: u || null });
+    }
+    // Battle plan editors: everyone signed in learns whether they may edit Strategy; admins list, add and remove them.
+    if (url.pathname === '/strat-editors') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who) return json({ok:false, error:'unauthorized'}, 401);
+      const st = kingdomStub(env);
+      if (request.method === 'POST'){
+        if (who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
+        let b = {}; try { b = await request.json(); } catch(e){}
+        const id = String(b.pid || '').replace(/[^0-9]/g, '');
+        if (!id) return json({ok:false, error:'bad-id'}, 400);
+        if (b.on){ const p = await (await st.fetch('https://kingdom/r/player?id=' + id)).json(); if (!p || !p.ok) return json({ok:false, error:'not-in-roster'}); }
+        await st.fetch('https://kingdom/strated', { method:'POST', body: JSON.stringify({ pid: id, on: !!b.on }) });
+      }
+      const eds = ((await (await st.fetch('https://kingdom/strated')).json()).eds) || [];
+      const me = who.role === 'admin' || eds.indexOf(String(who.pid)) >= 0;
+      if (who.role !== 'admin') return json({ ok:true, me: me, count: eds.length });
+      const list = [];
+      for (const id of eds){ const p = await (await st.fetch('https://kingdom/r/player?id=' + id)).json(); list.push({ pid: id, name: p && p.ok ? p.player.name : id, tag: p && p.ok ? p.player.tag || '' : '', role: p && p.ok ? p.player.role || '' : '' }); }
+      return json({ ok:true, me: me, editors: list });
+    }
+    // Progress: the daily series (kingdom totals and alliance power) and any saved day in full.
+    if (url.pathname === '/prog' || url.pathname === '/prog/day') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who) return json({ok:false, error:'unauthorized'}, 401);
+      if (url.pathname === '/prog/day') {
+        const d = String(url.searchParams.get('d') || '');
+        if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d)) return json({ok:false, error:'bad-day'}, 400);
+        const snap = await kvJson(env, 'prog_' + d);
+        return json(snap ? Object.assign({ ok:true, day: d }, snap) : { ok:false, error:'no-day' });
+      }
+      if (url.searchParams.get('players')) {
+        const key = String(url.searchParams.get('players')).replace(/[^a-z_]/g, '').slice(0, 30);
+        if (PROG_PL.indexOf(key) < 0) return json({ok:false, error:'bad-board'}, 400);
+        return json(Object.assign({ ok:true, key: key }, (await kvJson(env, 'prog_pl_' + key)) || { days: [], p: {} }));
+      }
+      const days = await progSnapIfDue(env);
+      return json({ ok:true, days: days, series: (await kvJson(env, 'prog_series')) || {} });
     }
     // MightPulse cache reads (any logged-in player). Never call upstream.
     if (url.pathname.startsWith('/mp/') && request.method==='GET') {
@@ -16704,6 +17283,7 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
     // /gift-players and /gift-report. Minister automation still runs here.
     ctx.waitUntil(syncRosterIfDue(env).catch(function(e){ console.error('roster sync failed:', e && e.message); })
       .then(function(){ return kdRefreshIfDue(env); }).catch(function(e){ console.error('kingdom refresh failed:', e && e.message); })
+      .then(function(){ return progSnapIfDue(env); }).catch(function(e){ console.error('progress snapshot failed:', e && e.message); })
       .then(function(){ return luRefreshTick(env); }).catch(function(e){ console.error('lineup refresh failed:', e && e.message); }));
     ctx.waitUntil(kingdomStub(env).fetch('https://kingdom/automation', {method:'POST'})
       .catch(function(e){ console.error('ms automation failed:', e && e.message); }));
