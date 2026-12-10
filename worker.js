@@ -6843,7 +6843,7 @@ function kdBar(label, val, frac, cls){
 async function kdBoards(){
   var el = document.getElementById('kdPane-boards'); if (!el) return;
   var list = (KD.kingdom && KD.kingdom.boards) || [];
-  if (!list.length){ el.innerHTML = kdEmpty('No leaderboards yet. They arrive with the nightly sync.'); return; }
+  if (!list.length){ el.innerHTML = kdEmpty('No leaderboards yet. They arrive with the next sync (twice a day).'); return; }
   el.innerHTML = '<div class="lkChips" style="margin-bottom:14px">' + list.map(function(b){ return '<button class="lkChip' + (b.key === KD.board ? ' on' : '') + '" data-kdboard="' + lg2Esc(b.key) + '">' + lg2Esc(b.name) + '</button>'; }).join('') + '</div><div id="kdBoardBody">' + kdEmpty('Loading...') + '</div>';
   if (!KD.boardData[KD.board]){ const d = await kdGet('/mp/board?key=' + encodeURIComponent(KD.board)); if (d.ok) KD.boardData[KD.board] = d.board; }
   var b = KD.boardData[KD.board], body = document.getElementById('kdBoardBody'); if (!body) return;
@@ -6859,7 +6859,7 @@ async function kdEvents(){
   var el = document.getElementById('kdPane-events'); if (!el) return;
   if (!KD.events){ const d = await kdGet('/mp/events'); if (d.ok) KD.events = d.data; }
   var E = (KD.events && KD.events.events) || [];
-  if (!E.length){ el.innerHTML = kdEmpty('No event results yet. They arrive with the nightly sync.'); return; }
+  if (!E.length){ el.innerHTML = kdEmpty('No event results yet. They arrive with the next sync (twice a day).'); return; }
   var ev = E[KD.evSel] || E[0], tally = {};
   ev.rows.forEach(function(r){ var t = tally[r.t] || (tally[r.t] = { n: 0, best: 999, pts: 0 }); t.n++; t.best = Math.min(t.best, r.r); t.pts += r.s; });
   var tags = Object.keys(tally).sort(function(a, b){ return tally[b].pts - tally[a].pts; });
@@ -8008,7 +8008,7 @@ function sc2Call(V, allies){
 }
 
 // ── load ──
-function sc2Init(){ sc2Wire(); if (SC2.data) return sc2Render(); sc2Get('/scout/recent').then(function(d){ SC2.recent = (d && d.recent) || []; sc2Render(); }).catch(function(){ sc2Render(); }); }
+function sc2Init(){ sc2Wire(); if (SC2.data) return sc2Render(); sc2Get('/scout/recent').then(function(d){ SC2.recent = (d && d.recent) || []; SC2.quota = d && d.quota; sc2Render(); }).catch(function(){ sc2Render(); }); }
 function sc2Run(kid, fresh){
   kid = String(kid || '').replace(/[^0-9]/g, '');
   if (!kid) { toast('Enter a kingdom number.'); return; }
@@ -8017,7 +8017,7 @@ function sc2Run(kid, fresh){
   sc2El('sc2Head').innerHTML = ''; sc2El('sc2Tabs').innerHTML = '';
   sc2El('sc2Body').innerHTML = '<div class="bstatCard"><div class="lkEmpty"><div class="sc2Spin"></div>Scouting Kingdom ' + sc2Esc(kid) + ' on MightPulse...</div></div>';
   sc2Get('/scout/kingdom?kid=' + kid + (fresh ? '&fresh=1' : '')).then(function(d){
-    SC2.busy = false;
+    SC2.busy = false; if (d && d.quota !== undefined) { SC2.quota = d.quota; if (typeof sqShow === 'function') sqShow(); }
     if (!d || !d.ok) { sc2El('sc2Body').innerHTML = '<div class="bstatCard"><div class="lkEmpty">Could not scout Kingdom ' + sc2Esc(kid) + ': ' + sc2Esc(sc2Err(d && d.error)) + '</div></div>'; return; }
     SC2.data = d.enemy; SC2.ours = d.ours; SC2.recent = d.recent || SC2.recent; SC2.meta = { cached: d.cached, calls: d.calls };
     sc2Render();
@@ -8025,6 +8025,9 @@ function sc2Run(kid, fresh){
 }
 function sc2Err(e){
   if (e === 'http-404') return 'MightPulse does not know that kingdom.';
+  if (e === 'scout-limit') return 'The shared scouts for today (750) are used up. Kingdoms scouted in the last 6 hours still open; new ones open again after 00:00 UTC.';
+  if (e === 'scout-mine') return 'You have used your 50 scouts for today. Kingdoms scouted in the last 6 hours still open; new ones open again after 00:00 UTC.';
+  if (e === 'daily-limit') return 'Your lookups for today are used up. They reset at 00:00 UTC.';
   if (e === 'rate-limited') return 'MightPulse rate limit hit. Try again in a minute.';
   return e || 'unknown error';
 }
@@ -8132,7 +8135,7 @@ function sc2ViewH2H(E, O){
   var H = [['TOTAL POWER', E.power, O.power, 1], ['#1 GOVERNOR', E.top, O.top, 1], ['TOP 10 AVG', E.top10, O.top10, 1], ['KILLS', eo.kills, oo.kills, 1], ['TROOPS', eo.troop_power, oo.troop_power, 1],
     ['HERO TOTAL', eo.hero_total, oo.hero_total, 1], ['PETS', eo.pet_power, oo.pet_power, 1], ['WHALES', E.whales, O.whales, 0], ['RALLY-CAPABLE', E.rally, O.rally, 0], ['ACTIVE 7D', E.active, O.active, 0]];
   return '<div class="bstatCard"><div class="sc2H2HTop"><div><b class="e">K' + sc2Esc(SC2.kid) + ' ' + sc2Esc(eo.name || '') + '</b><div class="sc2Sub">scouted ' + sc2Time(SC2.data.at) + '</div></div><div class="sc2Vs">VS</div>'
-    + '<div class="r"><b class="o">K1057 ' + sc2Esc(oo.name || '') + '</b><div class="sc2Sub">nightly copy · ' + sc2Time(SC2.ours.at) + '</div></div></div>'
+    + '<div class="r"><b class="o">K1057 ' + sc2Esc(oo.name || '') + '</b><div class="sc2Sub">saved copy · ' + sc2Time(SC2.ours.at) + '</div></div></div>'
     + H.map(function(r){ var e = Number(r[1]) || 0, o = Number(r[2]) || 0, m = Math.max(e, o, 1), ew = e > o, f = function(v){ return r[3] ? sc2Fmt(v) : String(v); };
       return '<div class="sc2H2H"><div class="l"><b class="' + (ew ? 'e' : 'n') + '">' + f(e) + '</b><span class="bar rtl"><i class="' + (ew ? 'e' : 'n') + '" style="width:' + (e / m * 100).toFixed(1) + '%"></i></span></div><div class="m">' + r[0] + '</div>'
         + '<div class="l"><span class="bar"><i class="' + (!ew ? 'o' : 'n') + '" style="width:' + (o / m * 100).toFixed(1) + '%"></i></span><b class="' + (!ew ? 'o' : 'n') + '">' + f(o) + '</b></div></div>'; }).join('') + '</div>';
@@ -8183,7 +8186,7 @@ function sc2Wire(){
 
 <div id="page-scout" class="page">
   <div class="sc2Top">
-    <div style="flex:1 1 420px"><h1 class="lkTitle">Enemy scout</h1><p class="rvLede">Look up any kingdom on MightPulse and compare it with ours. One scout costs one call and is kept for 6 hours.</p></div>
+    <div style="flex:1 1 420px"><h1 class="lkTitle">Enemy scout</h1><p class="rvLede">Look up any kingdom on MightPulse and compare it with ours. Each kingdom is kept for 6 hours, so opening one someone already scouted is free.</p></div>
     <form class="sc2Form" id="sc2Form">
       <div><label for="sc2Kid">KINGDOM NUMBER</label><input id="sc2Kid" inputmode="numeric" autocomplete="off" placeholder="924"></div>
       <button type="submit" class="bstatBtnPrimary" style="height:46px">Scout</button>
@@ -8199,7 +8202,7 @@ function sc2Wire(){
 <!-- ADMIN PAGE -->
 <!-- ══════════════ KINGDOM (all players) — cached MightPulse data ══════════════ -->
 <div id="page-kingdom" class="page">
-  <div class="lkHead"><div><h1 class="lkTitle" id="rvKdH1">Kingdom</h1><p class="rvLede">Kingdom 1057 from MightPulse, updated every 6 hours. Your alliances are in gold.</p></div><div class="lkSync" id="rvKdSync" style="display:none"><span class="mxLive" aria-hidden="true"></span><span id="rvKdSyncT"></span></div></div>
+  <div class="lkHead"><div><h1 class="lkTitle" id="rvKdH1">Kingdom</h1><p class="rvLede">Kingdom 1057 from MightPulse, updated twice a day (00:45 and 12:45 UTC). Your alliances are in gold.</p></div><div class="lkSync" id="rvKdSync" style="display:none"><span class="mxLive" aria-hidden="true"></span><span id="rvKdSyncT"></span></div></div>
   <div class="bstatSubtabs">
     <div class="bstatSubtab active" data-p="overview">Overview</div>
     <div class="bstatSubtab" data-p="boards">Leaderboards</div>
@@ -8307,7 +8310,7 @@ function sc2Wire(){
   <div class="lkWrap">
     <div class="lkSide2">
       <div class="bstatCard">
-        <div class="bstatCardT">Roster sync <span class="bstatHint">MightPulse · nightly</span></div>
+        <div class="bstatCardT">Roster sync <span class="bstatHint">MightPulse · twice a day</span></div>
         <div class="rsStats"><div><b id="rsCount">0</b><span>players</span></div><div><b id="rsJoined" style="color:#6fe0a5">+0</b><span>joined</span></div><div><b id="rsLeft" style="color:#ffb39a">0</b><span>left</span></div></div>
         <div id="rsSyncInfo" class="lkDSub" style="margin:10px 0"></div>
         <button class="bstatBtnGold" id="rsSyncBtn" onclick="rsSyncNow()" style="width:100%">Sync now</button>
@@ -9268,6 +9271,14 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
 .rvPetRow.on .rvPetCk::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #1a1206;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .rvPetCol .rvPlan .rvPlanW{flex-basis:100%;order:5;font-size:13px;color:var(--rvTx2,#a5947a)}
 .rvPetCol .rvPlan .rvSubT{position:static;margin-left:auto}
+/* march time editable on a placed leader */
+.rvTokM{display:inline-flex;align-items:center;gap:2px;flex:none;padding:0 6px 0 2px;border-radius:8px;border:1px solid var(--rvLine2,rgba(217,166,72,.25));background:rgba(0,0,0,.2);font-size:12px;color:var(--rvTx2)}
+.rvTokM input{width:44px;border:0;background:transparent;color:var(--text,#f0e3c8);font-weight:600;font-size:13px;font-family:inherit;text-align:right;padding:4px 2px;-moz-appearance:textfield;appearance:textfield}
+.rvTokM input::-webkit-outer-spin-button,.rvTokM input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.rvTokM:focus-within{border-color:var(--gold,#d9a648);box-shadow:0 0 0 2px rgba(217,166,72,.25)}
+.rvTokM.need{border-color:#e8b04a}.rvTokM.need input::placeholder{color:#e8b04a}
+/* the marker line on Launch stands out */
+#page-strategy #bsOffsetPreview:not(:empty){display:inline-flex;align-items:center;gap:8px;margin:8px 0;padding:10px 16px;border-radius:12px;border:1px solid rgba(240,197,107,.7);background:rgba(240,197,107,.16);color:#fff1c4!important;font-size:17px!important;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 0 18px rgba(240,197,107,.18)}
 /* ═══ REVAMP SKIN 2 — placing, several teams, phones, Attendance, Gift codes, Reset, Kingdom ═══ */
 /* Battle plan: tap to place */
 .rvPickB{border:0;padding:0;cursor:pointer;font-family:Archivo,sans-serif}
@@ -10153,6 +10164,23 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .keClosed{max-width:820px}.keClosedC{padding:22px 24px;margin-top:14px}.keClosedC h2{margin:0 0 10px;font-size:20px;color:#f0c56b}
 .keClosedC p{margin:0 0 12px;line-height:1.6;color:#e9dcc4;max-width:70ch}.keClosedC a{color:#f0c56b}.keWhen b{color:#f0c56b}
 .keClosed .dsWrap{display:none}
+
+.sqPool{margin:4px 0 16px;padding:16px 18px}
+.sqHead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.sqT{font-size:12.5px;font-weight:700;color:var(--text2);letter-spacing:.02em}
+.sqBig{font-size:15px;color:var(--text2);margin-top:2px}.sqBig b{font-size:30px;line-height:1;color:var(--gold);font-weight:800;margin-right:4px}
+.sqReset{text-align:right;font-size:12.5px;color:var(--text2)}.sqReset b{color:var(--text);font-size:15px;margin-left:4px}.sqReset span{display:block;font-size:11px;color:var(--text3)}
+.sqBar{display:flex;height:12px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden;margin:12px 0 8px;gap:2px}
+.sqBar i{display:block;height:100%}.sqBar i:first-child{border-radius:6px 0 0 6px}
+.sqBar .me,.sqLeg .me{background:#d9a648}.sqBar .oth,.sqLeg .oth{background:#8a6a3a}.sqLeg .left{background:rgba(255,255,255,.12)}
+.sqLeg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text2)}.sqLeg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.sqGrid{display:grid;grid-template-columns:minmax(200px,1fr) 2fr;gap:18px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(217,166,72,.12);font-size:12.5px;color:var(--text2);line-height:1.45}
+.sqMineT b{color:var(--text);margin-left:6px}.sqMini{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:7px;overflow:hidden}.sqMini i{display:block;height:100%;background:#d9a648;border-radius:3px}
+.sqFree b{color:var(--text)}
+.sqStop{margin-top:12px;padding:9px 12px;border-radius:7px;background:rgba(224,141,94,.1);border:1px solid rgba(224,141,94,.35);color:#f0b08a;font-size:13px}
+.sqPool.low .sqBig b{color:#e8b25c}.sqPool.out .sqBig b{color:#ff9a7a}
+@media (max-width:700px){.sqGrid{grid-template-columns:1fr}.sqReset{text-align:left}}
+#page-scout.sqNoFresh [data-sc="fresh"],#page-scout.sqNoFresh [data-sc="brief"]{display:none!important}
 /* Made by Olaf: a golden badge with his picture, a slow shine and a soft glow */
 .madeBy{position:relative;display:inline-flex;align-items:center;gap:8px;margin:0 10px 0 2px;padding:3px 12px 3px 3px;border-radius:999px;border:0;cursor:pointer;font:inherit;flex-shrink:0;
   background:linear-gradient(#1c140c,#1c140c) padding-box,linear-gradient(115deg,#7a5a1e,#f6d77c,#b8862b,#fff1bd,#9a7024) border-box;border:1.5px solid transparent;
@@ -10234,7 +10262,7 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .apiCard{padding:20px 22px;margin:0 0 22px}
 .apiHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.apiCard h2{margin:0 0 4px;font-size:19px}
 .apiSub{color:#a89a82;margin:0 0 16px;font-size:13px;max-width:75ch}.apiMute{color:#a89a82;font-size:12.5px;font-weight:400}
-.apiTop{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.apiTop{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
 .apiTile{border:1px solid rgba(217,166,72,.16);border-radius:12px;padding:12px 14px;background:rgba(20,15,10,.6)}
 .apiTile small{display:block;color:#a89a82;font-size:12px}.apiTile b{font-size:24px;color:#f0e3c8}.apiTile b span{font-size:13px;color:#a89a82;font-weight:400}
 .apiMeter{height:8px;border-radius:99px;background:#2a2017;margin-top:8px;overflow:hidden}.apiMeter i{display:block;height:100%;background:#3ddc84;border-radius:99px}
@@ -10242,15 +10270,20 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .apiNote{margin:0 0 14px;padding:8px 12px;border-radius:10px;border:1px solid rgba(242,196,90,.3);color:#f2d79a;font-size:12.5px}
 .apiGrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:6px}
 .apiH{font-weight:700;color:#f0e3c8;margin:0 0 8px;font-size:13.5px}
-.apiRow{display:grid;grid-template-columns:170px 1fr 50px;gap:10px;align-items:center;padding:4px 0;font-size:13px}
+.apiRow{display:grid;grid-template-columns:230px 1fr 50px;gap:10px;align-items:center;padding:4px 0;font-size:13px}
 .apiBar{height:10px;border-radius:99px;background:#2a2017;overflow:hidden}.apiBar i{display:block;height:100%;border-radius:99px}
 .apiRow em{font-style:normal;text-align:right;color:#f0e3c8;font-weight:600}.apiRow small{display:block;color:#a89a82;font-size:11.5px}
 .apiDays{display:flex;align-items:flex-end;gap:8px;height:130px}
 .apiDay{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#a89a82}
 .apiDay i{width:100%;border-radius:6px 6px 2px 2px;background:#d9a648}.apiDay b{color:#e9dcc4;font-size:11.5px}
-.apiLog{margin-top:18px}.apiLog>div{display:grid;grid-template-columns:80px 180px 1fr 80px;gap:10px;padding:5px 0;border-top:1px solid rgba(217,166,72,.08);color:#c9b99c;font-size:13px}
+.apiLog{margin-top:18px}.apiLog>div{display:grid;grid-template-columns:80px 180px 1fr 140px 80px;gap:10px;padding:5px 0;border-top:1px solid rgba(217,166,72,.08);color:#c9b99c;font-size:13px}
 .apiLog>div b{color:#f0e3c8;font-weight:600}.apiLog .ok{color:#6fe0a5}.apiLog .bad{color:#ff9a8e}
 @media (max-width:900px){.apiTop{grid-template-columns:1fr 1fr}.apiGrid{grid-template-columns:1fr}.apiLog>div{grid-template-columns:70px 1fr 60px}.apiLog>div span:nth-child(3){grid-column:2/4}}
+
+.apiTileS{display:block;font-style:normal;font-size:11px;color:var(--text3);margin-top:6px;line-height:1.35}
+.apiMan{font-size:10px;font-weight:700;color:#d9a648;border:1px solid rgba(217,166,72,.5);border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.apiRow small.apiAge{color:#8fb3d9}
+@media (max-width:900px){.apiLog>div>span:nth-child(4){display:none}.apiTop{grid-template-columns:1fr 1fr}}
 /* Strategy view only */
 .stratRONote{margin:0 0 14px;padding:10px 14px;border-radius:12px;border:1px solid rgba(91,155,240,.35);background:rgba(91,155,240,.08);color:#cfe0f7;font-size:13.5px}
 .stratRONote b{color:#8fb8f2}
@@ -10353,6 +10386,21 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .acRow small{color:#a89a82}.acHead{font-size:12px;color:#8f8170;border-bottom-color:rgba(217,166,72,.18)}
 .acNote{font-size:12px;color:#8f8170;margin:10px 0 0}
 @media (max-width:700px){.acRow{grid-template-columns:1fr 90px 90px}.acRow span:nth-child(4),.acRow span:nth-child(5){display:none}}
+.vaSw{position:fixed;left:16px;bottom:16px;z-index:900;display:flex;align-items:flex-end;gap:8px;font-size:13px}
+.vaSw.busy{opacity:.6;pointer-events:none}
+.vaBtn,.vaBack{height:36px;padding:0 14px;border-radius:18px;border:1px solid rgba(217,166,72,.45);background:#1c1610;color:var(--text2);font:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.vaBtn:hover,.vaBack:hover{border-color:#d9a648;color:var(--text)}
+.vaSw.as .vaBtn{background:#d9a648;color:#1a130a;border-color:#d9a648;font-weight:600}
+.vaSw.as .vaBtn b{font-weight:800}
+.vaBack{background:#1c1610;color:#f0d7a0}
+.vaMenu{position:absolute;left:0;bottom:44px;min-width:210px;background:#1c1610;border:1px solid rgba(217,166,72,.4);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.vaMenuT{font-size:11.5px;color:var(--text3);padding:6px 10px 4px}
+.vaMenu button{display:block;width:100%;text-align:left;padding:8px 10px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;cursor:pointer}
+.vaMenu button:hover{background:rgba(217,166,72,.12)}
+.vaMenu button.on{background:rgba(217,166,72,.2);color:#f0d7a0;font-weight:600}
+.vaMenu button span{font-size:11px;color:var(--text3);font-weight:400;margin-left:6px}
+body.vaOn #mainNav{box-shadow:inset 0 -2px 0 #d9a648}
+.vaBtn:focus-visible,.vaBack:focus-visible,.vaMenu button:focus-visible{outline:2px solid #d9a648;outline-offset:2px}
 </style>
 <script id="mxJS">
 (function(){
@@ -10904,7 +10952,9 @@ function heroGenOf(heroes){
   RVS.token = function(l){
     var p = petState(l), inPool = !l.bsSlot || l.bsSlot.slotType === 'pool';
     return '<div class="rvTok" id="bsleader-' + esc(l.id) + '" style="--tc:' + colorOf(l) + '">'
-      + '<button class="rvAvS rvPickB" aria-label="Move ' + esc(l.name) + ': then tap a turret or a team">' + avatar(l) + '</button><span class="rvTokN">' + esc(l.name) + ' <i' + (hasM(l) ? '>' + esc(l.march) + 's' : ' class="rvNoM">no march') + '</i></span>'
+      + '<button class="rvAvS rvPickB" aria-label="Move ' + esc(l.name) + ': then tap a turret or a team">' + avatar(l) + '</button><span class="rvTokN">' + esc(l.name) + '</span>'
+      // march time can be changed right here, without moving the leader out of the turret or team
+      + '<label class="rvTokM' + (hasM(l) ? '' : ' need') + '" title="March time in seconds"><input type="number" min="0" inputmode="numeric" value="' + (hasM(l) ? esc(l.march) : '') + '" placeholder="march" aria-label="March seconds for ' + esc(l.name) + '" onchange="bsEditMarch(' + q(l.id) + ',this.value);if(typeof renderBattleStrategy===&quot;function&quot;)renderBattleStrategy()"><span>s</span></label>'
       + '<button class="rvPetB ' + p.cls + '" onclick="bsTogglePet(event,' + q(l.id) + ')" title="2.5 h pet buff: tap to start or stop" aria-label="Pet buff for ' + esc(l.name) + '">'
       + '<span class="bs-pet-bar" hidden><span class="bs-pet-bar-fill ' + p.cls + '" id="bspetfill-' + esc(l.id) + '" style="width:' + p.pct + '%"></span></span>'
       + ico(I.paw, 14) + '<span class="bs-pet-label ' + p.cls + '" id="bspetlabel-' + esc(l.id) + '">' + esc(p.txt) + '</span></button>'
@@ -12670,7 +12720,7 @@ function heroGenOf(heroes){
         + '<div class="l"><span class="bar"><i class="' + (ow ? 'o' : 'n') + '" style="width:' + (o / m * 100).toFixed(1) + '%"></i></span><b class="' + (ow ? 'o' : 'n') + '">' + f(o) + '</b></div></div>';
     }).join('');
     return '<div class="bstatCard"><div class="sc2H2HTop"><div><b class="e">K' + esc(SC2.kid) + ' ' + esc(eo.name || '') + '</b><div class="sc2Sub">scouted ' + sc2Time(SC2.data.at) + '</div></div><div class="sc2Vs">VS</div>'
-      + '<div class="r"><b class="o">K1057 ' + esc(oo.name || '') + '</b><div class="sc2Sub">nightly copy · ' + sc2Time(SC2.ours.at) + '</div></div></div>'
+      + '<div class="r"><b class="o">K1057 ' + esc(oo.name || '') + '</b><div class="sc2Sub">saved copy · ' + sc2Time(SC2.ours.at) + '</div></div></div>'
       + '<div class="crTally">They lead on <b class="e">' + won + '</b> of ' + H.length + ' · we lead on <b class="o">' + lost + '</b></div>' + rows
       + '<div class="sc2Sub" style="margin-top:8px">Whale numbers come from the top-100 boards of each side. Rally heroes is summed over the top-100 players; the other part rows are whole-kingdom totals.</div></div>';
   }
@@ -12714,7 +12764,7 @@ function heroGenOf(heroes){
     var el = $('kdPane-events'); if(!el) return;
     if(!KD.events){ var d = await kdGet('/mp/events'); if(d.ok) KD.events = d.data; }
     var E = (KD.events && KD.events.events) || [];
-    if(!E.length){ el.innerHTML = kdEmpty('No event results yet. They arrive with the nightly sync.'); return; }
+    if(!E.length){ el.innerHTML = kdEmpty('No event results yet. They arrive with the next sync (twice a day).'); return; }
     var groups = {}, keys = [];
     E.forEach(function(e, i){ var t = evTime(e), k = t > 864e5 ? monthKey(t) : 'none'; if(!groups[k]){ groups[k] = []; keys.push(k); } groups[k].push({ i: i, t: t }); });
     keys.sort(function(a, b){ return a === 'none' ? 1 : b === 'none' ? -1 : a < b ? 1 : -1; });
@@ -12747,7 +12797,7 @@ function heroGenOf(heroes){
   window.kdBoards = async function(){
     var el = $('kdPane-boards'); if(!el) return;
     var list = (KD.kingdom && KD.kingdom.boards) || [];
-    if(!list.length){ el.innerHTML = kdEmpty('No leaderboards yet. They arrive with the nightly sync.'); return; }
+    if(!list.length){ el.innerHTML = kdEmpty('No leaderboards yet. They arrive with the next sync (twice a day).'); return; }
     var cur = list.find(function(b){ return b.key === KD.board; }) || list[0];
     if(!CR.kdKind) CR.kdKind = cur.kind === 'alliance' ? 'alliance' : 'player';
     var inKind = list.filter(function(b){ return (b.kind === 'alliance') === (CR.kdKind === 'alliance'); });
@@ -13014,9 +13064,9 @@ function heroGenOf(heroes){
   function whBody(){
     var d = WH.data;
     if(WH.busy && !d) return '<div class="bstatCard"><div class="lkEmpty">Loading our boards...</div></div>';
-    if(!d || d.error) return '<div class="bstatCard"><div class="lkEmpty">Could not load our boards' + (d && d.error ? ': ' + esc(d.error) : '') + '. Try again after the nightly sync.</div></div>';
+    if(!d || d.error) return '<div class="bstatCard"><div class="lkEmpty">Could not load our boards' + (d && d.error ? ': ' + esc(d.error) : '') + '. Try again after the next sync.</div></div>';
     var m = CR.whale.model(d);
-    if(!m || !m.parts) return '<div class="bstatCard"><div class="lkEmpty">The nightly sync has no whale boards yet, so there is nothing to show.</div></div>';
+    if(!m || !m.parts) return '<div class="bstatCard"><div class="lkEmpty">The last sync has no whale boards yet, so there is nothing to show.</div></div>';
     var fit = whFitFig(m), ln = whLineFig(m), pair = whPairFig(m), at = num(d.at);
     var sec = function(h, p, fig){ return '<section class="whSec"><div class="whTxt"><h2>' + h + '</h2>' + p + '</div>' + fig + '</section>'; };
     return sec('Why not just use power?', '<p>Power counts troops. Troops are trained in days, healed after a fight and lost in one bad rally, so two players with the same power can be very different accounts.</p><p>Whale score leaves troops out. It counts what takes months to build.</p>', pair)
@@ -13025,7 +13075,7 @@ function heroGenOf(heroes){
         + '<p class="whSmall">Migrant score is one of the 10 parts, but it adds under 1%, so this is not the same number checked against itself.</p>', fit.html)
       + sec('What it is made of', whMixText(m) + '<p>Every part counts at face value: a point of research power weighs the same as a point of pet power.</p>', whMixFig(m))
       + sec('Whales', '<p>A <b>whale</b> has a whale score at or above the whale line: half of our #1' + (SCX.line > 0 ? ', or what an admin has set' : '') + '. Today that is ' + big(ln.line) + '.</p>', ln.html)
-      + (at ? '<p class="whSmall whSync">Numbers are from the nightly sync, ' + esc(dShort(at) + ' ' + hhmm(at)) + ' UTC.</p>' : '');
+      + (at ? '<p class="whSmall whSync">Numbers are from the last sync, ' + esc(dShort(at) + ' ' + hhmm(at)) + ' UTC.</p>' : '');
   }
   function whRender(){
     var root = $('whRoot'); if(!root) return;
@@ -13184,9 +13234,9 @@ function heroGenOf(heroes){
   function raBody(){
     var d = WH.data;
     if(WH.busy && !d) return '<div class="bstatCard"><div class="lkEmpty">Loading our boards...</div></div>';
-    if(!d || d.error) return '<div class="bstatCard"><div class="lkEmpty">Could not load our boards' + (d && d.error ? ': ' + esc(d.error) : '') + '. Try again after the nightly sync.</div></div>';
+    if(!d || d.error) return '<div class="bstatCard"><div class="lkEmpty">Could not load our boards' + (d && d.error ? ': ' + esc(d.error) : '') + '. Try again after the next sync.</div></div>';
     var m = CR.whale.model(d);
-    if(!m || !m.found.rallyHero || !m.rparts) return '<div class="bstatCard"><div class="lkEmpty">The nightly sync has no hero boards yet, so there is nothing to show.</div></div>';
+    if(!m || !m.found.rallyHero || !m.rparts) return '<div class="bstatCard"><div class="lkEmpty">The last sync has no hero boards yet, so there is nothing to show.</div></div>';
     var at = num(d.at), sec = function(h, p, fig){ return '<section class="whSec"><div class="whTxt"><h2>' + h + '</h2>' + p + '</div>' + fig + '</section>'; };
     return sec('Only three heroes march', '<p>We only count the power of their 3 strongest arena heroes: the best infantry, cavalry and archer hero.</p>', raArenaFig(m))
       + sec('Everything else that makes a rally hit harder', '<p>Research, pets, masters, governor gear and charms, buildings and island all add stats or troop levels to every march, so they count in full.</p>', '')
@@ -13194,7 +13244,7 @@ function heroGenOf(heroes){
       + '<section class="whSec whLim"><div class="whTxt"><h2>What it does not tell you</h2></div><ul class="whList">'
       + '<li><b>Hero strength is estimated.</b> MightPulse gives no power per hero, so it is worked out from the build, about 4% off on average.</li>'
       + '<li><b>Not skills, joiners or troop tier.</b> Expedition skills, widget bonuses, who joins the rally and their troop TG level all change the real damage. This score compares accounts, not one battle.</li>'
-      + '<li><b>Numbers are from the nightly sync' + (at ? ', ' + esc(dShort(at) + ' ' + hhmm(at)) + ' UTC' : '') + '.</b></li></ul></section>';
+      + '<li><b>Numbers are from the last sync' + (at ? ', ' + esc(dShort(at) + ' ' + hhmm(at)) + ' UTC' : '') + '.</b></li></ul></section>';
   }
   function raRender(){
     var root = $('raRoot'); if(!root) return;
@@ -13895,20 +13945,43 @@ function heroGenOf(heroes){
   };
   // Rally leaders and R4/R5 always have the tab; outside the KvK it only says when it opens. Members get it while an enemy is set.
   function rl(){ return typeof isRallyLeader === 'function' && isRallyLeader(); }
+  // Rally leaders, R4/R5 and admins can search any kingdom number (10 a day unless admin); members only see the KvK enemy.
+  function sc(){ return adm() || rl(); }
+  // Shared scout pool card: what is left today for everyone, what you used, when it resets, and what is free.
+  function sqReset(){ var n = nowT(), r = (Math.floor(n / 864e5) + 1) * 864e5, m = Math.max(1, Math.round((r - n) / 60000)); return (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60) + ' min'; }
+  window.sqShow = function(){
+    var top = document.querySelector('#page-scout .sc2Top'), el = $('sqPool'), old = $('sqQuota'); if(old) old.remove();
+    var q = typeof SC2 !== 'undefined' ? SC2.quota : null;
+    if(!top || !q || !sc()){ if(el) el.remove(); return; }
+    if(!el){ el = document.createElement('section'); el.id = 'sqPool'; el.className = 'bstatCard sqPool'; top.parentNode.insertBefore(el, top.nextSibling); }
+    var others = Math.max(0, q.used - q.mine), pc = function(v){ return Math.min(100, v / (q.limit || 1) * 100); };
+    var stop = !q.left ? 'The shared scouts for today are used up.' : (!q.admin && !q.mineLeft) ? 'You have used your ' + q.mineLimit + ' scouts for today.' : '';
+    el.className = 'bstatCard sqPool' + (stop ? ' out' : !q.admin && q.left < 75 ? ' low' : '');
+    el.innerHTML = '<div class="sqHead"><div><div class="sqT">Shared scout pool</div><div class="sqBig"><b>' + q.left.toLocaleString('en-US') + '</b> of ' + q.limit.toLocaleString('en-US') + ' left today</div></div>'
+      + '<div class="sqReset">Resets in <b data-sq-reset>' + sqReset() + '</b><span>00:00 UTC</span></div></div>'
+      + '<div class="sqBar" role="img" aria-label="' + q.used + ' of ' + q.limit + ' used, ' + q.mine + ' by you"><i class="me" style="width:' + pc(q.mine) + '%"></i><i class="oth" style="width:' + pc(others) + '%"></i></div>'
+      + '<div class="sqLeg"><span><i class="me"></i>You: ' + q.mine + '</span><span><i class="oth"></i>Everyone else: ' + others + '</span><span><i class="left"></i>Left: ' + q.left + '</span></div>'
+      + '<div class="sqGrid"><div class="sqMine">' + (q.admin ? '<b>Admins are outside the pool.</b> Your scouts do not take from it.'
+          : '<div class="sqMineT">Your scouts today <b>' + q.mine + ' of ' + q.mineLimit + '</b></div><div class="sqMini"><i style="width:' + Math.min(100, q.mine / (q.mineLimit || 1) * 100) + '%"></i></div>') + '</div>'
+      + '<div class="sqFree"><b>Free, never from the pool:</b> any kingdom scouted in the last 6 hours' + (q.enemy ? ', and our KvK enemy <b>K' + esc(q.enemy) + '</b>' : '') + '. Alliances and players inside a scout count as your own lookups (30 a day).</div></div>'
+      + (stop ? '<div class="sqStop">' + stop + ' Kingdoms scouted in the last 6 hours still open; new ones open again after 00:00 UTC.</div>' : '');
+  };
+  setInterval(function(){ var r = document.querySelector('[data-sq-reset]'); if(r) r.textContent = sqReset(); }, 30000);
+
   function tab(){
     window.KE_ON = on();
     var t = $('tabScout'); if(t && !adm()) t.style.display = window.KE_ON || rl() ? '' : 'none';
-    var pg = $('page-scout'); if(pg){ pg.classList.toggle('keMember', !!window.KE_ON && !adm()); pg.classList.toggle('keClosedOn', !window.KE_ON && !adm()); }
+    var pg = $('page-scout'); if(pg){ pg.classList.toggle('keMember', !!window.KE_ON && !sc()); pg.classList.toggle('keClosedOn', !window.KE_ON && !sc()); pg.classList.toggle('sqNoFresh', !adm()); }
     closed();
     if(!window.KE_ON && !adm() && !rl() && pageOn('scout') && typeof showPage === 'function') showPage('home');
   }
   function closed(){
     var pg = $('page-scout'); if(!pg) return; var el = $('keClosed');
-    if(window.KE_ON || adm()){ if(el) el.remove(); return; }
+    if(window.KE_ON || sc()){ if(el) el.remove(); return; }
     if(!el){ el = document.createElement('section'); el.id = 'keClosed'; el.className = 'keClosed'; pg.insertBefore(el, pg.firstChild); }
     var nx = typeof nextKvKStart === 'function' ? nextKvKStart(nowT()) : 0, opens = nx ? nx - 864e5 : 0;
     el.innerHTML = '<h1 class="lkTitle">Enemy Scout</h1><div class="bstatCard keClosedC"><h2>Opens 1 day before the KvK</h2>'
-      + '<p>When the KvK window opens and an admin sets our enemy, this page shows their kingdom next to ours, updated 4 times a day, with who grew the most on each side.</p>'
+      + '<p>When the KvK window opens and an admin sets our enemy, this page shows their kingdom next to ours, updated every 6 hours and every hour on battle day, with who grew the most on each side.</p>'
       + (opens ? '<p class="keWhen">Next opening: <b>' + esc(when(opens)) + '</b>, the day before Prep Day 1 (' + esc(day(nx)) + ').</p>' : '')
       + '<p>Want to look up kingdoms before then? Use sites that pull data from the game, like <b>Jeabslist</b> or <a href="https://mightpulse.com" target="_blank" rel="noopener">MightPulse</a> (mightpulse.com).</p></div>';
   }
@@ -13995,16 +14068,16 @@ function heroGenOf(heroes){
   function lede(){
     var el = document.querySelector('#page-scout .sc2Top .rvLede'); if(!el) return;
     if(el._ke == null) el._ke = el.innerHTML;
-    var r = on() && !adm() ? KE.d.rec : null;
-    el.innerHTML = r ? 'Our enemy this KvK is <b>Kingdom ' + esc(r.kid) + (r.name ? ', ' + esc(r.name) : '') + '</b>. Both kingdoms update automatically 4 times a day.' : el._ke;
+    var r = on() && !sc() ? KE.d.rec : null;
+    el.innerHTML = r ? 'Our enemy this KvK is <b>Kingdom ' + esc(r.kid) + (r.name ? ', ' + esc(r.name) : '') + '</b>. Both kingdoms update every 6 hours, and every hour on battle day.' : el._ke;
   }
   function afterRender(){
-    tab(); lede();
+    tab(); lede(); window.sqShow();
     var tabs = $('sc2Tabs'), head = $('sc2Head'), body = $('sc2Body'); if(!tabs || !body) return;
     if(!avail()){ if(SC2.view === 'kvk') SC2.view = 'overview'; return; }
-    if(!adm() || (!SC2.data && SC2.view !== 'kvk' && !KE.picked && (on() || open()))) SC2.view = 'kvk';
+    if(!sc() || (!SC2.data && SC2.view !== 'kvk' && !KE.picked && (on() || open()))) SC2.view = 'kvk';
     tabs.insertAdjacentHTML('afterbegin', tabBtn());
-    if(!adm()) tabs.querySelectorAll('[data-sc="view"]').forEach(function(t){ t.remove(); });
+    if(!sc()) tabs.querySelectorAll('[data-sc="view"]').forEach(function(t){ t.remove(); });
     if(SC2.view !== 'kvk') return;
     tabs.querySelectorAll('[data-sc="view"]').forEach(function(t){ t.classList.remove('active'); });
     if(head) head.innerHTML = '';
@@ -14176,8 +14249,8 @@ function heroGenOf(heroes){
   var DS = window.DS = { d: null, open: false };
   var H = 3600000;
   var INFO = {
-    boards: ['Kingdom boards and roster', 'MightPulse', 26, 48], alliances: ['Alliance info', 'MightPulse', 26, 48],
-    events: ['Alliance event results', 'MightPulse', 26, 48], players: ['Arena heroes', 'MightPulse', 30, 72],
+    boards: ['Kingdom boards and roster', 'MightPulse', 26, 48], alliances: ['Alliance info', 'MightPulse', 14, 26],
+    events: ['Alliance event results', 'MightPulse', 14, 26], players: ['Player cards', 'MightPulse', 30, 72],
     kvk: ['KvK enemy and us', 'MightPulse', 7, 13], scout: ['Enemy Scout searches', 'MightPulse', 0, 0],
     gift: ['Gift codes', 'Gift runner', 26, 48], live: ['Shared plans', 'This site, live', 0, 0]
   };
@@ -14200,10 +14273,10 @@ function heroGenOf(heroes){
   }
   function next(k, s){
     if(!s) return k === 'kvk' ? 'Runs only during KvK, with an enemy set' : ''; if(s.live) return 'Changes reach everyone at once';
-    if(k === 'players') return 'Top players re-read once a day, 20 at a time';
-    if(k === 'scout') return 'When an admin searches; kept 6 h';
+    if(k === 'players') return 'Top 10 alliances with 50M+ once a day, the transfer list nightly, rally leaders every 6 h (2 h in KvK week)';
+    if(k === 'scout') return 'When rally leaders, R4/R5 or admins search; each kingdom is kept 6 h';
     if(k === 'gift') return 'Next: the daily gift run';
-    return s.next ? 'Next: ' + at(s.next) + (k === 'boards' ? ', every 6 h' : ', nightly') : 'Next: with the nightly sync';
+    return s.next ? 'Next: ' + at(s.next) + (k === 'boards' ? ', twice a day at 00:45 and 12:45 UTC' : ', twice a day') : 'Next: with the next sync, twice a day';
   }
   function extra(k, s){
     if(!s) return ''; var x = [];
@@ -14211,8 +14284,9 @@ function heroGenOf(heroes){
     if(k === 'boards' && s.cap) x.push('Numbers as MightPulse read them in game; we last checked MightPulse ' + ago(s.at) + ' (' + at(s.at) + ')');
     if(k === 'boards' && (s.joined || s.left)) x.push(s.joined + ' joined, ' + s.left + ' left');
     if(k === 'players' && s.count) x.push(s.count + ' players' + (s.old ? ', ' + s.old + ' older than a day' : '') + ', newest ' + ago(s.newest));
-    if(k === 'kvk' && s.kid) x.push('Enemy: K' + s.kid + ', 4 updates a day');
+    if(k === 'kvk' && s.kid) x.push('Enemy: K' + s.kid + ', updated every 6 h, every hour on battle day');
     if(k === 'scout' && s.kid) x.push('Last: K' + s.kid);
+    if(k === 'scout' && s.pool) x.push('Shared pool: ' + Math.max(0, s.pool.limit - s.pool.used) + ' of ' + s.pool.limit + ' scouts left today');
     if(k === 'gift' && s.at) x.push(s.codes + ' codes' + (s.fail ? ', ' + s.fail + ' failed' : ''));
     return x.join(' · ');
   }
@@ -14281,11 +14355,14 @@ function heroGenOf(heroes){
 // ════════ ADMIN: MightPulse API calls ════════
 (function(){
   var API = window.API = { d: null };
-  var WHY = [['kingdom', 'Kingdom boards', 'every 6 h and nightly', '#5b9bf0'], ['roster', 'Roster sync', 'nightly, one per alliance', '#e0703d'],
-    ['heroes', 'Arena heroes refresh', '20 every half hour, when due', '#3ddc84'], ['cards', 'Lookup and Rally cards', 'when someone opens a player', '#d9a648'],
-    ['scout', 'Enemy Scout', 'admin searches', '#e05a9a'], ['kvk', 'KvK enemy', '4 a day during KvK', '#9a7bf0'], ['events', 'Alliance events', 'nightly', '#4fc1c1'],
-    ['transfers', 'Transfers', 'kingdom compares and transfer list', '#c98a5a'], ['signin', 'New player sign-in', 'first sign-in of a new player', '#8fb3d9'],
+  var WHY = [['kingdom', 'Kingdom boards', 'automatic, 00:45 and 12:45 UTC', '#5b9bf0'], ['roster', 'Alliance lists', 'automatic, twice a day', '#e0703d'],
+    ['autocard', 'Player cards', 'automatic: top 10 alliances 50M+ daily, transfer list nightly, rally leaders every 6 h (2 h in KvK)', '#3ddc84'], ['heroes', 'Player cards (old job)', 'automatic', '#3ddc84'],
+    ['cards', 'Lookup and Rally cards', 'manual, when a player opens a card older than 24 h', '#d9a648'],
+    ['scoutk', 'Enemy Scout kingdoms', 'shared pool, 750 a day, 50 per person', '#e05a9a'], ['scout', 'Enemy Scout, other', 'manual: alliances and players inside a scout, admin searches', '#c0487f'], ['kvk', 'KvK enemy', 'automatic, every 6 h, hourly on battle day', '#9a7bf0'], ['events', 'Alliance events', 'automatic, twice a day', '#4fc1c1'],
+    ['transfers', 'Transfers', 'manual, adding or refreshing a player', '#c98a5a'], ['signin', 'New player sign-in', 'first sign-in of a new player', '#8fb3d9'],
     ['usage', 'Usage check', 'this card, at most once a minute', '#8a7d68'], ['other', 'Other', '', '#6b6050']];
+  var MANUAL = ['cards', 'transfers', 'scout'], POOL = ['scoutk'];
+  function ago(s){ if(s == null || !isFinite(s)) return ''; s = Math.round(s); return s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 360) / 10 + ' h' : Math.round(s / 8640) / 10 + ' d'; }
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -14313,8 +14390,19 @@ function heroGenOf(heroes){
     var pct = Math.min(100, used / (lim || 1) * 100);
     return '<div class="apiTop"><div class="apiTile"><small>Used today' + (dl ? ' (MightPulse)' : ' (our count)') + '</small><b>' + fmt(used) + ' <span>of ' + fmt(lim) + '</span></b><div class="apiMeter"><i class="' + (pct > 80 ? 'r' : pct > 50 ? 'a' : '') + '" style="width:' + Math.max(1, pct) + '%"></i></div></div>'
       + '<div class="apiTile"><small>Left today</small><b>' + fmt(left) + '</b></div>'
+      + split(d, today)
       + '<div class="apiTile"><small>This minute</small><b>' + fmt(minute) + ' <span>of ' + fmt(mn ? mn.limit : 60) + '</span></b></div>'
       + '<div class="apiTile"><small>Last 7 days</small><b>' + fmt(week) + '</b></div></div>';
+  }
+  // Automatic and manual against their own limits (the spare covers sign-ins and the usage check)
+  function split(d, today){
+    var D = d.days[today] || {}, L = d.limits || { auto: 3500, manual: 1000, player: 30 };
+    function t(lbl, v, lim, sub){ var p = Math.min(100, v / (lim || 1) * 100);
+      return '<div class="apiTile"><small>' + lbl + '</small><b>' + fmt(v) + ' <span>of ' + fmt(lim) + '</span></b><div class="apiMeter"><i class="' + (p > 90 ? 'r' : p > 70 ? 'a' : '') + '" style="width:' + Math.max(1, p) + '%"></i></div>' + (sub ? '<em class="apiTileS">' + sub + '</em>' : '') + '</div>'; }
+    var pm = D.pm || {}, top = Object.keys(pm).sort(function(a, b){ return pm[b] - pm[a]; })[0];
+    return t('Automatic today', D.auto || 0, L.auto, 'pauses at the limit, picks up after 00:00 UTC')
+      + t('Manual today', D.man || 0, L.manual, top ? 'most by one player: ' + fmt(pm[top]) + ' of ' + fmt(L.player) : 'each player ' + fmt(L.player) + ' a day, admins no limit')
+      + (L.pool ? t('Scout pool today', D.pool || 0, L.pool, (function(){ var pp = D.pp || {}, k = Object.keys(pp).sort(function(a, b){ return pp[b] - pp[a]; })[0]; return k ? 'most by one player: ' + fmt(pp[k]) + ' of ' + fmt(L.poolPlayer) : 'shared, ' + fmt(L.poolPlayer) + ' per person'; })()) : '');
   }
   function note(d, today){
     var u = d.usage || {}, ours = (d.days[today] || {}).n || 0, fail = (d.days[today] || {}).fail || 0, x = [];
@@ -14324,11 +14412,12 @@ function heroGenOf(heroes){
     return x.length ? '<p class="apiNote">' + x.join(' ') + '</p>' : '';
   }
   function byWhy(d, today){
-    var c = (d.days[today] || {}).c || {}, keys = WHY.map(function(w){ return w[0]; }).filter(function(k){ return c[k] || ['kingdom', 'roster', 'heroes', 'cards', 'scout', 'kvk', 'events'].indexOf(k) >= 0; });
+    var c = (d.days[today] || {}).c || {}, keys = WHY.map(function(w){ return w[0]; }).filter(function(k){ return c[k] || ['kingdom', 'roster', 'autocard', 'cards', 'scoutk', 'scout', 'kvk', 'events', 'transfers'].indexOf(k) >= 0; });
     Object.keys(c).forEach(function(k){ if(keys.indexOf(k) < 0) keys.push(k); });
     var mx = Math.max.apply(null, keys.map(function(k){ return c[k] || 0; }).concat([1]));
     return keys.map(function(k){ var w = whyOf(k), v = c[k] || 0;
-      return '<div class="apiRow"><div>' + esc(w[1]) + (w[2] ? '<small>' + esc(w[2]) + '</small>' : '') + '</div><div class="apiBar"><i style="width:' + (v ? Math.max(2, v / mx * 100) : 0) + '%;background:' + w[3] + '"></i></div><em>' + fmt(v) + '</em></div>'; }).join('');
+      var a = ((d.days[today] || {}).ag || {})[k], age = a && a[0] ? 'data ' + ago(a[1] / a[0]) + ' old on average' : '';
+      return '<div class="apiRow"><div>' + esc(w[1]) + (MANUAL.indexOf(k) >= 0 ? ' <span class="apiMan">manual</span>' : POOL.indexOf(k) >= 0 ? ' <span class="apiMan">pool</span>' : '') + (w[2] ? '<small>' + esc(w[2]) + '</small>' : '') + (age ? '<small class="apiAge">' + age + '</small>' : '') + '</div><div class="apiBar"><i style="width:' + (v ? Math.max(2, v / mx * 100) : 0) + '%;background:' + w[3] + '"></i></div><em>' + fmt(v) + '</em></div>'; }).join('');
   }
   function perDay(d){
     var ks = [], t = d.now; for(var i = 6; i >= 0; i--) ks.push(dayKey(t - i * 864e5));
@@ -14339,14 +14428,14 @@ function heroGenOf(heroes){
   function log(d){
     if(!d.log.length) return '<p class="apiMute">No calls counted yet. Counting started with this version of the site.</p>';
     return d.log.slice(0, 12).map(function(l){ var ok = l.st >= 200 && l.st < 300;
-      return '<div><span>' + hm(l.at) + '</span><b>' + esc(whyOf(l.why)[1]) + '</b><span>' + esc(who(l.what)) + '</span><span class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'ok' : l.st === 429 ? 'too many' : l.st ? 'error ' + l.st : 'failed') + '</span></div>'; }).join('');
+      return '<div><span>' + hm(l.at) + '</span><b>' + esc(whyOf(l.why)[1]) + '</b><span>' + esc(who(l.what)) + '</span><span class="apiMute">' + (l.age != null ? 'data ' + ago(l.age) + ' old' : '') + '</span><span class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'ok' : l.st === 429 ? 'too many' : l.st ? 'error ' + l.st : 'failed') + '</span></div>'; }).join('');
   }
   function draw(){
     var c = $('mpCalls'); if(!c) return; var d = API.d;
     if(!d){ c.innerHTML = '<div class="bstatCardT">MightPulse API calls</div><p class="apiMute">Loading...</p>'; return; }
     if(!d.ok){ c.innerHTML = '<div class="bstatCardT">MightPulse API calls</div><p class="apiMute">Could not load: ' + esc(d.error || 'error') + '</p>'; return; }
     var today = dayKey(d.now);
-    c.innerHTML = '<div class="apiHead"><div><h2>MightPulse API calls</h2><p class="apiSub">Every call the site makes to MightPulse, counted by the site. Used today, left and this minute come from MightPulse itself. Days reset at 00:00 UTC.</p></div><button class="bstatBtnGhost" data-api="refresh">Refresh</button></div>'
+    c.innerHTML = '<div class="apiHead"><div><h2>MightPulse API calls</h2><p class="apiSub">Every call the site makes to MightPulse. Automatic jobs keep the data fresh and may use 3,500 a day; players may use 1,000 a day by opening cards, 30 each; Enemy Scout has a shared pool of 750 kingdoms a day, 50 each. Used today, left and this minute come from MightPulse itself. Days reset at 00:00 UTC.</p></div><button class="bstatBtnGhost" data-api="refresh">Refresh</button></div>'
       + tiles(d, today) + note(d, today)
       + '<div class="apiGrid"><div><p class="apiH">Today by what used them</p>' + byWhy(d, today) + '</div><div><p class="apiH">Calls per day</p>' + perDay(d) + '</div></div>'
       + '<div class="apiLog"><p class="apiH">Latest calls <span class="apiMute">times in UTC</span></p>' + log(d) + '</div>';
@@ -14851,6 +14940,56 @@ function heroGenOf(heroes){
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
+// ════════ ADMIN: View as another role ════════
+// Real admins get a switch (bottom left) to see the site as R4/R5, Rally leader or Member, and back, at any time.
+(function(){
+  var VA = window.VA = { real: null, role: null, open: false };
+  var ROLES = [['admin', 'Admin'], ['r4r5', 'R4/R5'], ['rallyleader', 'Rally leader'], ['member', 'Member']];
+  function $(id){ return document.getElementById(id); }
+  function name(r){ var x = ROLES.filter(function(a){ return a[0] === r; })[0]; return x ? x[1] : r; }
+  function draw(){
+    var el = $('vaSw');
+    if(VA.real !== 'admin'){ if(el) el.remove(); document.body.classList.remove('vaOn'); return; }
+    if(!el){ el = document.createElement('div'); el.id = 'vaSw'; document.body.appendChild(el);
+      el.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-va]'); if(!b) return; var a = b.getAttribute('data-va');
+        if(a === 'menu'){ VA.open = !VA.open; draw(); } else set(a); }); }
+    var as = VA.role && VA.role !== 'admin';
+    document.body.classList.toggle('vaOn', !!as);
+    el.className = 'vaSw' + (as ? ' as' : '') + (VA.open ? ' open' : '');
+    el.innerHTML = (VA.open ? '<div class="vaMenu" role="menu"><div class="vaMenuT">View the site as</div>' + ROLES.map(function(r){
+        return '<button role="menuitemradio" aria-checked="' + (r[0] === VA.role) + '" data-va="' + r[0] + '"' + (r[0] === VA.role ? ' class="on"' : '') + '>' + r[1] + (r[0] === 'admin' ? ' <span>your own role</span>' : '') + '</button>'; }).join('') + '</div>' : '')
+      + '<button class="vaBtn" data-va="menu" aria-expanded="' + VA.open + '">' + (as ? 'Viewing as <b>' + name(VA.role) + '</b>' : 'View as') + '</button>'
+      + (as ? '<button class="vaBack" data-va="admin">Back to Admin</button>' : '');
+  }
+  function set(r){
+    VA.open = false; if(r === VA.role){ draw(); return; }
+    var el = $('vaSw'); if(el) el.classList.add('busy');
+    fetch('/auth/view-as', { method: 'POST', headers: stateHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ role: r }) })
+      .then(function(x){ return x.json(); }).then(function(d){
+        if(!d || !d.ok){ if(typeof toast === 'function') toast('Could not switch: ' + ((d && d.error) || 'error')); draw(); return; }
+        try { sessionStorage.setItem('vaToast', name(r)); } catch(e){}
+        location.reload();
+      }).catch(function(e){ if(typeof toast === 'function') toast('Could not switch: ' + e.message); draw(); });
+  }
+  // After sign-in, ask the server which role it uses; a fresh admin login with a saved view reloads once into it.
+  VA.check = function(){
+    fetch('/whoami', { headers: stateHeaders({}) }).then(function(x){ return x.json(); }).then(function(d){
+      if(!d || !d.ok) return; VA.real = d.real || d.role; VA.role = d.role; draw();
+      if(typeof AUTH !== 'undefined' && AUTH.role && d.role !== AUTH.role){
+        var k = 'vaFix'; var done = false; try { done = sessionStorage.getItem(k) === '1'; sessionStorage.setItem(k, '1'); } catch(e){}
+        if(!done) location.reload();
+      } else { try { sessionStorage.removeItem('vaFix'); } catch(e){} }
+      var t = null; try { t = sessionStorage.getItem('vaToast'); sessionStorage.removeItem('vaToast'); } catch(e){}
+      if(t && typeof toast === 'function') toast(t === 'Admin' ? 'Back to Admin.' : 'You now see the site as ' + t + '.');
+    }).catch(function(){});
+  };
+  function install(){
+    var o = window.enterApp; if(typeof o === 'function') window.enterApp = function(){ var r = o.apply(this, arguments); VA.check(); return r; };
+    var lo = window.logOut; if(typeof lo === 'function') window.logOut = function(){ VA.real = null; VA.role = null; draw(); return lo.apply(this, arguments); };
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && VA.open){ VA.open = false; draw(); } });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
 </script>
 <script id="rvJS">
 (function(){
@@ -15303,7 +15442,7 @@ function heroGenOf(heroes){
     if(window.HP){ HP.render($('rvHomeEv')); return; }   // your own progress replaces the latest event
     var el = $('rvHomeEv'), E = typeof KD !== 'undefined' && KD.events && KD.events.events;
     if(!E || !E.length){
-      el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">Latest event</h2></div><div class="rvEmpty">' + (RV.evLoading ? 'Loading event results.' : 'No event results yet. They arrive with the nightly sync.') + '</div>';
+      el.innerHTML = '<div class="rvPh2"><h2 class="rvH2">Latest event</h2></div><div class="rvEmpty">' + (RV.evLoading ? 'Loading event results.' : 'No event results yet. They arrive with the next sync (twice a day).') + '</div>';
       if(!RV.evLoading && typeof kdGet === 'function' && typeof KD !== 'undefined' && !KD._rvEvTried){ KD._rvEvTried = true; RV.evLoading = true;
         kdGet('/mp/events').then(function(d){ RV.evLoading = false; if(d && d.ok) KD.events = d.data; if(pageOn('home')) homeEvents(); }); }
       return;
@@ -15493,7 +15632,9 @@ async function verifyTokenFull(env, token){
   // The account decides the role now: a role change, PIN reset or block ends old tokens.
   const live = await acctCheck(env, String(p.pid), p.sv || 1);
   if (!live) return null;
-  return { role: live, pid: String(p.pid), verified: !!p.ver };
+  // An admin may view the site as another role (Admin, View as); the real role is kept for the way back.
+  const as = live === 'admin' ? await env.SVS_KV.get('viewas_' + String(p.pid)) : null;
+  return { role: as || live, real: live, pid: String(p.pid), verified: !!p.ver };
 }
 async function verifyToken(env, token){
   const f = await verifyTokenFull(env, token);
@@ -15520,7 +15661,7 @@ function isBenchStub(e){
 const MP_API          = 'https://api.mightpulse.com/v1';
 const ROSTER_KID      = 1057;
 const ROSTER_MAX_ALLY = 20;                    // sync the 20 strongest alliances
-const ROSTER_SYNC_MS  = 22 * 3600000;          // nightly (cron runs every 30 min)
+const ROSTER_SYNC_MS  = 11.5 * 3600000;        // twice a day (cron runs every 30 min)
 const ROLES_ASSIGNABLE = ['member', 'rallyleader', 'r4r5'];
 const PIN_MAX_FAILS   = 5;
 const PIN_LOCK_MS     = 15 * 60000;
@@ -15562,15 +15703,37 @@ function mpPlayer(m, tag){
     avatar: (typeof m.avatar_url === 'string' && /^https:/.test(m.avatar_url)) ? m.avatar_url : null
   };
 }
+// why = purpose[:pid[:role]]. Manual purposes are checked against the daily manual limit before the call is made.
 async function mpGet(env, path, why){
-  let st = 0;
+  const parts = String(why || mpWhy(path)).split(':'), w = parts[0], pid = parts[1] || '';
+  await mpCanCall(env, why || mpWhy(path));
+  let st = 0, age = null;
   try {
     const res = await fetch(MP_API + path, { headers: { 'X-Api-Key': env.MIGHTPULSE_KEY, 'Accept': 'application/json' } });
     st = res.status;
     if (res.status === 429) throw new Error('rate-limited');
     if (!res.ok) throw new Error('http-' + res.status);
-    return await res.json();
-  } finally { await mpCount(env, why || mpWhy(path), path, st); }
+    const d = await res.json();
+    // how old MightPulse's own data was: player and alliance answers say it, kingdom boards carry their capture time
+    if (d && d.age_seconds != null) age = Number(d.age_seconds);
+    else if (d && Array.isArray(d.boards) && d.boards[0] && d.boards[0].captured_at) age = Math.max(0, Math.round(Date.now() / 1000 - Number(d.boards[0].captured_at)));
+    return d;
+  } finally { await mpCount(env, w, path, st, age, pid); }
+}
+const MP_AUTO = ['kingdom','roster','events','heroes','kvk','usage','autocard'], MP_MANUAL = ['cards','transfers','scout'], MP_AUTO_CUT = ['heroes','autocard'];
+const MP_LIMIT = { auto: 3500, manual: 1000, player: 30, pool: 750, poolPlayer: 50 };
+const MP_POOL = ['scoutk'];
+const MP_LIMIT_MSG = 'Today\'s lookups are used up. They reset at 00:00 UTC.';
+async function mpBudget(env, pid){
+  try { return await (await kingdomStub(env).fetch('https://kingdom/mpbudget?pid=' + encodeURIComponent(pid || ''))).json(); }
+  catch(e){ return { manualOk: true, playerOk: true, autoOk: true }; }
+}
+// Throws daily-limit (manual) or auto-limit (automatic jobs that can wait) when the budget is spent.
+async function mpCanCall(env, why){
+  const parts = String(why || '').split(':'), w = parts[0], pid = parts[1] || '', role = parts[2] || '';
+  if (MP_MANUAL.indexOf(w) >= 0){ const b = await mpBudget(env, pid); if (!b.manualOk || (role !== 'admin' && pid && !b.playerOk)) throw new Error('daily-limit'); }
+  if (MP_AUTO_CUT.indexOf(w) >= 0){ const b = await mpBudget(env, ''); if (!b.autoOk) throw new Error('auto-limit'); }
+  if (MP_POOL.indexOf(w) >= 0){ const b = await mpBudget(env, pid); if (!b.poolOk) throw new Error('scout-limit'); if (!b.poolMineOk) throw new Error('scout-mine'); }
 }
 // What a call was for, from its path, when the caller did not say.
 function mpWhy(p){
@@ -15589,8 +15752,8 @@ function mpWhat(p){
   m = p.match(/^[/]kingdoms[/]([0-9]+)/); if (m) return 'K' + m[1];
   return p.split('?')[0].slice(0, 40);
 }
-async function mpCount(env, why, path, st){
-  try { await kingdomStub(env).fetch('https://kingdom/mpcount', { method:'POST', body: JSON.stringify({ why: why, what: mpWhat(path), st: st }) }); } catch(e){}
+async function mpCount(env, why, path, st, age, pid){
+  try { await kingdomStub(env).fetch('https://kingdom/mpcount', { method:'POST', body: JSON.stringify({ why: why, what: mpWhat(path), st: st, age: age, pid: pid || '' }) }); } catch(e){}
 }
 // The kingdom's alliances, strongest first. Tries the kingdom boards, then the
 // alliance leaderboard; whichever answers with alliance-shaped rows wins.
@@ -15650,14 +15813,14 @@ async function syncRoster(env, by){
   if (infos.length) await kvPutJson(env, MPC.alliances, { at: Date.now(), alliances: infos });
   errors = errors.concat(await mpRefreshExtras(env));
   const res = await kingdomStub(env).fetch('https://kingdom/r/sync', { method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ members: members, tags: done, alliances: tags, calls: 1 + done.length, error: errors.join('; ') || null, by: by || 'nightly sync' }) });
+    body: JSON.stringify({ members: members, tags: done, alliances: tags, calls: 1 + done.length, error: errors.join('; ') || null, by: by || 'automatic sync' }) });
   return res.json();
 }
 async function syncRosterIfDue(env){
   if (!env.MIGHTPULSE_KEY) return;
   const meta = await (await kingdomStub(env).fetch('https://kingdom/r/meta')).json();
   if (meta && meta.syncedAt && Date.now() - meta.syncedAt < ROSTER_SYNC_MS) return;
-  await syncRoster(env, 'nightly sync');
+  await syncRoster(env, 'automatic sync');
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -15668,7 +15831,7 @@ async function syncRosterIfDue(env){
 const MPC = { kingdom:'mp_kingdom', boards:'mp_boards', alliances:'mp_alliances', events:'mp_events', player:'mp_p_' };
 const MP_EVENTS_KEEP = 12;
 const MP_EVENTS_HISTORY = 60;          // stored events, newest first (about 6 months)
-const MP_PLAYER_TTL = 7200;                // player cards: 2 h, matches MightPulse's own full-profile cooldown
+const MP_PLAYER_TTL = 26 * 3600;          // player cards: kept 26 h, used for 24 h; MightPulse's own full-profile cooldown is 2 h
 
 async function kvJson(env, k){ try { const r = await env.SVS_KV.get(k); return r ? JSON.parse(r) : null; } catch(e){ return null; } }
 async function kvPutJson(env, k, v, ttl){ await env.SVS_KV.put(k, JSON.stringify(v), ttl ? { expirationTtl: ttl } : undefined); }
@@ -15750,7 +15913,7 @@ function mpEquipIcon(id){ return /^[0-9]{4,10}$/.test(String(id == null ? '' : i
 // Full player card, on demand (rally leader+, or your own), cached 2 h. v2 = MightPulse player-page layout.
 async function mpPlayerCard(env, pid, why){
   const cached = await kvJson(env, MPC.player + pid);
-  if (cached && cached.v === 2){ const l = await kvJson(env, MP_LINEUPS), o = l && l[String(pid)]; if (!o || !(o.h || []).some(function(x){ return x[6]; })) await mpLineupSave(env, pid, cached); return cached; }
+  if (cached && cached.v === 2 && Date.now() - (cached.at || 0) < 24 * 3600000){ const l = await kvJson(env, MP_LINEUPS), o = l && l[String(pid)]; if (!o || !(o.h || []).some(function(x){ return x[6]; })) await mpLineupSave(env, pid, cached); return cached; }
   const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base,heroes,ranks,gov_gear,troops', why || 'cards');
   const p = d.player || {}, al = p.alliance || {}, rk = d.ranks || {}, tr = d.troops || (d.player && d.player.troops) || null;
   const T = function(t){ return t ? { tier: t.tier || null, tg: t.truegold ? (t.truegold_level || 0) : null } : null; };
@@ -15804,6 +15967,18 @@ async function mpLineupSave(env, pid, card){
 
 // ── Enemy Scout: any kingdom from MightPulse, kept 6 h so repeat views are free ──
 const SCOUT_TTL = 21600;
+// Scout pool: what is left today, for the search box.
+async function scoutQuota(env, who){
+  const b = await mpBudget(env, who.pid), rec = await kvJson(env, KE_KEY), adm = who.role === 'admin';
+  const used = b.pool || 0, mine = adm ? 0 : (b.minePool || 0);
+  return { admin: adm, used: used, limit: MP_LIMIT.pool, left: Math.max(0, MP_LIMIT.pool - used), mine: mine, mineLimit: MP_LIMIT.poolPlayer,
+    mineLeft: adm ? MP_LIMIT.poolPlayer : Math.max(0, MP_LIMIT.poolPlayer - mine), enemy: rec && rec.last && keWindow(Date.now()).open && rec.day1 === keWindow(Date.now()).day1 ? String(rec.kid) : null };
+}
+// Our KvK enemy is updated automatically; searching its number shows that copy for free.
+async function scoutEnemyCopy(env, kid){
+  const rec = await kvJson(env, KE_KEY);
+  return rec && String(rec.kid) === String(kid) && rec.last && rec.last.enemy ? rec.last.enemy : null;
+}
 // ── Progress: one copy a day of what the 6-hourly kingdom refresh already pulled ──
 const PROG_DAYS = 95;
 // Player boards that keep a day-by-day value for every player who was in their top 100
@@ -15841,7 +16016,7 @@ const STRAT_KEYS = ['leaders','teams','alliances','garrisonAllianceName','attack
 const MP_USAGE_KEY = 'mp_usage';
 // ── Data freshness ──
 function dsTime(v){ let t = typeof v === 'number' ? v : Number(v) || Date.parse(v || ''); if (isFinite(t) && t > 0 && t < 1e12) t *= 1000; return isFinite(t) && t > 0 ? t : null; }
-function dsNext6(at){ if (!at) return null; const slot = 1800000; return Math.max(Math.ceil((at + KD_EVERY) / slot) * slot, Math.ceil(Date.now() / slot) * slot); }
+function dsNext6(at){ const n = Date.now(), s = kdLastSlot(n), t = [s + 12 * 3600000, s + 24 * 3600000].filter(function(x){ return x > n; })[0]; return Math.ceil(t / 1800000) * 1800000; }
 function dsNightly(at){ if (!at) return null; const due = at + ROSTER_SYNC_MS, slot = 1800000; return Math.max(Math.ceil(due / slot) * slot, Math.ceil(Date.now() / slot) * slot); }
 async function dsStatus(env, admin){
   const meta = await (await kingdomStub(env).fetch('https://kingdom/r/meta')).json().catch(function(){ return null; });
@@ -15856,19 +16031,20 @@ async function dsStatus(env, admin){
     alliances: { at: (al && al.at) || null, next: dsNightly(rAt) },
     events: { at: (ev && ev.at) || null, next: dsNightly(rAt) },
     players: { at: lts.length ? Math.min.apply(null, lts) : null, newest: lts.length ? Math.max.apply(null, lts) : null, count: lts.length, old: old },
-    scout: { at: sr.length ? sr[0].at : null, kid: sr.length ? sr[0].kid : null },
+    scout: { at: sr.length ? sr[0].at : null, kid: sr.length ? sr[0].kid : null, pool: await (async function(){ const b = await mpBudget(env, ''); return { used: b.pool || 0, limit: MP_LIMIT.pool }; })() },
     kvk: keOn ? { at: ke.last.at, next: keNext(ke.last, Date.now(), win), kid: ke.kid, err: ke.err ? ke.err.msg : null } : null
   } };
   if (admin){ const g = await kvJson(env, GIFT_LOG_KEY); const g0 = Array.isArray(g) && g[0];
     out.src.gift = { at: g0 ? dsTime(g0.time) : null, codes: g0 && Array.isArray(g0.codes) ? g0.codes.length : 0, fail: g0 ? g0.fail || 0 : 0 }; }
   return out;
 }
-// Cron: kingdom boards every 6 h (1 call), and arena heroes of the top players re-read once a day, 20 per run.
-const KD_EVERY = 6 * 3600000, LU_STALE = 20 * 3600000, LU_BATCH = 20, LU_TRIED = 'mp_lineups_tried';
+// Cron: kingdom boards twice a day, just after MightPulse's daily update (00:45 and 12:45 UTC).
+const KD_EVERY = 12 * 3600000, KD_SLOTS = [45, 765], LU_TRIED = 'mp_lineups_tried', LU_BATCH = 40;
+function kdLastSlot(now){ const d0 = Math.floor(now / 864e5) * 864e5; let best = d0 - 864e5 + KD_SLOTS[1] * 60000; KD_SLOTS.forEach(function(m){ const t = d0 + m * 60000; if (t <= now) best = t; }); return best; }
 async function kdRefreshIfDue(env){
   if (!env.MIGHTPULSE_KEY) return;
   const b = await kvJson(env, MPC.boards);
-  if (b && b.at && Date.now() - b.at < KD_EVERY - 300000) return;
+  if (b && b.at && b.at >= kdLastSlot(Date.now())) return;
   await mpRefreshKingdom(env);
 }
 function luWanted(b){
@@ -15877,16 +16053,26 @@ function luWanted(b){
     .forEach(function(x){ (x.rows || []).forEach(function(r){ if (r.g) ids[String(r.g)] = 1; }); });
   return ids;
 }
+// Automatic player cards: who, and how often (ms). Rally leaders every 6 h (2 h from 1 day before Prep day 1 to the end of battle day),
+// the 10 strongest alliances' players with 50M+ power and the transfer list once a day. 40 per run, oldest first, never past the daily automatic limit.
+async function luTargets(env){
+  const now = Date.now(), T = {}, add = function(id, ms){ id = String(id || ''); if (/^[0-9]{4,20}$/.test(id)) T[id] = Math.min(T[id] || Infinity, ms); };
+  try { const r = await (await kingdomStub(env).fetch('https://kingdom/r/list')).json(), P = r.players || [], al = ((r.meta && r.meta.alliances) || []).slice(0, 10).map(function(a){ return typeof a === 'string' ? a : (a && a.tag) || ''; });
+    P.forEach(function(p){ if (!p.left && al.indexOf(p.tag) >= 0 && Number(p.power) >= 50e6) add(p.id, 24 * 3600000); }); } catch(e){}
+  try { const tr = await (await kingdomStub(env).fetch('https://kingdom/r/tr', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ op:'list' }) })).json(); (tr.players || []).forEach(function(p){ add(p.id, 24 * 3600000); }); } catch(e){}
+  try { const kw = keWindow(now), lead = kw.open || (kw.day1 && now >= kw.day1 - 864e5 && now < kw.to) ? 2 * 3600000 : 6 * 3600000;
+    const L = await (await kingdomStub(env).fetch('https://kingdom/leaders')).json(); (L.ids || []).forEach(function(id){ add(id, lead); }); } catch(e){}
+  return T;
+}
 async function luRefreshTick(env){
   if (!env.MIGHTPULSE_KEY) return;
-  const now = Date.now(), all = (await kvJson(env, MP_LINEUPS)) || {}, tried = (await kvJson(env, LU_TRIED)) || {};
-  const ids = luWanted(await kvJson(env, MPC.boards)); Object.keys(all).forEach(function(k){ ids[k] = 1; });
-  const due = Object.keys(ids).map(function(k){ return [k, Math.max((all[k] && all[k].at) || 0, tried[k] || 0)]; })
-    .filter(function(x){ return now - x[1] > LU_STALE; }).sort(function(a, c){ return a[1] - c[1]; }).slice(0, LU_BATCH);
+  const now = Date.now(), all = (await kvJson(env, MP_LINEUPS)) || {}, tried = (await kvJson(env, LU_TRIED)) || {}, T = await luTargets(env);
+  const due = Object.keys(T).map(function(k){ return [k, Math.max((all[k] && all[k].at) || 0, tried[k] || 0), T[k]]; })
+    .filter(function(x){ return now - x[1] > x[2] - 600000; }).sort(function(a, c){ return a[1] - c[1]; }).slice(0, LU_BATCH);
   if (!due.length) return;
   for (const x of due){
     tried[x[0]] = now;
-    try { await env.SVS_KV.delete(MPC.player + x[0]); await mpPlayerCard(env, x[0], 'heroes'); }
+    try { await mpCanCall(env, 'autocard'); await env.SVS_KV.delete(MPC.player + x[0]); await mpPlayerCard(env, x[0], 'autocard'); }
     catch(e){ if (/429|limit/i.test(e.message || '')) break; }
   }
   Object.keys(tried).forEach(function(k){ if (now - tried[k] > 2 * 864e5) delete tried[k]; });
@@ -15915,7 +16101,8 @@ function keWindow(now){
   const from = day1 - 86400000, to = day1 + KVK.TOTAL_DAYS * 86400000;
   return { day1: day1, from: from, to: to, open: now >= from && now < to };
 }
-function keNext(rec, now, win){ const n = (Math.floor(now / KE_SLOT) + 1) * KE_SLOT; return n < win.to ? n : null; }
+function keSlotMs(now, win){ return win && win.to && now >= win.to - 864e5 ? 3600000 : KE_SLOT; }
+function keNext(rec, now, win){ const S = keSlotMs(now, win), n = (Math.floor(now / S) + 1) * S; return n < win.to ? n : null; }
 // Both kingdoms: their overview and top 100 boards (1 call each). Ours also refreshes the nightly cache.
 async function keSnap(env, kid){
   const d = await mpGet(env, '/kingdoms/' + kid + '?include=boards&limit=100', 'kvk');
@@ -15931,7 +16118,7 @@ async function keTick(env){
   if (!win.open) return;
   const rec = await kvJson(env, KE_KEY);
   if (!rec || rec.day1 !== win.day1 || !rec.last) return;
-  const slot = Math.floor(now / KE_SLOT) * KE_SLOT;
+  const S = keSlotMs(now, win), slot = Math.floor(now / S) * S;
   if (rec.last.at >= slot) return;
   try { rec.last = await keSnap(env, rec.kid); rec.err = null; }
   catch(e){ rec.err = { at: now, msg: e.message }; }
@@ -15966,12 +16153,12 @@ async function trDo(env, body){
 }
 
 const SCOUT_RECENT = 'mp_scout_recent';
-async function scoutKingdom(env, kid, fresh){
+async function scoutKingdom(env, kid, fresh, why){
   const key = 'mp_scout_k_' + kid;
   let data = fresh ? null : await kvJson(env, key);
   const cached = !!data;
   if (!data){
-    const d = await mpGet(env, '/kingdoms/' + kid + '?include=boards&limit=100');
+    const d = await mpGet(env, '/kingdoms/' + kid + '?include=boards&limit=100', why);
     data = { at: Date.now(), kid: Number(kid), overview: mpOverview(d.kingdom || {}), boards: (Array.isArray(d.boards) ? d.boards : []).map(mpTrimBoard) };
     await kvPutJson(env, key, data, SCOUT_TTL);
   }
@@ -15986,10 +16173,10 @@ async function scoutOurs(env){
   if (!k || !b) return null;
   return { at: b.at, overview: k.overview || {}, boards: b.boards || [] };
 }
-async function scoutAlliance(env, kid, tag){
+async function scoutAlliance(env, kid, tag, why){
   const key = 'mp_scout_a_' + kid + '_' + tag;
   const c = await kvJson(env, key); if (c) return c;
-  const d = await mpGet(env, '/alliances/' + kid + '/' + encodeURIComponent(tag) + '?include=info,roster');
+  const d = await mpGet(env, '/alliances/' + kid + '/' + encodeURIComponent(tag) + '?include=info,roster', why);
   const a = d.alliance || {};
   const members = (mpArr(d, ['roster','members','players']) || []).map(function(m){ return mpPlayer(m, tag); }).filter(Boolean)
     .sort(function(x, y){ return y.power - x.power; })
@@ -16470,12 +16657,24 @@ export class KingdomState {
         const now = Date.now(), day = new Date(now).toISOString().slice(0, 10), why = String(b.why || 'other').slice(0, 20);
         const D = c.days[day] || (c.days[day] = { n: 0, c: {}, fail: 0 });
         D.n++; D.c[why] = (D.c[why] || 0) + 1; const ok = Number(b.st) >= 200 && Number(b.st) < 300; if (!ok) D.fail++;
-        c.log.unshift({ at: now, why: why, what: String(b.what || '').slice(0, 60), st: Number(b.st) || 0 }); c.log = c.log.slice(0, 80);
+        // automatic, manual (per player too) and sign-ins are counted apart; ages give how fresh MightPulse's data was
+        const kind = MP_POOL.indexOf(why) >= 0 ? 'pool' : MP_MANUAL.indexOf(why) >= 0 ? 'man' : why === 'signin' ? 'sign' : 'auto'; D[kind] = (D[kind] || 0) + 1;
+        if (kind === 'man' && b.pid){ D.pm = D.pm || {}; D.pm[b.pid] = (D.pm[b.pid] || 0) + 1; }
+        if (kind === 'pool' && b.pid){ D.pp = D.pp || {}; D.pp[b.pid] = (D.pp[b.pid] || 0) + 1; }
+        if (b.age != null && isFinite(Number(b.age))){ D.ag = D.ag || {}; const a = D.ag[why] || (D.ag[why] = [0, 0, null, null]); const v = Number(b.age); a[0]++; a[1] += v; a[2] = a[2] == null ? v : Math.min(a[2], v); a[3] = a[3] == null ? v : Math.max(a[3], v); }
+        c.log.unshift({ at: now, why: why, what: String(b.what || '').slice(0, 60), st: Number(b.st) || 0, age: b.age == null ? null : Number(b.age), pid: b.pid || '' }); c.log = c.log.slice(0, 80);
         Object.keys(c.days).sort().slice(0, -14).forEach(function(k){ delete c.days[k]; });
         await S.put('mpc', c);
         return json({ ok:true });
       }
       return json({ ok:true, days: c.days, log: c.log });
+    }
+    // Is there room left today? (read before each manual or cuttable automatic call)
+    if (url.pathname === '/mpbudget'){
+      const c = (await this.ctx.storage.get('mpc')) || { days: {} }, D = c.days[new Date().toISOString().slice(0, 10)] || {}, pid = url.searchParams.get('pid') || '';
+      return json({ ok:true, auto: D.auto || 0, man: D.man || 0, mine: pid && D.pm ? D.pm[pid] || 0 : 0, pool: D.pool || 0, minePool: pid && D.pp ? D.pp[pid] || 0 : 0,
+        poolOk: (D.pool || 0) < MP_LIMIT.pool, poolMineOk: !pid || !D.pp || (D.pp[pid] || 0) < MP_LIMIT.poolPlayer,
+        autoOk: (D.auto || 0) < MP_LIMIT.auto, manualOk: (D.man || 0) < MP_LIMIT.manual, playerOk: !pid || !D.pm || (D.pm[pid] || 0) < MP_LIMIT.player });
     }
 
     // Battle plan editors (a list of player ids), read by the Worker.
@@ -16495,6 +16694,13 @@ export class KingdomState {
       this.ctx.getWebSockets().forEach(function(ws){ let a = {}; try { a = ws.deserializeAttachment() || {}; } catch(e){}
         if (!a.pid) return; const o = on[a.pid] || (on[a.pid] = { pid: a.pid, role: a.role || '', since: a.at || null, tabs: 0 }); o.tabs++; if (a.at && (!o.since || a.at < o.since)) o.since = a.at; });
       return json({ ok:true, now: Date.now(), online: Object.values(on), seen: (await this.ctx.storage.get('seen')) || {} });
+    }
+
+    // Player ids on the battle plan, for the automatic rally-leader refresh.
+    if (url.pathname === '/leaders'){
+      await this.init();
+      const L = Array.isArray(this.st.leaders) ? this.st.leaders : [];
+      return json({ ok:true, ids: L.map(function(l){ return String(l.playerId || ''); }).filter(Boolean) });
     }
 
     if (url.pathname === '/automation'){
@@ -16866,30 +17072,33 @@ export default {
     if (url.pathname.startsWith('/scout/')) {
       const who = await verifyTokenFull(env, bearer(request));
       if (!who) return json({ok:false,error:'unauthorized'},401);
-      if (who.role !== 'admin') return json({ok:false,error:'admin-required'},403);
+      if (!(ROLE_RANK[who.role] >= ROLE_RANK.rallyleader)) return json({ok:false,error:'unauthorized'},403);
+      if (url.pathname === '/scout/brief' && who.role !== 'admin') return json({ok:false,error:'admin-required'},403);
       const kid = (url.searchParams.get('kid')||'').replace(/[^0-9]/g,'').slice(0,5);
       const needKey = !env.MIGHTPULSE_KEY && /^\/scout\/(kingdom|alliance|player)$/.test(url.pathname);
       if (needKey) return json({ok:false,error:'MIGHTPULSE_KEY secret not set'});
 
-      if (url.pathname==='/scout/recent') return json({ ok:true, recent: (await kvJson(env, SCOUT_RECENT)) || [] });
+      if (url.pathname==='/scout/recent') return json({ ok:true, recent: (await kvJson(env, SCOUT_RECENT)) || [], quota: await scoutQuota(env, who) });
 
       if (url.pathname==='/scout/kingdom') {
         if (!kid) return json({ok:false,error:'kid required'},400);
+        const adm = who.role === 'admin', en = await scoutEnemyCopy(env, kid);
         try {
-          const r = await scoutKingdom(env, kid, url.searchParams.get('fresh')==='1');
-          return json({ ok:true, cached: r.cached, enemy: r.data, ours: await scoutOurs(env), recent: r.recent });
-        } catch(e){ return json({ ok:false, error: e.message }); }
+          const r = en && !(adm && url.searchParams.get('fresh')==='1') ? { data: en, cached: true, kvk: true, recent: ((await kvJson(env, SCOUT_RECENT)) || []).slice(0, 6) }
+            : await scoutKingdom(env, kid, adm && url.searchParams.get('fresh')==='1', adm ? 'scout' : 'scoutk:' + who.pid + ':' + who.role);
+          return json({ ok:true, cached: r.cached, kvk: !!r.kvk, enemy: r.data, ours: await scoutOurs(env), recent: r.recent, quota: await scoutQuota(env, who) });
+        } catch(e){ return json({ ok:false, error: e.message, quota: await scoutQuota(env, who) }); }
       }
       if (url.pathname==='/scout/alliance') {
         const tag = String(url.searchParams.get('tag')||'').slice(0,8);
         if (!kid || !tag) return json({ok:false,error:'kid and tag required'},400);
-        try { return json({ ok:true, alliance: await scoutAlliance(env, kid, tag) }); }
+        try { return json({ ok:true, alliance: await scoutAlliance(env, kid, tag, 'scout:' + who.pid + ':' + who.role) }); }
         catch(e){ return json({ ok:false, error: e.message }); }
       }
       if (url.pathname==='/scout/player') {
         const id = String(url.searchParams.get('id')||'');
         if (!/^[0-9]{4,20}$/.test(id)) return json({ok:false,error:'bad-id'},400);
-        try { return json({ ok:true, card: await mpPlayerCard(env, id) }); }
+        try { return json({ ok:true, card: await mpPlayerCard(env, id, 'scout:' + who.pid + ':' + who.role) }); }
         catch(e){ return json({ ok:false, error: e.message }); }
       }
 
@@ -17137,11 +17346,24 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       return json({ ok:true });
     }
 
+    // View as (admins only): pick the role the site treats you as. 'admin' switches back.
+    if (url.pathname === '/auth/view-as') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who || who.real !== 'admin') return json({ok:false, error:'admin-required'}, 403);
+      if (request.method === 'POST'){
+        let b = {}; try { b = await request.json(); } catch(e){}
+        const r = String(b.role || '');
+        if (['admin','r4r5','rallyleader','member'].indexOf(r) < 0) return json({ok:false, error:'bad-role'}, 400);
+        if (r === 'admin') await env.SVS_KV.delete('viewas_' + who.pid); else await env.SVS_KV.put('viewas_' + who.pid, r);
+        return json({ ok:true, role: r, real: 'admin' });
+      }
+      return json({ ok:true, role: who.role, real: who.real });
+    }
     if (url.pathname==='/whoami' && request.method==='GET') {
       const who = await verifyTokenFull(env, bearer(request));
       if (!who) return json({ok:false, error:'unauthorized'}, 401);
       const d = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + encodeURIComponent(who.pid))).json();
-      return json({ ok:true, role: who.role, pid: who.pid, player: d.ok ? d.player : { id: who.pid, name: who.pid } });
+      return json({ ok:true, role: who.role, real: who.real, pid: who.pid, player: d.ok ? d.player : { id: who.pid, name: who.pid } });
     }
 
     // Server clock for the browsers' precise time sync (no login needed, never cached).
@@ -17199,7 +17421,8 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         const by = { pid: String(who.pid), name: (me.ok && me.player.name) || String(who.pid) };
         if (b.op === 'add') {
           if (!env.MIGHTPULSE_KEY) return json({ok:false, error:'MIGHTPULSE_KEY secret not set'});
-          let card; try { card = await mpPlayerCard(env, id, 'transfers'); } catch(e){ return json({ok:false, error: e.message}); }
+          const tw = 'transfers:' + who.pid + ':' + who.role;
+          let card; try { card = await mpPlayerCard(env, id, tw); } catch(e){ return json({ok:false, error: e.message, msg: e.message === 'daily-limit' ? MP_LIMIT_MSG : undefined}); }
           if (!card || !card.base || !card.base.name) return json({ok:false, error:'player-not-found'});
           return trDo(env, { op:'add', id: id, by: by, p: trFromCard(card) });
         }
@@ -17207,7 +17430,8 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         // Read the player again from MightPulse (fresh call), keeping status, notes and invitation.
         if (b.op === 'refresh') {
           if (!env.MIGHTPULSE_KEY) return json({ok:false, error:'MIGHTPULSE_KEY secret not set'});
-          let card; try { await env.SVS_KV.delete(MPC.player + id); card = await mpPlayerCard(env, id, 'transfers'); } catch(e){ return json({ok:false, error: e.message}); }
+          const tw = 'transfers:' + who.pid + ':' + who.role;
+          let card; try { await mpCanCall(env, tw); await env.SVS_KV.delete(MPC.player + id); card = await mpPlayerCard(env, id, tw); } catch(e){ return json({ok:false, error: e.message, msg: e.message === 'daily-limit' ? MP_LIMIT_MSG : undefined}); }
           if (!card || !card.base || !card.base.name) return json({ok:false, error:'player-not-found'});
           return trDo(env, { op:'upd', id: id, by: by, p: trFromCard(card) });
         }
@@ -17307,7 +17531,7 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         try { const d = await mpGet(env, '/usage', 'usage'); u = { at: Date.now(), daily: d.daily || null, minute: d.minute || null }; await kvPutJson(env, MP_USAGE_KEY, u, 3600); }
         catch(e){ u = { at: Date.now(), error: e.message }; }
       }
-      return json({ ok:true, now: Date.now(), days: c.days || {}, log: c.log || [], usage: u || null });
+      return json({ ok:true, now: Date.now(), days: c.days || {}, log: c.log || [], usage: u || null, limits: MP_LIMIT });
     }
     // Battle plan editors: everyone signed in learns whether they may edit Strategy; admins list, add and remove them.
     if (url.pathname === '/strat-editors') {
@@ -17395,8 +17619,10 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         if (ROLE_RANK[who.role] < ROLE_RANK.rallyleader && id !== String(who.pid)) return json({ok:false, error:'unauthorized'}, 401);
         if (!/^[0-9]{4,20}$/.test(id)) return json({ok:false, error:'bad-id'}, 400);
         if (!env.MIGHTPULSE_KEY) return json({ok:false, error:'MIGHTPULSE_KEY secret not set'});
-        try { return json({ ok:true, card: await mpPlayerCard(env, id) }); }
-        catch(e){ return json({ ok:false, error: e.message }); }
+        try { return json({ ok:true, card: await mpPlayerCard(env, id, 'cards:' + who.pid + ':' + who.role) }); }
+        catch(e){
+          if (e.message === 'daily-limit'){ const old = await kvJson(env, MPC.player + id); if (old) return json({ ok:true, card: old, limited: true }); return json({ ok:false, error: 'daily-limit', msg: 'Today\'s lookups are used up. Saved data shows again tomorrow, or once the automatic update reaches this player.' }); }
+          return json({ ok:false, error: e.message }); }
       }
       return json({ok:false, error:'not-found'}, 404);
     }
