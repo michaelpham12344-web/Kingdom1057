@@ -1079,6 +1079,7 @@ document.addEventListener('touchend',function(e){
   <div class="tab" id="tabLookup" onclick="showPage('lookup')" style="display:none">Lookup</div>
   <div class="tab" id="tabTransfers" onclick="showPage('transfers')" style="display:none">Transfers</div>
   <div class="tab" id="tabAttendance" onclick="showPage('attendance')" style="display:none">Alliance Events</div>
+  <div class="tab" id="tabFeedback" onclick="showPage('feedback')">Feedback</div>
   <span class="navSep" id="navSepAdmin" aria-hidden="true" style="display:none"></span>
   <div class="tab" id="tabAdmin" onclick="showPage('admin')" style="display:none">Admin</div>
   <div id="syncStatusNav" style="font-family:var(--head);font-size:11px;font-weight:600;letter-spacing:.04em;margin-right:14px;margin-left:auto;color:var(--text3);white-space:nowrap;flex-shrink:0"></div>
@@ -1137,6 +1138,7 @@ document.addEventListener('touchend',function(e){
 
 <div id="page-whale" class="page"><div class="whPage" id="whRoot"></div></div>
 <div id="page-rally" class="page"><div class="whPage" id="raRoot"></div></div>
+<div id="page-feedback" class="page"><div class="fbPage" id="fbRoot"></div></div>
 <!-- TRANSFERS -->
 <div id="page-transfers" class="page">
   <header class="rvHead"><div><h1 class="rvH1" id="trH1">Transfers</h1><p class="rvLede" id="trLede">Compare a range of kingdoms from their MightPulse top 100.</p></div>
@@ -10109,6 +10111,68 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .kvkRow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
 @media (max-width:600px){.keRow{grid-template-columns:20px minmax(0,1fr) 64px 42px}.keBar{display:none}}
 .keMember .sc2Form,.keMember #sc2Recent,.keMember .crWhBtn{display:none!important}
+/* Made by Olaf: a golden badge with his picture, a slow shine and a soft glow */
+.madeBy{position:relative;display:inline-flex;align-items:center;gap:8px;margin:0 10px 0 2px;padding:3px 12px 3px 3px;border-radius:999px;border:0;cursor:pointer;font:inherit;flex-shrink:0;
+  background:linear-gradient(#1c140c,#1c140c) padding-box,linear-gradient(115deg,#7a5a1e,#f6d77c,#b8862b,#fff1bd,#9a7024) border-box;border:1.5px solid transparent;
+  background-size:100% 100%,300% 100%;animation:mbBorder 6s linear infinite;box-shadow:0 0 0 0 rgba(242,196,90,.35);overflow:hidden}
+.madeBy:hover{box-shadow:0 0 16px 2px rgba(242,196,90,.35)}
+.madeBy:focus-visible{outline:2px solid #f2c45a;outline-offset:2px}
+.madeBy::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,236,170,.32) 48%,transparent 62%);transform:translateX(-120%);animation:mbShine 4.5s ease-in-out infinite 1.2s}
+.mbAv{position:relative;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f6d77c,#a7741f);box-shadow:0 0 0 2px #f2c45a,0 0 10px rgba(242,196,90,.55);animation:mbGlow 3s ease-in-out infinite;overflow:hidden;flex:none}
+.mbAv img{width:100%;height:100%;object-fit:cover;display:block}
+.mbAv i{font:700 14px var(--head,serif);font-style:normal;color:#2a1e0a}
+.mbT{display:flex;flex-direction:column;line-height:1.05;text-align:left}
+.mbT small{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#c9a55c}
+.mbT b{font:700 13px var(--head,serif);background:linear-gradient(90deg,#f6d77c,#fff1bd,#d9a648,#f6d77c);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:mbText 5s linear infinite}
+@keyframes mbBorder{to{background-position:0 0,300% 0}}
+@keyframes mbShine{0%{transform:translateX(-120%)}55%,100%{transform:translateX(120%)}}
+@keyframes mbGlow{0%,100%{box-shadow:0 0 0 2px #f2c45a,0 0 6px rgba(242,196,90,.35)}50%{box-shadow:0 0 0 2px #fff1bd,0 0 14px rgba(242,196,90,.7)}}
+@keyframes mbText{to{background-position:200% 0}}
+@media (prefers-reduced-motion:reduce){.madeBy,.madeBy::after,.mbAv,.mbT b{animation:none}.madeBy::after{display:none}}
+@media (max-width:1200px){.mbT{display:none}.madeBy{padding:3px}}
+/* Feedback page */
+.fbPage{max-width:960px;margin:0 auto;padding:0 32px 60px}
+.fbForm{padding:20px 22px;margin:0 0 22px}
+.fbL{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#c9b99c;margin-bottom:14px}
+.fbL span{font-weight:600;color:#e9dcc4}.fbL.good span{color:#6fe0a5}.fbL.bad span{color:#ff9a8e}
+.fbL select,.fbL textarea{padding:9px 12px;border-radius:10px;border:1px solid #4a3c2a;background:#1a130d;color:#f0e3c8;font:inherit;font-size:14px}
+.fbL select{max-width:260px}.fbL textarea{resize:vertical;min-height:110px;line-height:1.5}
+.fbTwo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fbRow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.fbMsg{font-size:13px;color:#a89a82}.fbMsg.err{color:#ff9a8e}
+.fbHead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}
+.fbH{font-size:19px;margin:0}.fbH small{font-size:13px;font-weight:400;color:#a89a82;margin-left:8px}
+.fbCard{padding:14px 18px;margin:0 0 12px;border-radius:14px;border:1px solid rgba(217,166,72,.18);background:rgba(30,22,17,.75)}
+.fbCard.done{opacity:.6}
+.fbCard header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:8px}.fbCard header small{color:#a89a82}
+.fbPg{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid #4a3c2a;color:#c9b99c}
+.fbCard time{margin-left:auto;font-size:12px;color:#a89a82}
+.fbDone{font-size:12px;color:#6fe0a5}
+.fbCard p{margin:0 0 8px;white-space:pre-wrap;font-size:14px;line-height:1.55}.fbCard p span{display:block;font-size:12px;font-weight:600}
+.fbCard p.good span{color:#6fe0a5}.fbCard p.bad span{color:#ff9a8e}
+.bstatBtnGhost.warn{border-color:#e0533d;color:#ffb3a8}
+@media (max-width:700px){.fbTwo{grid-template-columns:1fr}.fbPage{padding:0 14px 40px}}
+/* Data freshness */
+.dsDot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:#6b6050}
+.dsDot.g{background:#3ddc84}.dsDot.a{background:#f2c45a}.dsDot.r{background:#ff7070}
+.dsNav{display:inline-flex;align-items:center;gap:6px;margin-right:12px;padding:4px 10px;border-radius:999px;border:1px solid rgba(217,166,72,.3);background:transparent;color:#c9b99c;font:600 11px var(--head,serif);letter-spacing:.03em;white-space:nowrap;cursor:pointer;flex-shrink:0}
+.dsNav:hover,.dsNav:focus-visible{border-color:#f2c45a;color:#f0e3c8;outline:none}
+.dsWrap{margin:0 0 10px}
+.dsStrip{display:inline-flex;max-width:100%;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:7px 14px;border-radius:10px;border:1px solid rgba(217,166,72,.14);background:rgba(26,19,13,.55);font-size:12.5px;color:#a89a82;cursor:pointer}
+.dsStrip:hover,.dsStrip:focus-visible{border-color:rgba(217,166,72,.4);outline:none}
+.dsItem{display:inline-flex;align-items:center;gap:6px}.dsItem b{color:#e9dcc4;font-weight:600}
+.dsMore{margin-left:auto;color:#d9a648;font-weight:600}
+.dsPanel{position:fixed;top:64px;right:20px;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 84px);overflow:auto;z-index:1000;background:#1a130d;border:1px solid rgba(217,166,72,.35);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);padding:16px 20px;color:#e9dcc4;font-size:13px}
+.dsTop{display:flex;justify-content:space-between;align-items:center}.dsTop h3{margin:0;font:700 17px var(--head,serif);color:#f2c45a}
+.dsX{background:none;border:0;color:#a89a82;font-size:22px;cursor:pointer;line-height:1}
+.dsSub{color:#a89a82;margin:2px 0 10px}
+.dsRow{display:grid;grid-template-columns:12px 1fr auto;gap:3px 10px;padding:10px 0;border-top:1px solid rgba(217,166,72,.12)}
+.dsRow .dsDot{margin-top:5px}.dsName{font-weight:700;color:#f0e3c8}.dsName small{font-weight:400;color:#a89a82}
+.dsWhen{text-align:right;white-space:nowrap}.dsWhen b{color:#f0e3c8}.dsWhen small{display:block;color:#a89a82;font-size:12px}
+.dsMeta{grid-column:2/4;color:#a89a82;font-size:12px}.dsUse{grid-column:2/4;font-size:11.5px;color:#c9b99c}
+.dsUse span{display:inline-block;border:1px solid #4a3c2a;border-radius:999px;padding:0 7px;margin:2px 4px 0 0}
+@media (max-width:700px){.dsMore{display:none}}
+@media (max-width:1640px){.dsNt{display:none}.dsNav{padding:7px}}
 </style>
 <script id="mxJS">
 (function(){
@@ -13756,6 +13820,196 @@ function heroGenOf(heroes){
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
+
+// ════════ MADE BY OLAF badge + FEEDBACK page ════════
+(function(){
+  var FB = window.FB = { d: null, busy: false, filt: 'open', del: null, sent: false };
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function get(path, opt){ return fetch(path, Object.assign({ headers: (typeof stateHeaders === 'function' ? stateHeaders({ 'Content-Type': 'application/json' }) : { 'Content-Type': 'application/json' }) }, opt || {})).then(function(r){ return r.json(); }); }
+  function wrap(name, fn){ var o = window[name]; if(typeof o !== 'function') return; window[name] = function(){ return fn.call(this, o, arguments); }; }
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function when(t){ var d = new Date(t); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ', ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC'; }
+  var PAGES = ['General', 'Strategy', 'Ministers', 'Enemy Scout', 'Kingdom', 'Lookup', 'Transfers', 'Alliance Events', 'Profile', 'Something else'];
+
+  // ── the badge ──
+  function badge(){
+    var logo = document.querySelector('#mainNav .nav-logo'); if(!logo || $('madeBy')) return;
+    var a = document.createElement('button'); a.id = 'madeBy'; a.className = 'madeBy'; a.type = 'button'; a.title = 'Made by Olaf. Tell him what you think'; a.setAttribute('aria-label', 'Made by Olaf. Open feedback');
+    a.innerHTML = '<span class="mbAv"><i>O</i></span><span class="mbT"><small>Made by</small><b>Olaf</b></span>';
+    logo.parentNode.insertBefore(a, logo.nextSibling);
+    a.addEventListener('click', function(){ if(typeof showPage === 'function') showPage('feedback'); });
+    fetch('/made-by').then(function(r){ return r.json(); }).then(function(d){
+      if(!d || !d.ok) return;
+      if(d.avatar){ var im = new Image(); im.alt = ''; im.onload = function(){ var av = a.querySelector('.mbAv'); av.innerHTML = ''; av.appendChild(im); }; im.src = d.avatar; }
+    }).catch(function(){});
+  }
+
+  // ── the page ──
+  function form(){
+    return '<div class="bstatCard fbForm"><label class="fbL"><span>Which part of the site?</span><select id="fbPage">' + PAGES.map(function(p){ return '<option>' + esc(p) + '</option>'; }).join('') + '</select></label>'
+      + '<div class="fbTwo"><label class="fbL good"><span>What do you like?</span><textarea id="fbLike" rows="5" maxlength="1500" placeholder="For example: the Launch clock keeps our rallies on time"></textarea></label>'
+      + '<label class="fbL bad"><span>What do you not like, or would you change?</span><textarea id="fbDis" rows="5" maxlength="1500" placeholder="For example: hard to find my minister spot on my phone"></textarea></label></div>'
+      + '<div class="fbRow"><button class="bstatBtnPrimary" data-fb="send" id="fbSend">Send feedback</button><span class="fbMsg" id="fbMsg">' + (FB.sent ? 'Thank you. Olaf reads every message.' : 'Olaf reads every message. Your name goes with it.') + '</span></div></div>';
+  }
+  function card(f, adm){
+    return '<article class="fbCard' + (f.done ? ' done' : '') + '"><header><b>' + esc(f.name) + '</b>' + (f.tag ? ' <small>[' + esc(f.tag) + ']</small>' : '') + '<span class="fbPg">' + esc(f.page || 'General') + '</span><time>' + esc(when(f.at)) + '</time>'
+      + (f.done ? '<span class="fbDone">Done</span>' : '') + '</header>'
+      + (f.like ? '<p class="good"><span>Likes</span>' + esc(f.like) + '</p>' : '') + (f.dislike ? '<p class="bad"><span>Does not like</span>' + esc(f.dislike) + '</p>' : '')
+      + (adm ? '<div class="fbRow"><button class="bstatBtnGhost" data-fb="done" data-id="' + esc(f.id) + '" data-v="' + (f.done ? '0' : '1') + '">' + (f.done ? 'Mark as open' : 'Mark as done') + '</button>'
+        + '<button class="bstatBtnGhost' + (FB.del === f.id ? ' warn' : '') + '" data-fb="del" data-id="' + esc(f.id) + '">' + (FB.del === f.id ? 'Tap again to delete' : 'Delete') + '</button></div>' : '') + '</article>';
+  }
+  function list(){
+    var d = FB.d; if(!d) return '<div class="bstatCard"><div class="lkEmpty">Loading...</div></div>';
+    var it = d.items || [];
+    if(!d.admin) return it.length ? '<h2 class="fbH">Your feedback</h2>' + it.map(function(f){ return card(f, false); }).join('') : '';
+    var open = it.filter(function(f){ return !f.done; }).length, L = it.filter(function(f){ return FB.filt === 'all' || (FB.filt === 'open' ? !f.done : f.done); });
+    return '<div class="fbHead"><h2 class="fbH">All feedback <small>' + it.length + ' in total, ' + open + ' open</small></h2><span class="taSeg fbSeg">'
+      + [['open', 'Open'], ['done', 'Done'], ['all', 'All']].map(function(x){ return '<button data-fb="filt" data-v="' + x[0] + '" class="' + (FB.filt === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</span></div>'
+      + (L.length ? L.map(function(f){ return card(f, true); }).join('') : '<div class="bstatCard"><div class="lkEmpty">Nothing here.</div></div>');
+  }
+  function render(keep){
+    var root = $('fbRoot'); if(!root) return;
+    var like = $('fbLike'), dis = $('fbDis'), pg = $('fbPage'), v = keep && like ? [like.value, dis.value, pg.value] : null;
+    root.innerHTML = '<div class="lkHead"><div><h1 class="lkTitle">Feedback</h1><p class="rvLede">Tell Olaf what you like about the site and what you would change. Every message is read.</p></div></div>' + form() + '<div id="fbList">' + list() + '</div>';
+    if(v){ $('fbLike').value = v[0]; $('fbDis').value = v[1]; $('fbPage').value = v[2]; }
+  }
+  function drawList(){ var l = $('fbList'); if(l) l.innerHTML = list(); else render(true); }
+  FB.open = function(){ render(); get('/feedback').then(function(d){ if(d && d.ok){ FB.d = d; drawList(); } }).catch(function(){}); };
+  function send(){
+    var like = $('fbLike').value.trim(), dis = $('fbDis').value.trim(), m = $('fbMsg'), b = $('fbSend');
+    if(!like && !dis){ m.textContent = 'Write what you like or what you do not like first.'; m.className = 'fbMsg err'; return; }
+    b.disabled = true; m.className = 'fbMsg'; m.textContent = 'Sending...';
+    get('/feedback', { method: 'POST', body: JSON.stringify({ op: 'send', like: like, dislike: dis, page: $('fbPage').value }) }).then(function(d){
+      b.disabled = false;
+      if(!d || !d.ok){ m.className = 'fbMsg err'; m.textContent = (d && d.error) || 'Could not send. Try again.'; return; }
+      FB.sent = true; $('fbLike').value = ''; $('fbDis').value = '';
+      if(FB.d && FB.d.admin) get('/feedback').then(function(x){ if(x && x.ok){ FB.d = x; drawList(); } }); else { FB.d = { ok: true, admin: false, items: d.items }; drawList(); }
+      m.textContent = 'Thank you. Olaf reads every message.';
+      if(typeof toast === 'function') toast('Feedback sent. Thank you.');
+    }).catch(function(e){ b.disabled = false; m.className = 'fbMsg err'; m.textContent = 'Could not send: ' + e.message; });
+  }
+  function act(op, id, val){ get('/feedback', { method: 'POST', body: JSON.stringify({ op: op, id: id, done: val }) }).then(function(d){ if(d && d.ok){ FB.d = d; FB.del = null; drawList(); } }); }
+  function install(){
+    badge();
+    var root = $('fbRoot');
+    if(root && !root._fb){ root._fb = true;
+      root.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-fb]'); if(!b) return; var a = b.getAttribute('data-fb'), id = b.getAttribute('data-id');
+        if(a === 'send') send();
+        if(a === 'filt'){ FB.filt = b.getAttribute('data-v'); drawList(); }
+        if(a === 'done') act('done', id, b.getAttribute('data-v') === '1');
+        if(a === 'del'){ if(FB.del !== id){ FB.del = id; drawList(); } else act('delete', id); } });
+    }
+    wrap('showPageDirect', function(o, a){ var r = o.apply(this, a); if(a[0] === 'feedback') FB.open(); return r; });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+
+// ════════ DATA FRESHNESS: an "Updated" line on each page + a full list from the top bar ════════
+(function(){
+  var DS = window.DS = { d: null, open: false };
+  var H = 3600000;
+  var INFO = {
+    boards: ['Kingdom boards and roster', 'MightPulse', 26, 48], alliances: ['Alliance info', 'MightPulse', 26, 48],
+    events: ['Alliance event results', 'MightPulse', 26, 48], players: ['Player cards and arena heroes', 'MightPulse', 24, 168],
+    kvk: ['KvK enemy and us', 'MightPulse', 7, 13], scout: ['Enemy Scout searches', 'MightPulse', 0, 0],
+    gift: ['Gift codes', 'Gift runner', 26, 48], live: ['Shared plans', 'This site, live', 0, 0]
+  };
+  var USES = { boards: ['Home', 'Kingdom', 'Lookup', 'Transfers', 'Whale score', 'Rally combat', 'Profile'], alliances: ['Kingdom', 'Transfers'], events: ['Alliance Events'],
+    players: ['Lookup', 'Rally combat', 'Profile'], kvk: ['Enemy Scout'], scout: ['Enemy Scout'], gift: ['Admin'], live: ['Strategy', 'Ministers', 'Alliance Events', 'Home'] };
+  var PAGE = { home: ['boards', 'live'], strategy: ['live'], minister: ['live'], scout: ['kvk', 'scout'], kingdom: ['boards', 'alliances'], lookup: ['boards', 'players'],
+    transfers: ['boards', 'alliances'], attendance: ['events', 'live'], whale: ['boards'], rally: ['boards', 'players'], profile: ['players', 'boards'],
+    admin: ['boards', 'alliances', 'events', 'players', 'kvk', 'gift'] };
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function now(){ return typeof nowSync === 'function' ? nowSync() : Date.now(); }
+  function ago(t){ if(!t) return 'never'; var m = Math.max(0, Math.round((now() - t) / 60000)); if(m < 1) return 'just now'; if(m < 60) return m + ' min ago'; var h = Math.round(m / 60); return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago'; }
+  function at(t){ if(!t) return ''; var d = new Date(t); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ', ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC'; }
+  function src(k){ if(k === 'live') return { at: now(), live: true }; return DS.d && DS.d.src ? DS.d.src[k] : null; }
+  function state(k, s){
+    if(!s) return 'n'; if(s.live) return 'g'; if(s.err) return 'r'; if(!s.at) return 'n';
+    var i = INFO[k], h = (now() - s.at) / H; if(!i[2]) return 'g';
+    return h < i[2] ? 'g' : h < i[3] ? 'a' : 'r';
+  }
+  function next(k, s){
+    if(!s) return k === 'kvk' ? 'Runs only during KvK, with an enemy set' : ''; if(s.live) return 'Changes reach everyone at once';
+    if(k === 'players') return 'When someone opens a player';
+    if(k === 'scout') return 'When an admin searches; kept 6 h';
+    if(k === 'gift') return 'Next: the daily gift run';
+    return s.next ? 'Next: ' + at(s.next) : 'Next: with the nightly sync';
+  }
+  function extra(k, s){
+    if(!s) return ''; var x = [];
+    if(s.err) x.push('Last update failed: ' + s.err);
+    if(k === 'boards' && s.cap && s.at && s.at - s.cap > H) x.push('MightPulse took these numbers ' + at(s.cap));
+    if(k === 'boards' && (s.joined || s.left)) x.push(s.joined + ' joined, ' + s.left + ' left');
+    if(k === 'players' && s.count) x.push(s.count + ' players saved, oldest ' + ago(s.oldest).replace(' ago', ' old'));
+    if(k === 'kvk' && s.kid) x.push('Enemy: K' + s.kid + ', 4 updates a day');
+    if(k === 'scout' && s.kid) x.push('Last: K' + s.kid);
+    if(k === 'gift' && s.at) x.push(s.codes + ' codes' + (s.fail ? ', ' + s.fail + ' failed' : ''));
+    return x.join(' · ');
+  }
+  function when(k, s){ return s && s.live ? 'live' : k === 'players' && s && s.at ? 'newest ' + ago(s.at) : ago(s && s.at); }
+  // the line at the top of a page
+  function strip(p){
+    var ks = PAGE[p] || []; if(!ks.length || !DS.d) return '';
+    if(p === 'scout' && !src('kvk')) ks = ['scout'];
+    return '<div class="dsStrip" data-ds="open" role="button" tabindex="0" title="When the data on this page last updated">' + ks.map(function(k){ var s = src(k);
+      return '<span class="dsItem"><i class="dsDot ' + state(k, s) + '"></i>' + esc(INFO[k][0]) + ' <b>' + esc(when(k, s)) + '</b></span>'; }).join('')
+      + '<span class="dsMore">All data</span></div>';
+  }
+  function placeStrip(){
+    var pg = document.querySelector('.page.active'); if(!pg) return;
+    var p = pg.id.replace('page-', ''), old = pg.querySelector('.dsWrap'), h = strip(p);
+    if(!h){ if(old) old.remove(); return; }
+    var t = pg.querySelector('h1'), host = t ? t.parentNode : pg, before = t || pg.firstChild;
+    if(!old || old.parentNode !== host){ if(old) old.remove(); old = document.createElement('div'); old.className = 'dsWrap'; host.insertBefore(old, before); }
+    if(old.innerHTML !== h) old.innerHTML = h;
+  }
+  // the full list
+  function panel(){
+    var ks = ['boards', 'alliances', 'events', 'players', 'kvk', 'scout'].concat(DS.d && DS.d.src && DS.d.src.gift ? ['gift'] : []).concat(['live']);
+    return '<div class="dsPanel" role="dialog" aria-label="When the data last updated"><div class="dsTop"><h3>When was the data last updated?</h3><button class="dsX" data-ds="close" aria-label="Close">&times;</button></div>'
+      + '<p class="dsSub">All times in UTC. Green is fresh, yellow is getting old, red means old or the last update failed.</p>'
+      + ks.map(function(k){ var s = src(k), e = extra(k, s), i = INFO[k];
+        return '<div class="dsRow"><i class="dsDot ' + state(k, s) + '"></i><div class="dsName">' + esc(i[0]) + ' <small>' + esc(i[1]) + '</small></div>'
+          + '<div class="dsWhen"><b>' + esc(when(k, s)) + '</b>' + (s && s.at && !s.live ? '<small>' + esc(at(s.at)) + '</small>' : '') + '</div>'
+          + '<div class="dsMeta">' + esc([next(k, s), e].filter(Boolean).join(' · ')) + '</div>'
+          + '<div class="dsUse">' + USES[k].map(function(u){ return '<span>' + esc(u) + '</span>'; }).join('') + '</div></div>'; }).join('') + '</div>';
+  }
+  function drawPanel(){ var p = $('dsPanelHost'); if(!DS.open){ if(p) p.remove(); return; }
+    if(!p){ p = document.createElement('div'); p.id = 'dsPanelHost'; document.body.appendChild(p); } p.innerHTML = panel(); }
+  function navText(){ var el = $('dsNav'), s = src('boards'); if(!el) return; el.style.display = DS.d ? '' : 'none';
+    el.innerHTML = '<i class="dsDot ' + state('boards', s) + '"></i><span class="dsNt">Data ' + esc(ago(s && s.at)) + '</span>'; el.title = 'Data updated ' + ago(s && s.at) + '. Click for details'; }
+  function draw(){ var sn = $('syncStatusNav'); if(sn && DS.sync === 'synced') sn.style.display = 'none'; navText(); placeStrip(); if(DS.open) drawPanel(); }
+  DS.load = function(){ var h = typeof stateHeaders === 'function' ? stateHeaders({}) : {};
+    if(!h.Authorization && !h.authorization) return;
+    fetch('/data-status', { headers: h }).then(function(r){ return r.json(); }).then(function(d){ if(d && d.ok){ DS.d = d; draw(); } }).catch(function(){}); };
+  function install(){
+    var nav = $('syncStatusNav');
+    if(nav && !$('dsNav')){ var b = document.createElement('button'); b.id = 'dsNav'; b.type = 'button'; b.className = 'dsNav'; b.style.display = 'none'; b.setAttribute('data-ds', 'open'); b.title = 'When the data last updated';
+      nav.parentNode.insertBefore(b, nav.nextSibling); }
+    document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-ds]');
+      if(t){ DS.open = t.getAttribute('data-ds') === 'open' ? !DS.open || !t.classList.contains('dsNav') : false; drawPanel(); return; }
+      if(DS.open && !(e.target.closest && e.target.closest('.dsPanel'))){ DS.open = false; drawPanel(); } });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && DS.open){ DS.open = false; drawPanel(); }
+      if(e.key === 'Enter' && e.target.classList && e.target.classList.contains('dsStrip')){ DS.open = true; drawPanel(); } });
+    var o = window.showPageDirect; if(typeof o === 'function') window.showPageDirect = function(){ var r = o.apply(this, arguments); placeStrip(); return r; };
+    var e0 = window.enterApp; if(typeof e0 === 'function') window.enterApp = function(){ var r = e0.apply(this, arguments); DS.load(); return r; };
+    // pages redraw themselves; put the line back when that happens
+    var pend = 0, mo = new MutationObserver(function(){ if(pend) return; pend = setTimeout(function(){ pend = 0; var pg = document.querySelector('.page.active');
+      if(DS.d && pg && !pg.querySelector('.dsWrap') && PAGE[pg.id.replace('page-', '')]) placeStrip(); }, 150); });
+    document.querySelectorAll('.page').forEach(function(pg){ mo.observe(pg, { childList: true, subtree: true }); });
+    // the live "Synced" note hides while all is well; the Data button takes its place
+    var us = window.updateSyncStatus; if(typeof us === 'function') window.updateSyncStatus = function(st){ var r = us.apply(this, arguments);
+      var el = $('syncStatusNav'); if(el) el.style.display = st === 'synced' && DS.d ? 'none' : ''; DS.sync = st; return r; };
+    setInterval(function(){ if(document.visibilityState === 'visible') DS.load(); }, 5 * 60000);
+    setInterval(draw, 60000);
+    DS.load();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
 </script>
 <script id="rvJS">
 (function(){
@@ -14672,6 +14926,31 @@ async function mpLineupSave(env, pid, card){
 
 // ── Enemy Scout: any kingdom from MightPulse, kept 6 h so repeat views are free ──
 const SCOUT_TTL = 21600;
+// ── Data freshness ──
+function dsTime(v){ const t = typeof v === 'number' ? v : Date.parse(v || ''); return isFinite(t) && t > 0 ? t : null; }
+function dsNightly(at){ if (!at) return null; const due = at + ROSTER_SYNC_MS, slot = 1800000; return Math.max(Math.ceil(due / slot) * slot, Math.ceil(Date.now() / slot) * slot); }
+async function dsStatus(env, admin){
+  const meta = await (await kingdomStub(env).fetch('https://kingdom/r/meta')).json().catch(function(){ return null; });
+  const b = await kvJson(env, MPC.boards), al = await kvJson(env, MPC.alliances), ev = await kvJson(env, MPC.events);
+  const lu = (await kvJson(env, MP_LINEUPS)) || {}, sr = (await kvJson(env, SCOUT_RECENT)) || [], ke = await kvJson(env, KE_KEY);
+  const caps = ((b && b.boards) || []).map(function(x){ return dsTime(x.at); }).filter(Boolean);
+  const lts = Object.keys(lu).map(function(k){ return lu[k] && lu[k].at; }).filter(Boolean);
+  const ls = (meta && meta.lastSync) || {}, rAt = (meta && meta.syncedAt) || null, win = keWindow(Date.now());
+  const keOn = !!(ke && win.open && ke.day1 === win.day1 && ke.last);
+  const out = { ok:true, now: Date.now(), src: {
+    boards: { at: (b && b.at) || rAt, next: dsNightly(rAt), err: ls.error || null, cap: caps.length ? Math.min.apply(null, caps) : null, joined: ls.joined || 0, left: ls.left || 0 },
+    alliances: { at: (al && al.at) || null, next: dsNightly(rAt) },
+    events: { at: (ev && ev.at) || null, next: dsNightly(rAt) },
+    players: { at: lts.length ? Math.max.apply(null, lts) : null, oldest: lts.length ? Math.min.apply(null, lts) : null, count: lts.length },
+    scout: { at: sr.length ? sr[0].at : null, kid: sr.length ? sr[0].kid : null },
+    kvk: keOn ? { at: ke.last.at, next: keNext(ke.last, Date.now(), win), kid: ke.kid, err: ke.err ? ke.err.msg : null } : null
+  } };
+  if (admin){ const g = await kvJson(env, GIFT_LOG_KEY); const g0 = Array.isArray(g) && g[0];
+    out.src.gift = { at: g0 ? dsTime(g0.time) : null, codes: g0 && Array.isArray(g0.codes) ? g0.codes.length : 0, fail: g0 ? g0.fail || 0 : 0 }; }
+  return out;
+}
+// ── Feedback and the site's maker ──
+const FB_KEY = 'feedback_v1', FB_MAX = 500, MADE_BY_PID = '158134757';
 // ── KvK enemy + KvK date ──
 const KE_KEY = 'kvk_enemy', KVK_ANCHOR_KEY = 'kvk_anchor', KE_SLOT = 6 * 3600000;
 const KVK_BASE_ANCHOR = KVK.ANCHOR;
@@ -15961,6 +16240,49 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         await kvPutJson(env, KE_KEY, rec);
         return json({ ok:true, active: true, window: win, rec: rec, next: keNext(rec, now, win) });
       } catch(e){ return json({ ok:false, error: e.message }, e.message === 'rate-limited' ? 429 : 200); }
+    }
+    // Who made the site: name and picture for the top bar badge (no login needed, from our roster).
+    if (url.pathname === '/made-by') {
+      const r = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + MADE_BY_PID)).json();
+      const p = r && r.ok ? r.player : null;
+      return json({ ok:true, name: (p && p.name) || 'Olaf', avatar: p && typeof p.avatar === 'string' && /^https:/.test(p.avatar) ? p.avatar : null });
+    }
+    // Feedback: anyone signed in sends what they like and do not like; admins read, mark done and delete.
+    if (url.pathname === '/feedback') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who) return json({ok:false, error:'unauthorized'}, 401);
+      let list = (await kvJson(env, FB_KEY)) || [];
+      if (request.method === 'GET') {
+        const mine = list.filter(function(f){ return f.pid === who.pid; });
+        return json({ ok:true, admin: who.role === 'admin', items: who.role === 'admin' ? list : mine });
+      }
+      let b = {}; try { b = await request.json(); } catch(e){}
+      if (b.op === 'send') {
+        const like = String(b.like || '').trim().slice(0, 1500), dislike = String(b.dislike || '').trim().slice(0, 1500), page = String(b.page || '').slice(0, 40);
+        if (!like && !dislike) return json({ok:false, error:'Write what you like or what you do not like.'}, 400);
+        const today = list.filter(function(f){ return f.pid === who.pid && Date.now() - f.at < 86400000; }).length;
+        if (today >= 10) return json({ok:false, error:'That is 10 today. Thank you, try again tomorrow.'}, 429);
+        const r = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + encodeURIComponent(who.pid))).json();
+        const p = r && r.ok ? r.player : {};
+        list.unshift({ id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), pid: who.pid, name: p.name || who.pid, tag: p.tag || '', role: who.role, page: page, like: like, dislike: dislike, done: false });
+        list = list.slice(0, FB_MAX);
+        await kvPutJson(env, FB_KEY, list);
+        return json({ ok:true, items: list.filter(function(f){ return f.pid === who.pid; }) });
+      }
+      if (who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
+      const it = list.filter(function(f){ return f.id === b.id; })[0];
+      if (!it) return json({ok:false, error:'not-found'}, 404);
+      if (b.op === 'done') it.done = !!b.done;
+      else if (b.op === 'delete') list = list.filter(function(f){ return f.id !== b.id; });
+      else return json({ok:false, error:'bad-op'}, 400);
+      await kvPutJson(env, FB_KEY, list);
+      return json({ ok:true, admin: true, items: list });
+    }
+    // When each data source last updated (any signed-in player). Reads our own copies only.
+    if (url.pathname === '/data-status') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who) return json({ok:false, error:'unauthorized'}, 401);
+      return json(await dsStatus(env, who.role === 'admin'));
     }
     // MightPulse cache reads (any logged-in player). Never call upstream.
     if (url.pathname.startsWith('/mp/') && request.method==='GET') {
