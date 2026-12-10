@@ -10173,6 +10173,27 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .dsUse span{display:inline-block;border:1px solid #4a3c2a;border-radius:999px;padding:0 7px;margin:2px 4px 0 0}
 @media (max-width:700px){.dsMore{display:none}}
 @media (max-width:1640px){.dsNt{display:none}.dsNav{padding:7px}}
+/* Admin: MightPulse API calls */
+.apiCard{padding:20px 22px;margin:0 0 22px}
+.apiHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.apiCard h2{margin:0 0 4px;font-size:19px}
+.apiSub{color:#a89a82;margin:0 0 16px;font-size:13px;max-width:75ch}.apiMute{color:#a89a82;font-size:12.5px;font-weight:400}
+.apiTop{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.apiTile{border:1px solid rgba(217,166,72,.16);border-radius:12px;padding:12px 14px;background:rgba(20,15,10,.6)}
+.apiTile small{display:block;color:#a89a82;font-size:12px}.apiTile b{font-size:24px;color:#f0e3c8}.apiTile b span{font-size:13px;color:#a89a82;font-weight:400}
+.apiMeter{height:8px;border-radius:99px;background:#2a2017;margin-top:8px;overflow:hidden}.apiMeter i{display:block;height:100%;background:#3ddc84;border-radius:99px}
+.apiMeter i.a{background:#f2c45a}.apiMeter i.r{background:#ff7070}
+.apiNote{margin:0 0 14px;padding:8px 12px;border-radius:10px;border:1px solid rgba(242,196,90,.3);color:#f2d79a;font-size:12.5px}
+.apiGrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:6px}
+.apiH{font-weight:700;color:#f0e3c8;margin:0 0 8px;font-size:13.5px}
+.apiRow{display:grid;grid-template-columns:170px 1fr 50px;gap:10px;align-items:center;padding:4px 0;font-size:13px}
+.apiBar{height:10px;border-radius:99px;background:#2a2017;overflow:hidden}.apiBar i{display:block;height:100%;border-radius:99px}
+.apiRow em{font-style:normal;text-align:right;color:#f0e3c8;font-weight:600}.apiRow small{display:block;color:#a89a82;font-size:11.5px}
+.apiDays{display:flex;align-items:flex-end;gap:8px;height:130px}
+.apiDay{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#a89a82}
+.apiDay i{width:100%;border-radius:6px 6px 2px 2px;background:#d9a648}.apiDay b{color:#e9dcc4;font-size:11.5px}
+.apiLog{margin-top:18px}.apiLog>div{display:grid;grid-template-columns:80px 180px 1fr 80px;gap:10px;padding:5px 0;border-top:1px solid rgba(217,166,72,.08);color:#c9b99c;font-size:13px}
+.apiLog>div b{color:#f0e3c8;font-weight:600}.apiLog .ok{color:#6fe0a5}.apiLog .bad{color:#ff9a8e}
+@media (max-width:900px){.apiTop{grid-template-columns:1fr 1fr}.apiGrid{grid-template-columns:1fr}.apiLog>div{grid-template-columns:70px 1fr 60px}.apiLog>div span:nth-child(3){grid-column:2/4}}
 </style>
 <script id="mxJS">
 (function(){
@@ -11849,12 +11870,27 @@ function heroGenOf(heroes){
     return { sum: sum, top: top, low: low, picks: picks, bench: hs.filter(function(x){ return picks.indexOf(x) < 0; }), miss: miss };
   }
   var LU = CR.lu = { map: {}, n: 0, loaded: false, loading: false };
+  // The newest full card we hold for a player: Lookup's (same as the Lookup page shows) or Enemy Scout's.
+  function luCard(g){
+    var a = typeof SC2 !== 'undefined' && SC2.cards ? SC2.cards[g] : null, l = typeof LKC !== 'undefined' && LKC[g] && LKC[g].ok ? LKC[g].card : null;
+    a = a && a.heroes && a.heroes.length ? a : null; l = l && l.heroes && l.heroes.length ? l : null;
+    return a && l ? (num(l.at) >= num(a.at) ? l : a) : (l || a);
+  }
   function luGet(g){
     if(!g) return null;
-    var c = typeof SC2 !== 'undefined' && SC2.cards ? SC2.cards[g] : null;
-    if(c && c.heroes && c.heroes.length) return lineupFromCard(c);
+    var c = luCard(g);
+    if(c) return lineupFromCard(c);
     return LU.map[g] || null;
   }
+  // When MightPulse last read this player's heroes in game (null if unknown).
+  CR.luAge = function(g){
+    var c = luCard(g);
+    if(c && c.at) return num(c.at) - num(c.ageS) * 1000;
+    var l = LU.map[g]; return l ? num(l.dt || l.at) || null : null;
+  };
+  function luAgeTxt(g){ var t = CR.luAge(g); if(!t) return 'exact lineup'; var d = Math.floor((Date.now() - t) / 864e5), D = new Date(t);
+    return 'heroes as of ' + D.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][D.getUTCMonth()] + (d >= 1 ? ', ' + d + (d === 1 ? ' day' : ' days') + ' old' : ', today'); }
+  CR.luAgeTxt = luAgeTxt;
   // Callers waiting on the same load are all called back, also when it fails (they then use the fallback).
   function luEnsure(done){
     if(LU.loaded) return;
@@ -11874,7 +11910,8 @@ function heroGenOf(heroes){
   }
   function modelKey(){
     var c = typeof SC2 !== 'undefined' && SC2.cards ? Object.keys(SC2.cards).filter(function(k){ return SC2.cards[k] && SC2.cards[k].heroes; }).length : 0;
-    return LU.n + ':' + c;
+    var l = typeof LKC !== 'undefined' ? Object.keys(LKC).filter(function(k){ return LKC[k] && LKC[k].ok; }).length : 0;
+    return LU.n + ':' + c + ':' + l;
   }
   function model(side){
     if(!side) return null;
@@ -12911,7 +12948,7 @@ function heroGenOf(heroes){
   }
   function raArenaFig(m){
     var p = raPicked(m); if(!p) return '';
-    var cap = '<figcaption class="whCap"><span><b>' + esc(p.n) + '</b>' + (p.t ? ' [' + esc(p.t) + ']' : '') + ' · arena heroes</span><span class="whSmall">' + (p.heroSrc === 'lineup' ? 'exact lineup' : 'not checked yet') + '</span></figcaption>';
+    var cap = '<figcaption class="whCap"><span><b>' + esc(p.n) + '</b>' + (p.t ? ' [' + esc(p.t) + ']' : '') + ' · arena heroes</span><span class="whSmall">' + (p.heroSrc === 'lineup' ? CR.luAgeTxt(p.g) : 'not checked yet') + '</span></figcaption>';
     var cards, foot;
     if(p.heroSrc === 'lineup' && p.lineup){
       var L = p.lineup, k = p.luK || 1, hid = raHid();
@@ -12978,6 +13015,14 @@ function heroGenOf(heroes){
       + '<div class="whActs">' + (isAdm() ? '<button class="bstatBtnGhost" data-ra="scout">Back to Enemy Scout</button>' : '') + '<button class="bstatBtnGhost" data-ra="whale">How whale score works</button><button class="bstatBtnGhost" data-ra="link">Copy link to this page</button></div></div>'
       + (m && m.found.rallyHero && m.rparts ? raHeroFig(m) : '') + '</section>' + raBody();
     whObserve(root);
+    if(m) raLive(raPicked(m));
+  }
+  // The shown player always uses the same live card as Lookup (kept 2 h on the server), then the page redraws.
+  var RA_LIVE = {};
+  function raLive(p){
+    if(!p || !p.g || typeof LKC === 'undefined' || LKC[p.g] || RA_LIVE[p.g]) return;
+    RA_LIVE[p.g] = 1;
+    getJSON('/mp/player?id=' + encodeURIComponent(p.g)).then(function(d){ if(d && d.ok){ LKC[p.g] = d; if(pageOn('rally')) raRender(); } }).catch(function(){});
   }
   function raClick(e){
     var b = e.target.closest && e.target.closest('[data-ra]'); if(!b) return;
@@ -13911,7 +13956,7 @@ function heroGenOf(heroes){
   var H = 3600000;
   var INFO = {
     boards: ['Kingdom boards and roster', 'MightPulse', 26, 48], alliances: ['Alliance info', 'MightPulse', 26, 48],
-    events: ['Alliance event results', 'MightPulse', 26, 48], players: ['Player cards and arena heroes', 'MightPulse', 24, 168],
+    events: ['Alliance event results', 'MightPulse', 26, 48], players: ['Arena heroes', 'MightPulse', 30, 72],
     kvk: ['KvK enemy and us', 'MightPulse', 7, 13], scout: ['Enemy Scout searches', 'MightPulse', 0, 0],
     gift: ['Gift codes', 'Gift runner', 26, 48], live: ['Shared plans', 'This site, live', 0, 0]
   };
@@ -13934,23 +13979,23 @@ function heroGenOf(heroes){
   }
   function next(k, s){
     if(!s) return k === 'kvk' ? 'Runs only during KvK, with an enemy set' : ''; if(s.live) return 'Changes reach everyone at once';
-    if(k === 'players') return 'When someone opens a player';
+    if(k === 'players') return 'Top players re-read once a day, 20 at a time';
     if(k === 'scout') return 'When an admin searches; kept 6 h';
     if(k === 'gift') return 'Next: the daily gift run';
-    return s.next ? 'Next: ' + at(s.next) : 'Next: with the nightly sync';
+    return s.next ? 'Next: ' + at(s.next) + (k === 'boards' ? ', every 6 h' : ', nightly') : 'Next: with the nightly sync';
   }
   function extra(k, s){
     if(!s) return ''; var x = [];
     if(s.err) x.push('Last update failed: ' + s.err);
-    if(k === 'boards' && s.cap && s.at && s.at - s.cap > H) x.push('MightPulse took these numbers ' + at(s.cap));
+    if(k === 'boards' && s.cap) x.push('MightPulse read the game ' + at(s.cap));
     if(k === 'boards' && (s.joined || s.left)) x.push(s.joined + ' joined, ' + s.left + ' left');
-    if(k === 'players' && s.count) x.push(s.count + ' players saved, oldest ' + ago(s.oldest).replace(' ago', ' old'));
+    if(k === 'players' && s.count) x.push(s.count + ' players' + (s.old ? ', ' + s.old + ' older than a day' : '') + ', newest ' + ago(s.newest));
     if(k === 'kvk' && s.kid) x.push('Enemy: K' + s.kid + ', 4 updates a day');
     if(k === 'scout' && s.kid) x.push('Last: K' + s.kid);
     if(k === 'gift' && s.at) x.push(s.codes + ' codes' + (s.fail ? ', ' + s.fail + ' failed' : ''));
     return x.join(' · ');
   }
-  function when(k, s){ return s && s.live ? 'live' : k === 'players' && s && s.at ? 'newest ' + ago(s.at) : ago(s && s.at); }
+  function when(k, s){ return s && s.live ? 'live' : k === 'players' && s && s.at ? 'oldest ' + ago(s.at) : ago(s && s.at); }
   // the line at the top of a page
   function strip(p){
     var ks = PAGE[p] || []; if(!ks.length || !DS.d) return '';
@@ -14007,6 +14052,96 @@ function heroGenOf(heroes){
     setInterval(function(){ if(document.visibilityState === 'visible') DS.load(); }, 5 * 60000);
     setInterval(draw, 60000);
     DS.load();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+
+// ════════ ADMIN: MightPulse API calls ════════
+(function(){
+  var API = window.API = { d: null };
+  var WHY = [['kingdom', 'Kingdom boards', 'every 6 h and nightly', '#5b9bf0'], ['roster', 'Roster sync', 'nightly, one per alliance', '#e0703d'],
+    ['heroes', 'Arena heroes refresh', '20 every half hour, when due', '#3ddc84'], ['cards', 'Lookup and Rally cards', 'when someone opens a player', '#d9a648'],
+    ['scout', 'Enemy Scout', 'admin searches', '#e05a9a'], ['kvk', 'KvK enemy', '4 a day during KvK', '#9a7bf0'], ['events', 'Alliance events', 'nightly', '#4fc1c1'],
+    ['transfers', 'Transfers', 'kingdom compares and transfer list', '#c98a5a'], ['signin', 'New player sign-in', 'first sign-in of a new player', '#8fb3d9'],
+    ['usage', 'Usage check', 'this card, at most once a minute', '#8a7d68'], ['other', 'Other', '', '#6b6050']];
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fmt(n){ return Number(n || 0).toLocaleString('en-US'); }
+  function adm(){ return typeof isAdmin === 'function' && isAdmin(); }
+  function dayKey(t){ return new Date(t).toISOString().slice(0, 10); }
+  function dayLbl(k){ var p = k.split('-'); return Number(p[2]) + ' ' + MON[Number(p[1]) - 1]; }
+  function hm(t){ var d = new Date(t); return [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()].map(function(x){ return String(x).padStart(2, '0'); }).join(':'); }
+  function whyOf(k){ return WHY.filter(function(w){ return w[0] === k; })[0] || [k, k, '', '#6b6050']; }
+  // A player id or kingdom in the log, with the player's name when we know it.
+  function who(w){
+    var m = /^P([0-9]+)$/.exec(w || '');
+    if(m){ var n = '';
+      if(typeof LK !== 'undefined' && LK.players){ var p = LK.players.filter(function(x){ return String(x.id) === m[1]; })[0]; if(p) n = p.name; }
+      if(!n && typeof WH !== 'undefined' && WH.data && WH.data.boards) WH.data.boards.some(function(b){ return (b.rows || []).some(function(r){ if(String(r.g) === m[1]){ n = r.n; return true; } }); });
+      return 'Player ' + m[1] + (n ? ' (' + n + ')' : ''); }
+    m = /^K([0-9]+)(?: (.+))?$/.exec(w || ''); if(m) return 'Kingdom ' + m[1] + (m[2] ? ', alliance ' + m[2] : '');
+    return w || '';
+  }
+  function tiles(d, today){
+    var u = d.usage || {}, dl = u.daily || null, mn = u.minute || null, ours = (d.days[today] || {}).n || 0;
+    var used = dl ? dl.used : ours, lim = dl ? dl.limit : 5000, left = dl ? dl.remaining : lim - ours;
+    var minute = mn ? mn.used : d.log.filter(function(l){ return d.now - l.at < 60000; }).length;
+    var week = Object.keys(d.days).sort().slice(-7).reduce(function(s, k){ return s + (d.days[k].n || 0); }, 0);
+    var pct = Math.min(100, used / (lim || 1) * 100);
+    return '<div class="apiTop"><div class="apiTile"><small>Used today' + (dl ? ' (MightPulse)' : ' (our count)') + '</small><b>' + fmt(used) + ' <span>of ' + fmt(lim) + '</span></b><div class="apiMeter"><i class="' + (pct > 80 ? 'r' : pct > 50 ? 'a' : '') + '" style="width:' + Math.max(1, pct) + '%"></i></div></div>'
+      + '<div class="apiTile"><small>Left today</small><b>' + fmt(left) + '</b></div>'
+      + '<div class="apiTile"><small>This minute</small><b>' + fmt(minute) + ' <span>of ' + fmt(mn ? mn.limit : 60) + '</span></b></div>'
+      + '<div class="apiTile"><small>Last 7 days</small><b>' + fmt(week) + '</b></div></div>';
+  }
+  function note(d, today){
+    var u = d.usage || {}, ours = (d.days[today] || {}).n || 0, fail = (d.days[today] || {}).fail || 0, x = [];
+    if(u.error) x.push('MightPulse did not answer the usage check (' + esc(u.error) + '), so the top numbers are our own count.');
+    else if(u.daily && u.daily.used > ours + 2) x.push('MightPulse counts ' + fmt(u.daily.used - ours) + ' more calls today than the site made. Something else uses the same key, or the count started after midnight.');
+    if(fail) x.push(fmt(fail) + ' calls failed today.');
+    return x.length ? '<p class="apiNote">' + x.join(' ') + '</p>' : '';
+  }
+  function byWhy(d, today){
+    var c = (d.days[today] || {}).c || {}, keys = WHY.map(function(w){ return w[0]; }).filter(function(k){ return c[k] || ['kingdom', 'roster', 'heroes', 'cards', 'scout', 'kvk', 'events'].indexOf(k) >= 0; });
+    Object.keys(c).forEach(function(k){ if(keys.indexOf(k) < 0) keys.push(k); });
+    var mx = Math.max.apply(null, keys.map(function(k){ return c[k] || 0; }).concat([1]));
+    return keys.map(function(k){ var w = whyOf(k), v = c[k] || 0;
+      return '<div class="apiRow"><div>' + esc(w[1]) + (w[2] ? '<small>' + esc(w[2]) + '</small>' : '') + '</div><div class="apiBar"><i style="width:' + (v ? Math.max(2, v / mx * 100) : 0) + '%;background:' + w[3] + '"></i></div><em>' + fmt(v) + '</em></div>'; }).join('');
+  }
+  function perDay(d){
+    var ks = [], t = d.now; for(var i = 6; i >= 0; i--) ks.push(dayKey(t - i * 864e5));
+    var mx = Math.max.apply(null, ks.map(function(k){ return (d.days[k] || {}).n || 0; }).concat([1]));
+    return '<div class="apiDays">' + ks.map(function(k){ var v = (d.days[k] || {}).n || 0;
+      return '<div class="apiDay" title="' + fmt(v) + ' calls on ' + dayLbl(k) + '"><b>' + fmt(v) + '</b><i style="height:' + Math.max(2, v / mx * 90) + 'px"></i>' + dayLbl(k) + '</div>'; }).join('') + '</div>';
+  }
+  function log(d){
+    if(!d.log.length) return '<p class="apiMute">No calls counted yet. Counting started with this version of the site.</p>';
+    return d.log.slice(0, 12).map(function(l){ var ok = l.st >= 200 && l.st < 300;
+      return '<div><span>' + hm(l.at) + '</span><b>' + esc(whyOf(l.why)[1]) + '</b><span>' + esc(who(l.what)) + '</span><span class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'ok' : l.st === 429 ? 'too many' : l.st ? 'error ' + l.st : 'failed') + '</span></div>'; }).join('');
+  }
+  function draw(){
+    var c = $('mpCalls'); if(!c) return; var d = API.d;
+    if(!d){ c.innerHTML = '<div class="bstatCardT">MightPulse API calls</div><p class="apiMute">Loading...</p>'; return; }
+    if(!d.ok){ c.innerHTML = '<div class="bstatCardT">MightPulse API calls</div><p class="apiMute">Could not load: ' + esc(d.error || 'error') + '</p>'; return; }
+    var today = dayKey(d.now);
+    c.innerHTML = '<div class="apiHead"><div><h2>MightPulse API calls</h2><p class="apiSub">Every call the site makes to MightPulse, counted by the site. Used today, left and this minute come from MightPulse itself. Days reset at 00:00 UTC.</p></div><button class="bstatBtnGhost" data-api="refresh">Refresh</button></div>'
+      + tiles(d, today) + note(d, today)
+      + '<div class="apiGrid"><div><p class="apiH">Today by what used them</p>' + byWhy(d, today) + '</div><div><p class="apiH">Calls per day</p>' + perDay(d) + '</div></div>'
+      + '<div class="apiLog"><p class="apiH">Latest calls <span class="apiMute">times in UTC</span></p>' + log(d) + '</div>';
+  }
+  API.load = function(fresh){
+    if(!adm()) return; place(); draw();
+    fetch('/mp/calls' + (fresh ? '?fresh=1' : ''), { headers: stateHeaders({}) }).then(function(r){ return r.json(); }).then(function(d){ API.d = d; draw(); })
+      .catch(function(e){ API.d = { ok: false, error: e.message }; draw(); });
+  };
+  function place(){
+    var pg = $('page-admin'); if(!pg || $('mpCalls')) return;
+    var c = document.createElement('section'); c.id = 'mpCalls'; c.className = 'bstatCard apiCard';
+    var at = $('kvkDates') || $('admTabs'); if(at) at.parentNode.insertBefore(c, at); else pg.appendChild(c);
+    c.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-api]'); if(b) API.load(true); });
+  }
+  function install(){
+    var o = window.showPageDirect; if(typeof o === 'function') window.showPageDirect = function(p){ var r = o.apply(this, arguments); if(p === 'admin' || p === 'roster') API.load(false); return r; };
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
@@ -14709,11 +14844,35 @@ function mpPlayer(m, tag){
     avatar: (typeof m.avatar_url === 'string' && /^https:/.test(m.avatar_url)) ? m.avatar_url : null
   };
 }
-async function mpGet(env, path){
-  const res = await fetch(MP_API + path, { headers: { 'X-Api-Key': env.MIGHTPULSE_KEY, 'Accept': 'application/json' } });
-  if (res.status === 429) throw new Error('rate-limited');
-  if (!res.ok) throw new Error('http-' + res.status);
-  return res.json();
+async function mpGet(env, path, why){
+  let st = 0;
+  try {
+    const res = await fetch(MP_API + path, { headers: { 'X-Api-Key': env.MIGHTPULSE_KEY, 'Accept': 'application/json' } });
+    st = res.status;
+    if (res.status === 429) throw new Error('rate-limited');
+    if (!res.ok) throw new Error('http-' + res.status);
+    return await res.json();
+  } finally { await mpCount(env, why || mpWhy(path), path, st); }
+}
+// What a call was for, from its path, when the caller did not say.
+function mpWhy(p){
+  const k = '/kingdoms/' + ROSTER_KID, a = '/alliances/' + ROSTER_KID + '/';
+  if (p.indexOf('/players/') === 0) return 'cards';
+  if (p.indexOf(k + '/event') === 0) return 'events';
+  if (p === k || p.indexOf(k + '?') === 0 || p.indexOf(k + '/') === 0) return 'kingdom';
+  if (p.indexOf(a) === 0) return 'roster';
+  if (p.indexOf('/kingdoms/') === 0 || p.indexOf('/alliances/') === 0) return 'scout';
+  if (p.indexOf('/usage') === 0) return 'usage';
+  return 'other';
+}
+function mpWhat(p){
+  let m = p.match(/^[/]players[/]([0-9]+)/); if (m) return 'P' + m[1];
+  m = p.match(/^[/]alliances[/]([0-9]+)[/]([^/?]+)/); if (m) return 'K' + m[1] + ' ' + decodeURIComponent(m[2]);
+  m = p.match(/^[/]kingdoms[/]([0-9]+)/); if (m) return 'K' + m[1];
+  return p.split('?')[0].slice(0, 40);
+}
+async function mpCount(env, why, path, st){
+  try { await kingdomStub(env).fetch('https://kingdom/mpcount', { method:'POST', body: JSON.stringify({ why: why, what: mpWhat(path), st: st }) }); } catch(e){}
 }
 // The kingdom's alliances, strongest first. Tries the kingdom boards, then the
 // alliance leaderboard; whichever answers with alliance-shaped rows wins.
@@ -14752,7 +14911,7 @@ async function mpRoster(env, tag){
 }
 async function mpLookup(env, pid){
   // wait=10: a never-seen player is looked up in the game during the call (202 pending if slower).
-  const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base&wait=10');
+  const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base&wait=10', 'signin');
   if (d && d.pending) { const e = new Error('pending'); e.pending = true; throw e; }
   const p = (d && (d.player || d.data)) || d;
   const base = (p && p.base) ? Object.assign({}, p, p.base) : p;
@@ -14871,10 +15030,10 @@ function mpIcon(v){
 function mpImg(o){ return o && typeof o === 'object' ? (mpIcon(o.icon) || mpIcon(o.image_url) || mpIcon(o.icon_url) || null) : null; }
 function mpEquipIcon(id){ return /^[0-9]{4,10}$/.test(String(id == null ? '' : id)) ? 'https://mightpulse.com/assets/icons/equipment_icon_' + id + '.png' : null; }
 // Full player card, on demand (rally leader+, or your own), cached 2 h. v2 = MightPulse player-page layout.
-async function mpPlayerCard(env, pid){
+async function mpPlayerCard(env, pid, why){
   const cached = await kvJson(env, MPC.player + pid);
   if (cached && cached.v === 2){ const l = await kvJson(env, MP_LINEUPS), o = l && l[String(pid)]; if (!o || !(o.h || []).some(function(x){ return x[6]; })) await mpLineupSave(env, pid, cached); return cached; }
-  const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base,heroes,ranks,gov_gear,troops');
+  const d = await mpGet(env, '/players/' + encodeURIComponent(pid) + '?include=base,heroes,ranks,gov_gear,troops', why || 'cards');
   const p = d.player || {}, al = p.alliance || {}, rk = d.ranks || {}, tr = d.troops || (d.player && d.player.troops) || null;
   const T = function(t){ return t ? { tier: t.tier || null, tg: t.truegold ? (t.truegold_level || 0) : null } : null; };
   const card = {
@@ -14917,7 +15076,8 @@ async function mpLineupSave(env, pid, card){
     if (!hs.length) return;
     const all = (await kvJson(env, MP_LINEUPS)) || {}, now = Date.now();
     const tr = card.troops || null, tg = function(x){ return x && x.tg != null ? Number(x.tg) : null; };
-    all[String(pid)] = { at: now, h: hs, tr: tr ? [tg(tr.inf), tg(tr.cav), tg(tr.arc)] : null };
+    // at = when we fetched it; dt = when MightPulse last read the player in game (its copy can be older)
+    all[String(pid)] = { at: now, dt: (Number(card.at) || now) - (Number(card.ageS) || 0) * 1000, h: hs, tr: tr ? [tg(tr.inf), tg(tr.cav), tg(tr.arc)] : null };
     Object.keys(all).forEach(function(k){ if (now - (all[k].at || 0) > 7 * 864e5) delete all[k]; });
     await kvPutJson(env, MP_LINEUPS, all);
   } catch(e) {}
@@ -14926,28 +15086,59 @@ async function mpLineupSave(env, pid, card){
 
 // ── Enemy Scout: any kingdom from MightPulse, kept 6 h so repeat views are free ──
 const SCOUT_TTL = 21600;
+const MP_USAGE_KEY = 'mp_usage';
 // ── Data freshness ──
-function dsTime(v){ const t = typeof v === 'number' ? v : Date.parse(v || ''); return isFinite(t) && t > 0 ? t : null; }
+function dsTime(v){ let t = typeof v === 'number' ? v : Number(v) || Date.parse(v || ''); if (isFinite(t) && t > 0 && t < 1e12) t *= 1000; return isFinite(t) && t > 0 ? t : null; }
+function dsNext6(at){ if (!at) return null; const slot = 1800000; return Math.max(Math.ceil((at + KD_EVERY) / slot) * slot, Math.ceil(Date.now() / slot) * slot); }
 function dsNightly(at){ if (!at) return null; const due = at + ROSTER_SYNC_MS, slot = 1800000; return Math.max(Math.ceil(due / slot) * slot, Math.ceil(Date.now() / slot) * slot); }
 async function dsStatus(env, admin){
   const meta = await (await kingdomStub(env).fetch('https://kingdom/r/meta')).json().catch(function(){ return null; });
   const b = await kvJson(env, MPC.boards), al = await kvJson(env, MPC.alliances), ev = await kvJson(env, MPC.events);
   const lu = (await kvJson(env, MP_LINEUPS)) || {}, sr = (await kvJson(env, SCOUT_RECENT)) || [], ke = await kvJson(env, KE_KEY);
   const caps = ((b && b.boards) || []).map(function(x){ return dsTime(x.at); }).filter(Boolean);
-  const lts = Object.keys(lu).map(function(k){ return lu[k] && lu[k].at; }).filter(Boolean);
+  const lts = Object.keys(lu).map(function(k){ return lu[k] && (lu[k].dt || lu[k].at); }).filter(Boolean), old = lts.filter(function(t){ return Date.now() - t > 864e5; }).length;
   const ls = (meta && meta.lastSync) || {}, rAt = (meta && meta.syncedAt) || null, win = keWindow(Date.now());
   const keOn = !!(ke && win.open && ke.day1 === win.day1 && ke.last);
   const out = { ok:true, now: Date.now(), src: {
-    boards: { at: (b && b.at) || rAt, next: dsNightly(rAt), err: ls.error || null, cap: caps.length ? Math.min.apply(null, caps) : null, joined: ls.joined || 0, left: ls.left || 0 },
+    boards: { at: (b && b.at) || rAt, next: dsNext6((b && b.at) || rAt), err: ls.error || null, cap: caps.length ? Math.min.apply(null, caps) : null, joined: ls.joined || 0, left: ls.left || 0 },
     alliances: { at: (al && al.at) || null, next: dsNightly(rAt) },
     events: { at: (ev && ev.at) || null, next: dsNightly(rAt) },
-    players: { at: lts.length ? Math.max.apply(null, lts) : null, oldest: lts.length ? Math.min.apply(null, lts) : null, count: lts.length },
+    players: { at: lts.length ? Math.min.apply(null, lts) : null, newest: lts.length ? Math.max.apply(null, lts) : null, count: lts.length, old: old },
     scout: { at: sr.length ? sr[0].at : null, kid: sr.length ? sr[0].kid : null },
     kvk: keOn ? { at: ke.last.at, next: keNext(ke.last, Date.now(), win), kid: ke.kid, err: ke.err ? ke.err.msg : null } : null
   } };
   if (admin){ const g = await kvJson(env, GIFT_LOG_KEY); const g0 = Array.isArray(g) && g[0];
     out.src.gift = { at: g0 ? dsTime(g0.time) : null, codes: g0 && Array.isArray(g0.codes) ? g0.codes.length : 0, fail: g0 ? g0.fail || 0 : 0 }; }
   return out;
+}
+// Cron: kingdom boards every 6 h (1 call), and arena heroes of the top players re-read once a day, 20 per run.
+const KD_EVERY = 6 * 3600000, LU_STALE = 20 * 3600000, LU_BATCH = 20, LU_TRIED = 'mp_lineups_tried';
+async function kdRefreshIfDue(env){
+  if (!env.MIGHTPULSE_KEY) return;
+  const b = await kvJson(env, MPC.boards);
+  if (b && b.at && Date.now() - b.at < KD_EVERY - 300000) return;
+  await mpRefreshKingdom(env);
+}
+function luWanted(b){
+  const ids = {};
+  ((b && b.boards) || []).filter(function(x){ return x.kind === 'player' && /personal_power|hero_total|single_hero/.test(x.key); })
+    .forEach(function(x){ (x.rows || []).forEach(function(r){ if (r.g) ids[String(r.g)] = 1; }); });
+  return ids;
+}
+async function luRefreshTick(env){
+  if (!env.MIGHTPULSE_KEY) return;
+  const now = Date.now(), all = (await kvJson(env, MP_LINEUPS)) || {}, tried = (await kvJson(env, LU_TRIED)) || {};
+  const ids = luWanted(await kvJson(env, MPC.boards)); Object.keys(all).forEach(function(k){ ids[k] = 1; });
+  const due = Object.keys(ids).map(function(k){ return [k, Math.max((all[k] && all[k].at) || 0, tried[k] || 0)]; })
+    .filter(function(x){ return now - x[1] > LU_STALE; }).sort(function(a, c){ return a[1] - c[1]; }).slice(0, LU_BATCH);
+  if (!due.length) return;
+  for (const x of due){
+    tried[x[0]] = now;
+    try { await env.SVS_KV.delete(MPC.player + x[0]); await mpPlayerCard(env, x[0], 'heroes'); }
+    catch(e){ if (/429|limit/i.test(e.message || '')) break; }
+  }
+  Object.keys(tried).forEach(function(k){ if (now - tried[k] > 2 * 864e5) delete tried[k]; });
+  await kvPutJson(env, LU_TRIED, tried);
 }
 // ── Feedback and the site's maker ──
 const FB_KEY = 'feedback_v1', FB_MAX = 500, MADE_BY_PID = '158134757';
@@ -14973,7 +15164,7 @@ function keWindow(now){
 function keNext(rec, now, win){ const n = (Math.floor(now / KE_SLOT) + 1) * KE_SLOT; return n < win.to ? n : null; }
 // Both kingdoms: their overview and top 100 boards (1 call each). Ours also refreshes the nightly cache.
 async function keSnap(env, kid){
-  const d = await mpGet(env, '/kingdoms/' + kid + '?include=boards&limit=100');
+  const d = await mpGet(env, '/kingdoms/' + kid + '?include=boards&limit=100', 'kvk');
   const enemy = { at: Date.now(), kid: Number(kid), overview: mpOverview(d.kingdom || {}), boards: (Array.isArray(d.boards) ? d.boards : []).map(mpTrimBoard) };
   await kvPutJson(env, 'mp_scout_k_' + kid, enemy, SCOUT_TTL);
   try { await mpRefreshKingdom(env); } catch(e){}
@@ -14999,7 +15190,7 @@ async function trKingdom(env, kid){
   let data = await kvJson(env, key);
   const cached = !!data;
   if (!data){
-    const d = await mpGet(env, '/kingdoms/' + kid + '?include=boards&limit=100');
+    const d = await mpGet(env, '/kingdoms/' + kid + '?include=boards&limit=100', 'transfers');
     data = { at: Date.now(), kid: Number(kid), overview: mpOverview(d.kingdom || {}), boards: (Array.isArray(d.boards) ? d.boards : []).map(mpTrimBoard) };
     await kvPutJson(env, key, data, SCOUT_TTL);
   }
@@ -15507,6 +15698,22 @@ export class KingdomState {
       // truth so it re-syncs immediately rather than waiting for the next poll.
       if (conflict) out.state = this.scope(this.snapshot(), writerView || await this.viewOf(pid, role));
       return json(out);
+    }
+
+    // MightPulse call counter (one storage object; requests run one at a time, so counts are exact).
+    if (url.pathname === '/mpcount'){
+      const S = this.ctx.storage, c = (await S.get('mpc')) || { days: {}, log: [] };
+      if (request.method === 'POST'){
+        let b = {}; try { b = await request.json(); } catch(e){}
+        const now = Date.now(), day = new Date(now).toISOString().slice(0, 10), why = String(b.why || 'other').slice(0, 20);
+        const D = c.days[day] || (c.days[day] = { n: 0, c: {}, fail: 0 });
+        D.n++; D.c[why] = (D.c[why] || 0) + 1; const ok = Number(b.st) >= 200 && Number(b.st) < 300; if (!ok) D.fail++;
+        c.log.unshift({ at: now, why: why, what: String(b.what || '').slice(0, 60), st: Number(b.st) || 0 }); c.log = c.log.slice(0, 80);
+        Object.keys(c.days).sort().slice(0, -14).forEach(function(k){ delete c.days[k]; });
+        await S.put('mpc', c);
+        return json({ ok:true });
+      }
+      return json({ ok:true, days: c.days, log: c.log });
     }
 
     if (url.pathname === '/automation'){
@@ -16193,7 +16400,7 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         const by = { pid: String(who.pid), name: (me.ok && me.player.name) || String(who.pid) };
         if (b.op === 'add') {
           if (!env.MIGHTPULSE_KEY) return json({ok:false, error:'MIGHTPULSE_KEY secret not set'});
-          let card; try { card = await mpPlayerCard(env, id); } catch(e){ return json({ok:false, error: e.message}); }
+          let card; try { card = await mpPlayerCard(env, id, 'transfers'); } catch(e){ return json({ok:false, error: e.message}); }
           if (!card || !card.base || !card.base.name) return json({ok:false, error:'player-not-found'});
           return trDo(env, { op:'add', id: id, by: by, p: trFromCard(card) });
         }
@@ -16283,6 +16490,18 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       const who = await verifyTokenFull(env, bearer(request));
       if (!who) return json({ok:false, error:'unauthorized'}, 401);
       return json(await dsStatus(env, who.role === 'admin'));
+    }
+    // Admin: MightPulse calls made by the site, by purpose and day, next to MightPulse's own usage count.
+    if (url.pathname === '/mp/calls') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who || who.role !== 'admin') return json({ok:false, error:'admin-required'}, 403);
+      const c = await (await kingdomStub(env).fetch('https://kingdom/mpcount')).json();
+      let u = await kvJson(env, MP_USAGE_KEY);
+      if ((!u || Date.now() - u.at > 60000 || url.searchParams.get('fresh')) && env.MIGHTPULSE_KEY){
+        try { const d = await mpGet(env, '/usage', 'usage'); u = { at: Date.now(), daily: d.daily || null, minute: d.minute || null }; await kvPutJson(env, MP_USAGE_KEY, u, 3600); }
+        catch(e){ u = { at: Date.now(), error: e.message }; }
+      }
+      return json({ ok:true, now: Date.now(), days: c.days || {}, log: c.log || [], usage: u || null });
     }
     // MightPulse cache reads (any logged-in player). Never call upstream.
     if (url.pathname.startsWith('/mp/') && request.method==='GET') {
@@ -16446,7 +16665,9 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
     // connections from Cloudflare Worker IPs (fetch throws before any HTTP
     // response), so redeeming is done by the GitHub Actions runner, which calls
     // /gift-players and /gift-report. Minister automation still runs here.
-    ctx.waitUntil(syncRosterIfDue(env).catch(function(e){ console.error('roster sync failed:', e && e.message); }));
+    ctx.waitUntil(syncRosterIfDue(env).catch(function(e){ console.error('roster sync failed:', e && e.message); })
+      .then(function(){ return kdRefreshIfDue(env); }).catch(function(e){ console.error('kingdom refresh failed:', e && e.message); })
+      .then(function(){ return luRefreshTick(env); }).catch(function(e){ console.error('lineup refresh failed:', e && e.message); }));
     ctx.waitUntil(kingdomStub(env).fetch('https://kingdom/automation', {method:'POST'})
       .catch(function(e){ console.error('ms automation failed:', e && e.message); }));
   }
