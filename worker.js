@@ -10078,8 +10078,12 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .trBy{font-size:13.5px}
 .trX{border:0;background:none;color:var(--text3);cursor:pointer;font-size:18px;padding:4px 8px;border-radius:6px;min-height:32px}
 .trX:hover{color:#ff7a66;background:rgba(224,83,61,.1)}.trX.arm{font-size:12.5px;font-weight:800;color:#ff7a66;border:1px solid #e0533d}
-#trTabList{color:#1a1206!important;background:linear-gradient(110deg,#b8842a 0%,#f0c56b 30%,#fff1c4 45%,#f0c56b 60%,#b8842a 100%)!important;background-size:250% 100%!important;animation:trShine 2.6s linear infinite;box-shadow:0 0 0 1px #f0c56b,0 0 14px rgba(240,197,107,.45)}
-#trTabList.on{box-shadow:0 0 0 2px #fff1c4,0 0 20px rgba(240,197,107,.7)}
+/* The section you are in is solid gold; the other is a quiet outline */
+#trTabCmp,#trTabList{background:transparent!important;color:var(--rvTx2,#a5947a)!important;box-shadow:inset 0 0 0 1px rgba(217,166,72,.18)!important;animation:none}
+#trTabCmp:hover,#trTabList:hover{color:#f3e7cf!important}
+#trTabCmp.on,#trTabList.on{color:#1a1206!important;font-weight:800;background:linear-gradient(110deg,#b8842a 0%,#f0c56b 30%,#fff1c4 45%,#f0c56b 60%,#b8842a 100%)!important;background-size:250% 100%!important;animation:trShine 2.6s linear infinite;box-shadow:0 0 0 2px #fff1c4,0 0 18px rgba(240,197,107,.55)!important}
+#trTabCmp.on::before,#trTabList.on::before{content:'';width:7px;height:7px;border-radius:50%;background:#1a1206;flex:none}
+@media (prefers-reduced-motion:reduce){#trTabCmp.on,#trTabList.on{animation:none}}
 @keyframes trShine{from{background-position:120% 0}to{background-position:-130% 0}}
 @media (prefers-reduced-motion:reduce){#trTabList{animation:none}}
 .trView{margin:0 0 6px}
@@ -10152,6 +10156,13 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .fbCard p.good span{color:#6fe0a5}.fbCard p.bad span{color:#ff9a8e}
 .bstatBtnGhost.warn{border-color:#e0533d;color:#ffb3a8}
 @media (max-width:700px){.fbTwo{grid-template-columns:1fr}.fbPage{padding:0 14px 40px}}
+.fbAnon{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;font-size:13.5px;color:#e9dcc4;cursor:pointer}.fbAnon input{width:16px;height:16px;accent-color:#d9a648}
+.siteFoot{max-width:1240px;margin:28px auto 0;padding:16px 32px 34px;border-top:1px solid rgba(217,166,72,.14);color:#8f8170;font-size:12.5px;line-height:1.55}
+.siteFoot p{margin:0 0 6px;max-width:110ch}.siteFoot b{color:#d9a648;font-weight:700}
+#page-landing .siteFoot{padding:16px 4px 0;margin-top:24px}
+@media (max-width:700px){.siteFoot{padding:14px 14px 28px}}
+#page-landing .siteFoot{padding:16px 24px 20px}
+.siteFoot[hidden]{display:none}
 /* Data freshness */
 .dsDot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:#6b6050}
 .dsDot.g{background:#3ddc84}.dsDot.a{background:#f2c45a}.dsDot.r{background:#ff7070}
@@ -10173,6 +10184,14 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .dsUse span{display:inline-block;border:1px solid #4a3c2a;border-radius:999px;padding:0 7px;margin:2px 4px 0 0}
 @media (max-width:700px){.dsMore{display:none}}
 @media (max-width:1640px){.dsNt{display:none}.dsNav{padding:7px}}
+/* right-hand group (Data, KvK, clock, profile) sits at the far right */
+#mainNav #dsNav{margin-left:auto}
+#mainNav #syncStatusNav{margin-left:0!important}
+#mainNav #kvkTimer{margin-left:0!important}
+@media (max-width:1760px){.mbT{display:none}.madeBy{padding:3px}}
+@media (max-width:1560px){.nav > .tab{padding:0 9px}.navSep{margin:0 3px}}
+@media (max-width:1680px){.navGroup{display:none}}
+@media (max-width:1440px){.nav > .tab{padding:0 6px;font-size:13px}#kvkLabel{display:none}.nav-logo{margin-right:8px}#mainNav #kvkTimer{margin-right:6px!important;padding:4px 9px!important}.utc-clock{font-size:13px!important;margin-right:6px}}
 /* Admin: MightPulse API calls */
 .apiCard{padding:20px 22px;margin:0 0 22px}
 .apiHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.apiCard h2{margin:0 0 4px;font-size:19px}
@@ -10475,7 +10494,7 @@ function heroGenOf(heroes){
     TR.tab = t === 'list' ? 'list' : 'cmp';
     $('trCmp').hidden = TR.tab !== 'cmp'; $('trList').hidden = TR.tab !== 'list';
     [['trTabCmp', 'cmp'], ['trTabList', 'list']].forEach(function(x){ var b = $(x[0]); if(b){ b.classList.toggle('on', x[1] === TR.tab); b.setAttribute('aria-pressed', String(x[1] === TR.tab)); } });
-    $('trH1').textContent = TR.tab === 'cmp' ? 'Transfers' : 'Our transfer list';
+    $('trH1').textContent = TR.tab === 'cmp' ? 'Compare kingdoms' : 'Our transfer list';
     $('trLede').textContent = TR.tab === 'cmp' ? 'Compare a range of kingdoms from their MightPulse top 100.' : 'Players who would like to join Kingdom 1057. Add them by player ID and track where each one stands.';
     if(TR.tab === 'list') loadList();
   };
@@ -13895,10 +13914,11 @@ function heroGenOf(heroes){
     return '<div class="bstatCard fbForm"><label class="fbL"><span>Which part of the site?</span><select id="fbPage">' + PAGES.map(function(p){ return '<option>' + esc(p) + '</option>'; }).join('') + '</select></label>'
       + '<div class="fbTwo"><label class="fbL good"><span>What do you like?</span><textarea id="fbLike" rows="5" maxlength="1500" placeholder="For example: the Launch clock keeps our rallies on time"></textarea></label>'
       + '<label class="fbL bad"><span>What do you not like, or would you change?</span><textarea id="fbDis" rows="5" maxlength="1500" placeholder="For example: hard to find my minister spot on my phone"></textarea></label></div>'
-      + '<div class="fbRow"><button class="bstatBtnPrimary" data-fb="send" id="fbSend">Send feedback</button><span class="fbMsg" id="fbMsg">' + (FB.sent ? 'Thank you. Olaf reads every message.' : 'Olaf reads every message. Your name goes with it.') + '</span></div></div>';
+      + '<label class="fbAnon"><input type="checkbox" id="fbAnon"> Send without my name</label>'
+      + '<div class="fbRow"><button class="bstatBtnPrimary" data-fb="send" id="fbSend">Send feedback</button><span class="fbMsg" id="fbMsg">' + (FB.sent ? 'Thank you. Olaf reads every message.' : 'Olaf reads every message. Tick the box to leave your name out.') + '</span></div></div>';
   }
   function card(f, adm){
-    return '<article class="fbCard' + (f.done ? ' done' : '') + '"><header><b>' + esc(f.name) + '</b>' + (f.tag ? ' <small>[' + esc(f.tag) + ']</small>' : '') + '<span class="fbPg">' + esc(f.page || 'General') + '</span><time>' + esc(when(f.at)) + '</time>'
+    return '<article class="fbCard' + (f.done ? ' done' : '') + '"><header><b>' + esc(f.anon ? 'Anonymous' : f.name) + '</b>' + (f.anon && !adm ? ' <small>(your name is hidden)</small>' : '') + (!f.anon && f.tag ? ' <small>[' + esc(f.tag) + ']</small>' : '') + '<span class="fbPg">' + esc(f.page || 'General') + '</span><time>' + esc(when(f.at)) + '</time>'
       + (f.done ? '<span class="fbDone">Done</span>' : '') + '</header>'
       + (f.like ? '<p class="good"><span>Likes</span>' + esc(f.like) + '</p>' : '') + (f.dislike ? '<p class="bad"><span>Does not like</span>' + esc(f.dislike) + '</p>' : '')
       + (adm ? '<div class="fbRow"><button class="bstatBtnGhost" data-fb="done" data-id="' + esc(f.id) + '" data-v="' + (f.done ? '0' : '1') + '">' + (f.done ? 'Mark as open' : 'Mark as done') + '</button>'
@@ -13915,9 +13935,9 @@ function heroGenOf(heroes){
   }
   function render(keep){
     var root = $('fbRoot'); if(!root) return;
-    var like = $('fbLike'), dis = $('fbDis'), pg = $('fbPage'), v = keep && like ? [like.value, dis.value, pg.value] : null;
+    var like = $('fbLike'), dis = $('fbDis'), pg = $('fbPage'), an = $('fbAnon'), v = keep && like ? [like.value, dis.value, pg.value, an.checked] : null;
     root.innerHTML = '<div class="lkHead"><div><h1 class="lkTitle">Feedback</h1><p class="rvLede">Tell Olaf what you like about the site and what you would change. Every message is read.</p></div></div>' + form() + '<div id="fbList">' + list() + '</div>';
-    if(v){ $('fbLike').value = v[0]; $('fbDis').value = v[1]; $('fbPage').value = v[2]; }
+    if(v){ $('fbLike').value = v[0]; $('fbDis').value = v[1]; $('fbPage').value = v[2]; $('fbAnon').checked = v[3]; }
   }
   function drawList(){ var l = $('fbList'); if(l) l.innerHTML = list(); else render(true); }
   FB.open = function(){ render(); get('/feedback').then(function(d){ if(d && d.ok){ FB.d = d; drawList(); } }).catch(function(){}); };
@@ -13925,7 +13945,7 @@ function heroGenOf(heroes){
     var like = $('fbLike').value.trim(), dis = $('fbDis').value.trim(), m = $('fbMsg'), b = $('fbSend');
     if(!like && !dis){ m.textContent = 'Write what you like or what you do not like first.'; m.className = 'fbMsg err'; return; }
     b.disabled = true; m.className = 'fbMsg'; m.textContent = 'Sending...';
-    get('/feedback', { method: 'POST', body: JSON.stringify({ op: 'send', like: like, dislike: dis, page: $('fbPage').value }) }).then(function(d){
+    get('/feedback', { method: 'POST', body: JSON.stringify({ op: 'send', like: like, dislike: dis, page: $('fbPage').value, anon: $('fbAnon').checked }) }).then(function(d){
       b.disabled = false;
       if(!d || !d.ok){ m.className = 'fbMsg err'; m.textContent = (d && d.error) || 'Could not send. Try again.'; return; }
       FB.sent = true; $('fbLike').value = ''; $('fbDis').value = '';
@@ -13935,8 +13955,21 @@ function heroGenOf(heroes){
     }).catch(function(e){ b.disabled = false; m.className = 'fbMsg err'; m.textContent = 'Could not send: ' + e.message; });
   }
   function act(op, id, val){ get('/feedback', { method: 'POST', body: JSON.stringify({ op: op, id: id, done: val }) }).then(function(d){ if(d && d.ok){ FB.d = d; FB.del = null; drawList(); } }); }
+  // ── fan-made disclaimer: under every page and on the sign-in page ──
+  var NOTE = 'Kingdom 1057 is a fan-made site, made by Olaf for the players of Kingdom 1057. It is not affiliated with, endorsed or sponsored by Kingshot or Century Games. Game names and pictures belong to their owners.';
+  var DATA = 'Player and kingdom data come from MightPulse through its free API, so it has limits: we can only ask a set number of times a day, numbers update a few times a day at most, and some can be hours or days behind the game or missing.';
+  function foot(id){ var f = document.createElement('footer'); f.className = 'siteFoot'; if(id) f.id = id;
+    f.innerHTML = '<p><b>Fan-made by Olaf.</b> ' + esc(NOTE.replace('Kingdom 1057 is a fan-made site, made by Olaf for the players of Kingdom 1057. ', 'Made for the players of Kingdom 1057. ')) + '</p><p>' + esc(DATA) + '</p>'; return f; }
+  function disclaimer(){
+    var pg = document.getElementById('page-home'), host = pg && pg.parentNode;
+    if(host && !$('siteFoot')){ var last = host.querySelectorAll(':scope > .page'); last = last[last.length - 1]; var f = foot('siteFoot'); f.hidden = !inApp(); host.insertBefore(f, last ? last.nextSibling : null); }
+    var lw = document.querySelector('#page-landing .lgWrap'); if(lw && !$('siteFootLg')) lw.appendChild(foot('siteFootLg'));
+  }
+  // the page footer shows once signed in; the sign-in card has its own
+  function inApp(){ var n = $('mainNav'); return !!(n && n.style.display !== 'none'); }
+  FB.NOTE = NOTE; FB.DATA = DATA;
   function install(){
-    badge();
+    badge(); disclaimer();
     var root = $('fbRoot');
     if(root && !root._fb){ root._fb = true;
       root.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-fb]'); if(!b) return; var a = b.getAttribute('data-fb'), id = b.getAttribute('data-id');
@@ -13945,6 +13978,8 @@ function heroGenOf(heroes){
         if(a === 'done') act('done', id, b.getAttribute('data-v') === '1');
         if(a === 'del'){ if(FB.del !== id){ FB.del = id; drawList(); } else act('delete', id); } });
     }
+    wrap('enterApp', function(o, a){ var r = o.apply(this, a); var f = $('siteFoot'); if(f) f.hidden = false; return r; });
+    wrap('logOut', function(o, a){ var f = $('siteFoot'); if(f) f.hidden = true; return o.apply(this, a); });
     wrap('showPageDirect', function(o, a){ var r = o.apply(this, a); if(a[0] === 'feedback') FB.open(); return r; });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
@@ -14034,7 +14069,7 @@ function heroGenOf(heroes){
   function install(){
     var nav = $('syncStatusNav');
     if(nav && !$('dsNav')){ var b = document.createElement('button'); b.id = 'dsNav'; b.type = 'button'; b.className = 'dsNav'; b.style.display = 'none'; b.setAttribute('data-ds', 'open'); b.title = 'When the data last updated';
-      nav.parentNode.insertBefore(b, nav.nextSibling); }
+      nav.parentNode.insertBefore(b, nav); }
     document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-ds]');
       if(t){ DS.open = t.getAttribute('data-ds') === 'open' ? !DS.open || !t.classList.contains('dsNav') : false; drawPanel(); return; }
       if(DS.open && !(e.target.closest && e.target.closest('.dsPanel'))){ DS.open = false; drawPanel(); } });
@@ -15142,6 +15177,8 @@ async function luRefreshTick(env){
 }
 // ── Feedback and the site's maker ──
 const FB_KEY = 'feedback_v1', FB_MAX = 500, MADE_BY_PID = '158134757';
+// Admins never get the player id of an anonymous message (it stays only for 'your feedback' and the daily cap).
+function fbView(list){ return list.map(function(f){ if (!f.anon) return f; const o = Object.assign({}, f); delete o.pid; return o; }); }
 // ── KvK enemy + KvK date ──
 const KE_KEY = 'kvk_enemy', KVK_ANCHOR_KEY = 'kvk_anchor', KE_SLOT = 6 * 3600000;
 const KVK_BASE_ANCHOR = KVK.ANCHOR;
@@ -16461,7 +16498,7 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       let list = (await kvJson(env, FB_KEY)) || [];
       if (request.method === 'GET') {
         const mine = list.filter(function(f){ return f.pid === who.pid; });
-        return json({ ok:true, admin: who.role === 'admin', items: who.role === 'admin' ? list : mine });
+        return json({ ok:true, admin: who.role === 'admin', items: who.role === 'admin' ? fbView(list) : mine });
       }
       let b = {}; try { b = await request.json(); } catch(e){}
       if (b.op === 'send') {
@@ -16471,7 +16508,7 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
         if (today >= 10) return json({ok:false, error:'That is 10 today. Thank you, try again tomorrow.'}, 429);
         const r = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + encodeURIComponent(who.pid))).json();
         const p = r && r.ok ? r.player : {};
-        list.unshift({ id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), pid: who.pid, name: p.name || who.pid, tag: p.tag || '', role: who.role, page: page, like: like, dislike: dislike, done: false });
+        list.unshift({ id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), pid: who.pid, anon: !!b.anon, name: b.anon ? '' : (p.name || who.pid), tag: b.anon ? '' : (p.tag || ''), role: b.anon ? '' : who.role, page: page, like: like, dislike: dislike, done: false });
         list = list.slice(0, FB_MAX);
         await kvPutJson(env, FB_KEY, list);
         return json({ ok:true, items: list.filter(function(f){ return f.pid === who.pid; }) });
@@ -16483,7 +16520,7 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       else if (b.op === 'delete') list = list.filter(function(f){ return f.id !== b.id; });
       else return json({ok:false, error:'bad-op'}, 400);
       await kvPutJson(env, FB_KEY, list);
-      return json({ ok:true, admin: true, items: list });
+      return json({ ok:true, admin: true, items: fbView(list) });
     }
     // When each data source last updated (any signed-in player). Reads our own copies only.
     if (url.pathname === '/data-status') {
