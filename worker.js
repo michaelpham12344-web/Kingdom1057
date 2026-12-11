@@ -6760,13 +6760,13 @@ function rsRows() {
   var box = document.getElementById('rsRows'); if (!box) return;
   var q = RS.q.toLowerCase(), roles = ['member', 'rallyleader', 'r4r5'];
   var pinTxt = { set: 'PIN set', waiting: 'Chooses PIN at next login', none: 'No PIN needed' };
-  var list = RS.players.filter(function(p){ return !q || String(p.id).indexOf(q) >= 0 || String(p.name || '').toLowerCase().indexOf(q) >= 0; })
+  var list = RS.players.filter(function(p){ return (!q || String(p.id).indexOf(q) >= 0 || String(p.name || '').toLowerCase().indexOf(q) >= 0) && (typeof rsFilterFn !== 'function' || rsFilterFn(p)); })
     .sort(typeof rsSortFn === 'function' ? rsSortFn : function(a, b){ var r = { admin: 0, r4r5: 1, rallyleader: 2, member: 3 }; return (r[a.role] - r[b.role]) || String(a.name).localeCompare(String(b.name)); });
   box.innerHTML = list.slice(0, 400).map(function(p){
     var isAdm = p.role === 'admin';
     var rb = isAdm ? '<span class="lkRole admin">Admin</span>' : roles.map(function(r){ return '<button class="rsRoleBtn' + (p.role === r ? ' on' : '') + '" data-act="role" data-role="' + r + '" data-pid="' + lg2Esc(p.id) + '">' + LG2_ROLE_LABEL[r] + '</button>'; }).join('');
     var hint = (p.igRank === 'R4' || p.igRank === 'R5') && p.role === 'member' ? ' <span class="rsHint">in-game ' + p.igRank + ' · suggest R4/R5</span>' : (p.igRank ? ' <span class="rsIg">' + lg2Esc(p.igRank) + '</span>' : '');
-    return '<div class="rsRow' + (p.left || p.blocked ? ' dim' : '') + '"><div class="rsWho"><b>' + lg2Esc(p.name) + hint + '</b><i>' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + lg2Esc(p.id) + (p.blocked ? ' · blocked' : p.left ? ' · left alliance' : '') + (typeof rsSeenTxt === 'function' ? rsSeenTxt(p) : '') + '</i></div>'
+    return '<div class="rsRow' + (p.left || p.blocked ? ' dim' : '') + '"><div class="rsWho"><b>' + lg2Esc(p.name) + hint + '</b><i>' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + (typeof rsPowTxt === 'function' ? '<span class="rsPow">' + rsPowTxt(p) + '</span>' : '') + lg2Esc(p.id) + (p.blocked ? ' · blocked' : p.left ? ' · left alliance' : '') + (typeof rsSeenTxt === 'function' ? rsSeenTxt(p) : '') + '</i></div>'
       + '<div class="rsRoles">' + rb + '</div><div class="rsPin ' + p.pin + '">' + (pinTxt[p.pin] || '') + '</div><div class="rsActs">'
       + (p.pin === 'set' && !isAdm ? '<button class="bstatBtnGhost" data-act="clear-pin" data-pid="' + lg2Esc(p.id) + '">Reset PIN</button>' : '')
       + (!isAdm ? '<button class="bstatBtnGhost" data-act="' + (p.blocked ? 'unblock' : 'block') + '" data-pid="' + lg2Esc(p.id) + '">' + (p.blocked ? 'Unblock' : 'Block') + '</button>' : '') + '</div></div>';
@@ -10401,6 +10401,22 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .vaMenu button span{font-size:11px;color:var(--text3);font-weight:400;margin-left:6px}
 body.vaOn #mainNav{box-shadow:inset 0 -2px 0 #d9a648}
 .vaBtn:focus-visible,.vaBack:focus-visible,.vaMenu button:focus-visible{outline:2px solid #d9a648;outline-offset:2px}
+.rfBar{display:grid;grid-template-columns:repeat(4,minmax(140px,1fr));gap:10px 12px;margin:0 0 12px;padding:12px;border:1px solid rgba(217,166,72,.18);border-radius:9px;background:rgba(255,255,255,.02)}
+.rfBar label,.rfL{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#a89a82;font-weight:600}
+.rfBar select,.rfBar input{font:inherit;font-size:13px;height:32px;padding:0 8px;border-radius:6px;border:1px solid rgba(217,166,72,.28);background:#15110c;color:#f3e7cf;min-width:0}
+.rfBar select:focus,.rfBar input:focus{outline:2px solid #d9a648;outline-offset:1px}
+.rfPow{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 14px}
+.rfPow .rfL{flex-basis:100%;flex-direction:row}
+.rfPowIn{display:flex;align-items:center;gap:6px}.rfPowIn input{width:96px}.rfPowIn span{font-size:12.5px;color:#a89a82}
+.rfPre{display:flex;flex-wrap:wrap;gap:6px}
+.rfPre button,.rfClear{font-family:inherit;font-weight:600;font-size:12.5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(217,166,72,.25);background:transparent;color:#c9b99c;cursor:pointer}
+.rfPre button.on{background:rgba(217,166,72,.18);border-color:#d9a648;color:#f3e7cf}
+.rfFoot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:#a89a82;border-top:1px solid rgba(217,166,72,.12);padding-top:9px}
+.rfFoot b{color:#f3e7cf}
+.rfClear{height:28px;color:#f0b08a;border-color:rgba(224,141,94,.4)}
+.rsWho i .rsPow{color:#e8d3a3;font-style:normal;font-weight:600}
+@media (max-width:900px){.rfBar{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.rfBar{grid-template-columns:1fr}}
 </style>
 <script id="mxJS">
 (function(){
@@ -14886,6 +14902,7 @@ function heroGenOf(heroes){
     if(AC.sort === 'name') r = String(a.name).localeCompare(String(b.name));
     else if(AC.sort === 'tag') r = String(a.tag || '~').localeCompare(String(b.tag || '~')) || String(a.name).localeCompare(String(b.name));
     else if(AC.sort === 'seen') r = seen(b) - seen(a);
+    else if(AC.sort === 'power') r = (Number(b.power) || 0) - (Number(a.power) || 0);
     else r = (RO[a.role] - RO[b.role]) || String(a.name).localeCompare(String(b.name));
     return r * d;
   };
@@ -14899,7 +14916,7 @@ function heroGenOf(heroes){
     if(!AC.d) load();
   }
   function drawSorter(){ var w = $('acSort'); if(!w) return;
-    w.innerHTML = '<span>Sort by</span>' + [['name', 'Player'], ['role', 'Role'], ['tag', 'Alliance'], ['seen', 'Last on the site']].map(function(x){
+    w.innerHTML = '<span>Sort by</span>' + [['name', 'Player'], ['role', 'Role'], ['tag', 'Alliance'], ['power', 'Power'], ['seen', 'Last on the site']].map(function(x){
       return '<button data-acs="' + x[0] + '" class="' + (AC.sort === x[0] ? 'on' : '') + '" aria-pressed="' + (AC.sort === x[0]) + '">' + x[1] + (AC.sort === x[0] ? (AC.dir > 0 ? ' &#9650;' : ' &#9660;') : '') + '</button>'; }).join(''); }
   function load(){
     return fetch('/admin/activity', { headers: typeof stateHeaders === 'function' ? stateHeaders({}) : {} }).then(function(r){ return r.json(); })
@@ -14989,6 +15006,72 @@ function heroGenOf(heroes){
     document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && VA.open){ VA.open = false; draw(); } });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+// ════════ ADMIN: filters for Players and roles ════════
+// Alliance, role, power range, in-game rank and status. Filters combine; the count shows how many match.
+(function(){
+  var RF = window.RF = { tag: '', role: '', min: '', max: '', ig: '', st: '' };
+  var RL = { admin: 'Admin', r4r5: 'R4/R5', rallyleader: 'Rally leader', member: 'Member' };
+  var ST = [['', 'Any status'], ['active', 'Active'], ['online', 'On the site in the last 7 days'], ['never', 'Never signed in'], ['req', 'PIN reset requested'], ['left', 'Left the alliance'], ['blocked', 'Blocked']];
+  var PRE = [[0, 'Any'], [50, '50M+'], [100, '100M+'], [300, '300M+'], [500, '500M+']];
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function players(){ return typeof RS !== 'undefined' && RS.players ? RS.players : []; }
+  function num(v){ v = String(v).trim(); return v === '' || isNaN(Number(v)) ? null : Number(v); }
+  function seen(p){ var s = window.AC && AC.d && AC.d.seen ? AC.d.seen[String(p.id)] : null; return Math.max(s ? s.at || 0 : 0, p.lastLogin || 0); }
+  function pw(v){ v = Number(v) || 0; return v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(v); }
+  window.rsPowTxt = function(p){ return (p.power ? pw(p.power) : '') + (p.tc ? (p.power ? ' · ' : '') + 'TC' + p.tc : '') + (p.power || p.tc ? ' · ' : ''); };
+  window.rsFilterFn = function(p){
+    if(RF.tag === '-' ? p.tag : RF.tag && p.tag !== RF.tag) return false;
+    if(RF.role && p.role !== RF.role) return false;
+    var lo = num(RF.min), hi = num(RF.max), w = (Number(p.power) || 0) / 1e6;
+    if(lo != null && w < lo) return false; if(hi != null && w > hi) return false;
+    if(RF.ig && String(p.igRank || '') !== RF.ig) return false;
+    if(RF.st === 'active' && (p.left || p.blocked)) return false;
+    if(RF.st === 'online' && !(seen(p) > Date.now() - 7 * 864e5)) return false;
+    if(RF.st === 'never' && seen(p)) return false;
+    if(RF.st === 'req' && !p.resetReq) return false;
+    if(RF.st === 'left' && !p.left) return false;
+    if(RF.st === 'blocked' && !p.blocked) return false;
+    return true;
+  };
+  function any(){ return !!(RF.tag || RF.role || RF.min !== '' || RF.max !== '' || RF.ig || RF.st); }
+  function opt(v, t, cur){ return '<option value="' + esc(v) + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>'; }
+  function draw(){
+    var w = $('rfBar'); if(!w) return; var P = players(), tags = {}, igs = {};
+    P.forEach(function(p){ if(p.tag) tags[p.tag] = (tags[p.tag] || 0) + 1; if(p.igRank) igs[p.igRank] = 1; });
+    var tl = Object.keys(tags).sort(function(a, b){ return tags[b] - tags[a] || a.localeCompare(b); });
+    var none = P.filter(function(p){ return !p.tag; }).length;
+    w.innerHTML = '<label>Alliance<select data-rf="tag">' + opt('', 'All alliances', RF.tag) + tl.map(function(t){ return opt(t, t + ' (' + tags[t] + ')', RF.tag); }).join('') + (none ? opt('-', 'No alliance (' + none + ')', RF.tag) : '') + '</select></label>'
+      + '<label>Site role<select data-rf="role">' + opt('', 'All roles', RF.role) + ['admin', 'r4r5', 'rallyleader', 'member'].map(function(r){ return opt(r, RL[r], RF.role); }).join('') + '</select></label>'
+      + '<label>In-game rank<select data-rf="ig">' + opt('', 'Any rank', RF.ig) + Object.keys(igs).sort().reverse().map(function(r){ return opt(r, r, RF.ig); }).join('') + '</select></label>'
+      + '<label>Status<select data-rf="st">' + ST.map(function(s){ return opt(s[0], s[1], RF.st); }).join('') + '</select></label>'
+      + '<div class="rfPow"><span class="rfL">Power (millions)</span><div class="rfPowIn"><input data-rf="min" inputmode="numeric" type="number" min="0" placeholder="from" aria-label="Power from, in millions" value="' + esc(RF.min) + '"><span>to</span><input data-rf="max" inputmode="numeric" type="number" min="0" placeholder="to" aria-label="Power to, in millions" value="' + esc(RF.max) + '"></div>'
+      + '<div class="rfPre">' + PRE.map(function(x){ var on = x[0] ? String(RF.min) === String(x[0]) && RF.max === '' : RF.min === '' && RF.max === ''; return '<button data-rfp="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div></div>'
+      + '<div class="rfFoot"><span id="rfCount"></span>' + (any() ? '<button class="rfClear" data-rfc="1">Clear filters</button>' : '') + '</div>';
+    count();
+  }
+  function count(){
+    var c = $('rfCount'); if(!c) return; var P = players(), q = (typeof RS !== 'undefined' && RS.q || '').toLowerCase();
+    var n = P.filter(function(p){ return (!q || String(p.id).indexOf(q) >= 0 || String(p.name || '').toLowerCase().indexOf(q) >= 0) && rsFilterFn(p); });
+    var tot = n.reduce(function(s, p){ return s + (Number(p.power) || 0); }, 0);
+    c.innerHTML = '<b>' + n.length + '</b> of ' + P.length + ' players' + (n.length ? ' · ' + pw(tot) + ' power together' : '') + (n.length > 400 ? ' · the list shows the first 400' : '');
+  }
+  function redraw(){ if(typeof rsRows === 'function') rsRows(); }
+  function mount(){
+    var row = $('rsQ') && $('rsQ').parentNode; if(!row || $('rfBar')) return;
+    var w = document.createElement('div'); w.id = 'rfBar'; w.className = 'rfBar'; row.parentNode.insertBefore(w, row.nextSibling);
+    w.addEventListener('change', function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-rf'); if(!k) return; RF[k] = e.target.value; if(k !== 'min' && k !== 'max') draw(); redraw(); });
+    w.addEventListener('input', function(e){ var k = e.target.getAttribute && e.target.getAttribute('data-rf'); if(k !== 'min' && k !== 'max') return; RF[k] = e.target.value; w.querySelectorAll('[data-rfp]').forEach(function(b){ b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); redraw(); });
+    w.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-rfp],[data-rfc]'); if(!b) return;
+      if(b.hasAttribute('data-rfc')){ RF.tag = RF.role = RF.ig = RF.st = ''; RF.min = RF.max = ''; }
+      else { var v = Number(b.getAttribute('data-rfp')); RF.min = v ? String(v) : ''; RF.max = ''; }
+      draw(); redraw(); });
+    draw();
+  }
+  // Rows call back after drawing so the bar mounts once and the count follows every change.
+  var o = window.rsRows; if(typeof o === 'function') window.rsRows = function(){ mount(); var r = o.apply(this, arguments); if($('rfBar') && !$('rfBar').firstChild) draw(); count(); return r; };
+  var oo = window.rsRender; if(typeof oo === 'function') window.rsRender = function(){ var r = oo.apply(this, arguments); draw(); return r; };
 })();
 </script>
 <script id="rvJS">
