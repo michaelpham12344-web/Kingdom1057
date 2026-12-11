@@ -10417,6 +10417,18 @@ body.vaOn #mainNav{box-shadow:inset 0 -2px 0 #d9a648}
 .rsWho i .rsPow{color:#e8d3a3;font-style:normal;font-weight:600}
 @media (max-width:900px){.rfBar{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.rfBar{grid-template-columns:1fr}}
+.lgPick{position:relative;flex-shrink:0;margin-right:10px}
+.lgBtn{display:flex;align-items:center;gap:8px;height:34px;padding:0 11px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:#f3ede3;font-family:inherit;font-size:13.5px;font-weight:600;letter-spacing:.02em;cursor:pointer}
+.lgBtn:hover{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.06)}
+.lgFlag{display:block;width:24px;height:16px;border-radius:2.5px;box-shadow:0 0 0 1px rgba(255,255,255,.12);flex-shrink:0;overflow:hidden}
+.lgMenu{position:absolute;top:calc(100% + 6px);right:0;z-index:1200;min-width:190px;padding:6px;border-radius:10px;background:#1b1815;border:1px solid rgba(255,255,255,.1);box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.lgMenu button{display:flex;align-items:center;gap:14px;width:100%;height:44px;padding:0 12px;border:0;border-radius:7px;background:none;color:#cfc6b8;font-family:inherit;font-size:15px;font-weight:400;text-align:left;cursor:pointer}
+.lgMenu button:hover,.lgMenu button:focus-visible{background:rgba(255,255,255,.06);color:#fff;outline:none}
+.lgMenu button.on{color:#fff;font-weight:700}
+.lgBtn:focus-visible{outline:2px solid #d9a648;outline-offset:2px}
+.lgLandPick{position:absolute;top:16px;right:16px;margin:0;z-index:20}
+#page-landing{position:relative}
+@media (max-width:1440px){.lgBtn span{display:none}.lgBtn{padding:0 8px}}
 </style>
 <script id="mxJS">
 (function(){
@@ -15073,6 +15085,244 @@ function heroGenOf(heroes){
   var o = window.rsRows; if(typeof o === 'function') window.rsRows = function(){ mount(); var r = o.apply(this, arguments); if($('rfBar') && !$('rfBar').firstChild) draw(); count(); return r; };
   var oo = window.rsRender; if(typeof oo === 'function') window.rsRender = function(){ var r = oo.apply(this, arguments); draw(); return r; };
 })();
+// Interface text, one row per English phrase: en, tr, es, pl, it, fr, de, zh, ko, ja. Game names (KvK, Swordland, Tri Alliance, R4/R5) stay as in game.
+window.LG_ROWS = [
+["Home","Ana sayfa","Inicio","Strona główna","Home","Accueil","Startseite","首页","홈","ホーム"],
+["Strategy","Strateji","Estrategia","Strategia","Strategia","Stratégie","Strategie","战略","전략","戦略"],
+["Ministers","Bakanlar","Ministros","Ministrowie","Ministri","Ministres","Minister","大臣","장관","大臣"],
+["Enemy Scout","Düşman Keşfi","Espía enemigo","Zwiad wroga","Ricognizione nemica","Éclaireur ennemi","Feindaufklärung","敌情侦察","적 정찰","敵情偵察"],
+["Enemy scout","Düşman keşfi","Espía enemigo","Zwiad wroga","Ricognizione nemica","Éclaireur ennemi","Feindaufklärung","敌情侦察","적 정찰","敵情偵察"],
+["Kingdom info","Krallık bilgisi","Info del reino","Informacje o królestwie","Info regno","Infos royaume","Königreich-Info","王国信息","왕국 정보","王国情報"],
+["Lookup","Ara","Buscar","Wyszukaj","Cerca","Recherche","Suche","查询","조회","検索"],
+["Transfers","Transferler","Traslados","Transfery","Trasferimenti","Transferts","Transfers","转服","이전","移民"],
+["Alliance Events","İttifak Etkinlikleri","Eventos de alianza","Wydarzenia sojuszu","Eventi alleanza","Événements d'alliance","Allianz-Events","联盟活动","연맹 이벤트","同盟イベント"],
+["Feedback","Geri bildirim","Comentarios","Opinie","Feedback","Avis","Feedback","反馈","피드백","フィードバック"],
+["Admin","Yönetici","Admin","Admin","Admin","Admin","Admin","管理","관리자","管理"],
+["WAR","SAVAŞ","GUERRA","WOJNA","GUERRA","GUERRE","KRIEG","战争","전쟁","戦争"],
+["KINGDOM","KRALLIK","REINO","KRÓLESTWO","REGNO","ROYAUME","KÖNIGREICH","王国","왕국","王国"],
+["Sign out","Çıkış yap","Cerrar sesión","Wyloguj","Esci","Se déconnecter","Abmelden","退出登录","로그아웃","ログアウト"],
+["Sign Out","Çıkış yap","Cerrar sesión","Wyloguj","Esci","Se déconnecter","Abmelden","退出登录","로그아웃","ログアウト"],
+["View as","Şu rolle gör","Ver como","Pokaż jako","Visualizza come","Voir en tant que","Ansehen als","切换视角","다른 역할로 보기","表示ロール"],
+["Back to Admin","Yöneticiye dön","Volver a Admin","Wróć do admina","Torna ad Admin","Retour à Admin","Zurück zu Admin","返回管理员","관리자로 돌아가기","管理者に戻る"],
+["Language","Dil","Idioma","Język","Lingua","Langue","Sprache","语言","언어","言語"],
+["WELCOME TO","HOŞ GELDİNİZ","BIENVENIDO A","WITAJ W","BENVENUTO NEL","BIENVENUE DANS LE","WILLKOMMEN IM","欢迎来到","환영합니다","ようこそ"],
+["✦ The greatest kingdom of all time ✦","✦ Tüm zamanların en büyük krallığı ✦","✦ El mejor reino de todos los tiempos ✦","✦ Najwspanialsze królestwo wszech czasów ✦","✦ Il regno più grande di sempre ✦","✦ Le plus grand royaume de tous les temps ✦","✦ Das größte Königreich aller Zeiten ✦","✦ 史上最强王国 ✦","✦ 역대 최고의 왕국 ✦","✦ 史上最高の王国 ✦"],
+["✦ Kingdom 1057 doesn't lose ✦","✦ Krallık 1057 kaybetmez ✦","✦ El reino 1057 no pierde ✦","✦ Królestwo 1057 nie przegrywa ✦","✦ Il regno 1057 non perde ✦","✦ Le royaume 1057 ne perd jamais ✦","✦ Königreich 1057 verliert nicht ✦","✦ 1057王国永不言败 ✦","✦ 1057 왕국은 지지 않는다 ✦","✦ 1057王国は負けない ✦"],
+["Your Player ID","Oyuncu kimliğiniz","Tu ID de jugador","Twój identyfikator gracza","Il tuo ID giocatore","Votre ID joueur","Deine Spieler-ID","你的玩家ID","플레이어 ID","プレイヤーID"],
+["Continue","Devam","Continuar","Dalej","Continua","Continuer","Weiter","继续","계속","続ける"],
+["Continue →","Devam →","Continuar →","Dalej →","Continua →","Continuer →","Weiter →","继续 →","계속 →","続ける →"],
+["Enter as member","Üye olarak gir","Entrar como miembro","Wejdź jako członek","Entra come membro","Entrer comme membre","Als Mitglied eintreten","以成员身份进入","멤버로 입장","メンバーとして入る"],
+["Found in the Kingdom 1057 roster.","Krallık 1057 listesinde bulundu.","Encontrado en la lista del reino 1057.","Znaleziono na liście królestwa 1057.","Trovato nell'elenco del regno 1057.","Trouvé dans la liste du royaume 1057.","Im Kader von Königreich 1057 gefunden.","已在1057王国名单中找到。","1057 왕국 명단에서 찾았습니다.","1057王国の名簿で見つかりました。"],
+["Enter your PIN","PIN kodunuzu girin","Introduce tu PIN","Wpisz swój PIN","Inserisci il PIN","Saisissez votre PIN","Gib deine PIN ein","输入你的PIN","PIN을 입력하세요","PINを入力"],
+["Forgot PIN?","PIN'i mi unuttunuz?","¿Olvidaste el PIN?","Nie pamiętasz PIN-u?","PIN dimenticato?","PIN oublié ?","PIN vergessen?","忘记PIN？","PIN을 잊으셨나요?","PINを忘れた？"],
+["ID not in our roster.","Bu kimlik listemizde yok.","Este ID no está en nuestra lista.","Tego ID nie ma na naszej liście.","ID non presente nel nostro elenco.","Cet ID n'est pas dans notre liste.","ID nicht in unserem Kader.","该ID不在名单中。","명단에 없는 ID입니다.","名簿にないIDです。"],
+["Try another ID","Başka bir kimlik dene","Probar otro ID","Spróbuj innego ID","Prova un altro ID","Essayer un autre ID","Andere ID versuchen","换一个ID","다른 ID 시도","別のIDを試す"],
+["Reset request sent.","Sıfırlama isteği gönderildi.","Solicitud de restablecimiento enviada.","Prośba o reset wysłana.","Richiesta di reimpostazione inviata.","Demande de réinitialisation envoyée.","Anfrage zum Zurücksetzen gesendet.","重置请求已发送。","재설정 요청을 보냈습니다.","リセット要求を送信しました。"],
+["Back","Geri","Atrás","Wstecz","Indietro","Retour","Zurück","返回","뒤로","戻る"],
+["Too many wrong PINs.","Çok fazla yanlış PIN.","Demasiados PIN incorrectos.","Zbyt wiele błędnych PIN-ów.","Troppi PIN errati.","Trop de PIN erronés.","Zu viele falsche PINs.","错误PIN次数过多。","잘못된 PIN이 너무 많습니다.","PINの誤りが多すぎます。"],
+["Fan-made by Olaf.","Olaf tarafından hayran yapımı.","Hecho por un fan, Olaf.","Fanowski projekt Olafa.","Creato da un fan, Olaf.","Créé par un fan, Olaf.","Fan-Projekt von Olaf.","由Olaf制作的粉丝网站。","Olaf가 만든 팬 사이트입니다.","Olafによるファンサイト。"],
+["Your personal home page","Kişisel ana sayfanız","Tu página personal","Twoja strona główna","La tua pagina personale","Votre page personnelle","Deine persönliche Startseite","你的个人主页","나의 홈 페이지","あなたのホーム"],
+["Your profile","Profiliniz","Tu perfil","Twój profil","Il tuo profilo","Votre profil","Dein Profil","你的资料","내 프로필","プロフィール"],
+["Open","Açık","Abierto","Otwarte","Aperto","Ouvert","Offen","开放","진행 중","受付中"],
+["Next KvK","Sonraki KvK","Próximo KvK","Następne KvK","Prossimo KvK","Prochain KvK","Nächstes KvK","下一次KvK","다음 KvK","次のKvK"],
+["Prep days 1 to 5, then battle day. Gold days have a minister board.","Hazırlık günleri 1-5, ardından savaş günü. Altın günlerde bakan panosu var.","Días de preparación 1 a 5, luego el día de batalla. Los días dorados tienen tablero de ministros.","Dni przygotowań 1–5, potem dzień bitwy. Złote dni mają tablicę ministrów.","Giorni di preparazione da 1 a 5, poi il giorno di battaglia. I giorni d'oro hanno una bacheca dei ministri.","Jours de préparation 1 à 5, puis jour de bataille. Les jours dorés ont un tableau des ministres.","Vorbereitungstage 1 bis 5, dann Kampftag. Goldene Tage haben eine Minister-Tafel.","准备日1至5，然后是战斗日。金色日有大臣排班。","준비일 1~5일, 그다음 전투일. 금색 날에는 장관 배정이 있습니다.","準備日1〜5、その後に戦闘日。金色の日には大臣ボードがあります。"],
+["Construction","İnşaat","Construcción","Budowa","Costruzione","Construction","Bau","建造","건설","建設"],
+["Research","Araştırma","Investigación","Badania","Ricerca","Recherche","Forschung","研究","연구","研究"],
+["Troops","Birlikler","Tropas","Wojska","Truppe","Troupes","Truppen","部队","병력","兵士"],
+["Battle day","Savaş günü","Día de batalla","Dzień bitwy","Giorno di battaglia","Jour de bataille","Kampftag","战斗日","전투일","戦闘日"],
+["Coming up","Yaklaşanlar","Próximamente","Wkrótce","In arrivo","À venir","Demnächst","即将到来","예정","今後の予定"],
+["All times UTC","Tüm saatler UTC","Todas las horas en UTC","Wszystkie godziny w UTC","Orari in UTC","Heures en UTC","Alle Zeiten in UTC","所有时间为UTC","모든 시간은 UTC","時刻はすべてUTC"],
+["Apply","Başvur","Solicitar","Zgłoś się","Candidati","Postuler","Bewerben","申请","신청","申請"],
+["Construction signups close","İnşaat başvuruları kapanır","Cierran las inscripciones de construcción","Koniec zapisów na budowę","Chiudono le iscrizioni costruzione","Fin des inscriptions construction","Bau-Anmeldung endet","建造报名截止","건설 신청 마감","建設の申請締切"],
+["Research signups close","Araştırma başvuruları kapanır","Cierran las inscripciones de investigación","Koniec zapisów na badania","Chiudono le iscrizioni ricerca","Fin des inscriptions recherche","Forschungs-Anmeldung endet","研究报名截止","연구 신청 마감","研究の申請締切"],
+["You have not applied for this board","Bu panoya başvurmadınız","No te has apuntado a este tablero","Nie zgłosiłeś się do tej tablicy","Non ti sei candidato per questa bacheca","Vous n'avez pas postulé pour ce tableau","Du hast dich für diese Tafel nicht beworben","你尚未申请此排班","이 배정에 신청하지 않았습니다","このボードに申請していません"],
+["Construction spots are assigned","İnşaat yerleri atanır","Se asignan los puestos de construcción","Przydział miejsc na budowę","Assegnazione posti costruzione","Attribution des places construction","Bau-Plätze werden vergeben","分配建造名额","건설 자리 배정","建設枠の割り当て"],
+["Research spots are assigned","Araştırma yerleri atanır","Se asignan los puestos de investigación","Przydział miejsc na badania","Assegnazione posti ricerca","Attribution des places recherche","Forschungs-Plätze werden vergeben","分配研究名额","연구 자리 배정","研究枠の割り当て"],
+["Automatically, from the speedups each player commits","Otomatik olarak, her oyuncunun taahhüt ettiği hızlandırmalara göre","Automáticamente, según los aceleradores que aporta cada jugador","Automatycznie, według przyspieszeń zadeklarowanych przez graczy","Automaticamente, in base agli acceleratori impegnati da ogni giocatore","Automatiquement, selon les accélérations engagées par chaque joueur","Automatisch, nach den Beschleunigern, die jeder Spieler zusagt","根据每位玩家承诺的加速自动分配","각 플레이어가 약속한 가속으로 자동 배정","各プレイヤーが約束した加速に基づき自動で"],
+["KvK starts","KvK başlar","Empieza el KvK","Start KvK","Inizia il KvK","Début du KvK","KvK beginnt","KvK开始","KvK 시작","KvK開始"],
+["Kingdom","Krallık","Reino","Królestwo","Regno","Royaume","Königreich","王国","왕국","王国"],
+["Kingdom 1057","Krallık 1057","Reino 1057","Królestwo 1057","Regno 1057","Royaume 1057","Königreich 1057","1057王国","1057 왕국","1057王国"],
+["gained in 7 days","7 günde kazanılan","ganado en 7 días","przyrost w 7 dni","guadagnato in 7 giorni","gagné en 7 jours","in 7 Tagen gewonnen","7天内增长","7일간 증가","7日間の増加"],
+["active this week","bu hafta aktif","activos esta semana","aktywni w tym tygodniu","attivi questa settimana","actifs cette semaine","diese Woche aktiv","本周活跃","이번 주 활동","今週アクティブ"],
+["kingdom health","krallık sağlığı","salud del reino","kondycja królestwa","salute del regno","santé du royaume","Zustand des Königreichs","王国健康度","왕국 상태","王国の健全度"],
+["Your progress","İlerlemeniz","Tu progreso","Twoje postępy","I tuoi progressi","Votre progression","Dein Fortschritt","你的进度","나의 성장","あなたの成長"],
+["All players","Tüm oyuncular","Todos los jugadores","Wszyscy gracze","Tutti i giocatori","Tous les joueurs","Alle Spieler","所有玩家","모든 플레이어","全プレイヤー"],
+["Saved daily from today, so your lines start tomorrow","Bugünden itibaren her gün kaydedilir, çizgileriniz yarın başlar","Se guarda a diario desde hoy; tus líneas empiezan mañana","Zapisywane codziennie od dziś, więc wykresy zaczną się jutro","Salvato ogni giorno da oggi: le tue linee iniziano domani","Enregistré chaque jour dès aujourd'hui : vos courbes commencent demain","Ab heute täglich gespeichert, deine Linien beginnen morgen","从今天起每日保存，你的曲线明天开始显示","오늘부터 매일 저장되어 내일부터 그래프가 표시됩니다","今日から毎日保存され、グラフは明日から表示されます"],
+["Personal power","Kişisel güç","Poder personal","Moc osobista","Potenza personale","Puissance personnelle","Persönliche Macht","个人战力","개인 전투력","個人戦力"],
+["Troop power","Birlik gücü","Poder de tropas","Moc wojsk","Potenza truppe","Puissance des troupes","Truppenmacht","部队战力","병력 전투력","兵士戦力"],
+["Hero total power","Toplam kahraman gücü","Poder total de héroes","Łączna moc bohaterów","Potenza totale eroi","Puissance totale des héros","Gesamte Heldenmacht","英雄总战力","영웅 총 전투력","英雄総戦力"],
+["Kills","Öldürmeler","Bajas","Zabójstwa","Uccisioni","Éliminations","Kills","击杀","처치","撃破数"],
+["Research power","Araştırma gücü","Poder de investigación","Moc badań","Potenza ricerca","Puissance de recherche","Forschungsmacht","研究战力","연구 전투력","研究戦力"],
+["Building power","Bina gücü","Poder de edificios","Moc budynków","Potenza edifici","Puissance des bâtiments","Gebäudemacht","建筑战力","건물 전투력","建築戦力"],
+["You in battle","Savaşta siz","Tú en la batalla","Ty w bitwie","Tu in battaglia","Vous au combat","Du im Kampf","你的战斗任务","나의 전투","戦闘でのあなた"],
+["You are not on the battle plan yet.","Henüz savaş planında değilsiniz.","Aún no estás en el plan de batalla.","Nie ma cię jeszcze w planie bitwy.","Non sei ancora nel piano di battaglia.","Vous n'êtes pas encore dans le plan de bataille.","Du bist noch nicht im Schlachtplan.","你还不在战斗计划中。","아직 전투 계획에 없습니다.","まだ戦闘計画に入っていません。"],
+["Open battle plan","Savaş planını aç","Abrir plan de batalla","Otwórz plan bitwy","Apri piano di battaglia","Ouvrir le plan de bataille","Schlachtplan öffnen","打开战斗计划","전투 계획 열기","戦闘計画を開く"],
+["Your minister spots","Bakan yerleriniz","Tus puestos de ministro","Twoje miejsca ministra","I tuoi posti ministro","Vos places de ministre","Deine Minister-Plätze","你的大臣名额","나의 장관 자리","あなたの大臣枠"],
+["Not applied","Başvurulmadı","Sin solicitar","Brak zgłoszenia","Non candidato","Pas de candidature","Nicht beworben","未申请","미신청","未申請"],
+["Your Swordland squad","Swordland ekibiniz","Tu escuadrón de Swordland","Twój oddział w Swordland","La tua squadra Swordland","Votre escouade Swordland","Dein Swordland-Trupp","你的Swordland小队","나의 Swordland 분대","あなたのSwordland部隊"],
+["You are not in a Swordland squad yet. Your R4/R5 puts you in one on Alliance Events.","Henüz bir Swordland ekibinde değilsiniz. R4/R5'iniz sizi İttifak Etkinlikleri'nde bir ekibe koyar.","Aún no estás en un escuadrón de Swordland. Tu R4/R5 te asigna uno en Eventos de alianza.","Nie jesteś jeszcze w oddziale Swordland. Twój R4/R5 przydzieli cię w Wydarzeniach sojuszu.","Non sei ancora in una squadra Swordland. Il tuo R4/R5 ti assegna in Eventi alleanza.","Vous n'êtes pas encore dans une escouade Swordland. Votre R4/R5 vous en attribue une dans Événements d'alliance.","Du bist noch in keinem Swordland-Trupp. Dein R4/R5 teilt dich unter Allianz-Events ein.","你还不在Swordland小队中。R4/R5会在联盟活动中为你分配。","아직 Swordland 분대에 없습니다. R4/R5가 연맹 이벤트에서 배정합니다.","まだSwordland部隊に入っていません。R4/R5が同盟イベントで割り当てます。"],
+["Your Tri Alliance squad","Tri Alliance ekibiniz","Tu escuadrón de Tri Alliance","Twój oddział Tri Alliance","La tua squadra Tri Alliance","Votre escouade Tri Alliance","Dein Tri-Alliance-Trupp","你的Tri Alliance小队","나의 Tri Alliance 분대","あなたのTri Alliance部隊"],
+["You are not in a Tri Alliance squad yet. Your R4/R5 puts you in one on Alliance Events.","Henüz bir Tri Alliance ekibinde değilsiniz. R4/R5'iniz sizi İttifak Etkinlikleri'nde bir ekibe koyar.","Aún no estás en un escuadrón de Tri Alliance. Tu R4/R5 te asigna uno en Eventos de alianza.","Nie jesteś jeszcze w oddziale Tri Alliance. Twój R4/R5 przydzieli cię w Wydarzeniach sojuszu.","Non sei ancora in una squadra Tri Alliance. Il tuo R4/R5 ti assegna in Eventi alleanza.","Vous n'êtes pas encore dans une escouade Tri Alliance. Votre R4/R5 vous en attribue une dans Événements d'alliance.","Du bist noch in keinem Tri-Alliance-Trupp. Dein R4/R5 teilt dich unter Allianz-Events ein.","你还不在Tri Alliance小队中。R4/R5会在联盟活动中为你分配。","아직 Tri Alliance 분대에 없습니다. R4/R5가 연맹 이벤트에서 배정합니다.","まだTri Alliance部隊に入っていません。R4/R5が同盟イベントで割り当てます。"],
+["Needs you","Sizi bekliyor","Te necesita","Potrzebuje ciebie","Ha bisogno di te","Vous attend","Braucht dich","需要你处理","확인 필요","あなたの対応が必要"],
+["Shared plans","Ortak planlar","Planes compartidos","Wspólne plany","Piani condivisi","Plans partagés","Gemeinsame Pläne","共享计划","공유 계획","共有プラン"],
+["live","canlı","en vivo","na żywo","live","en direct","live","实时","실시간","ライブ"],
+["All data","Tüm veriler","Todos los datos","Wszystkie dane","Tutti i dati","Toutes les données","Alle Daten","全部数据","전체 데이터","全データ"],
+["Kingdom boards and roster","Krallık tabloları ve liste","Clasificaciones y lista del reino","Rankingi i lista królestwa","Classifiche ed elenco del regno","Classements et liste du royaume","Ranglisten und Kader","王国榜单与名单","왕국 순위와 명단","王国ランキングと名簿"],
+["Closes in","Kapanmasına","Cierra en","Zamyka się za","Chiude tra","Ferme dans","Endet in","截止倒计时","마감까지","締切まで"],
+["Battle plan","Savaş planı","Plan de batalla","Plan bitwy","Piano di battaglia","Plan de bataille","Schlachtplan","战斗计划","전투 계획","戦闘計画"],
+["Minister spots","Bakan yerleri","Puestos de ministro","Miejsca ministrów","Posti ministro","Places de ministre","Minister-Plätze","大臣名额","장관 자리","大臣枠"],
+["This KvK","Bu KvK","Este KvK","To KvK","Questo KvK","Ce KvK","Dieses KvK","本次KvK","이번 KvK","今回のKvK"],
+["Overview","Genel bakış","Resumen","Przegląd","Panoramica","Aperçu","Übersicht","概览","개요","概要"],
+["Players and roles","Oyuncular ve roller","Jugadores y roles","Gracze i role","Giocatori e ruoli","Joueurs et rôles","Spieler und Rollen","玩家与角色","플레이어와 역할","プレイヤーと役割"],
+["Roster and settings","Liste ve ayarlar","Lista y ajustes","Lista i ustawienia","Elenco e impostazioni","Liste et paramètres","Kader und Einstellungen","名单与设置","명단과 설정","名簿と設定"],
+["Sync now","Şimdi eşitle","Sincronizar ahora","Synchronizuj teraz","Sincronizza ora","Synchroniser","Jetzt synchronisieren","立即同步","지금 동기화","今すぐ同期"],
+["Compare kingdoms","Krallıkları karşılaştır","Comparar reinos","Porównaj królestwa","Confronta regni","Comparer les royaumes","Königreiche vergleichen","比较王国","왕국 비교","王国を比較"],
+["Our transfer list","Transfer listemiz","Nuestra lista de traslados","Nasza lista transferów","La nostra lista trasferimenti","Notre liste de transferts","Unsere Transferliste","我们的转服名单","우리 이전 명단","移民リスト"],
+["Look up","Ara","Buscar","Wyszukaj","Cerca","Rechercher","Suchen","查询","조회","検索"],
+["Scout","Keşfet","Espiar","Zwiad","Esplora","Éclairer","Aufklären","侦察","정찰","偵察"],
+["Cancel","İptal","Cancelar","Anuluj","Annulla","Annuler","Abbrechen","取消","취소","キャンセル"],
+["Undo","Geri al","Deshacer","Cofnij","Annulla azione","Annuler l'action","Rückgängig","撤销","실행 취소","元に戻す"],
+["Reset","Sıfırla","Restablecer","Resetuj","Reimposta","Réinitialiser","Zurücksetzen","重置","초기화","リセット"],
+["Copy","Kopyala","Copiar","Kopiuj","Copia","Copier","Kopieren","复制","복사","コピー"],
+["Refresh","Yenile","Actualizar","Odśwież","Aggiorna","Actualiser","Aktualisieren","刷新","새로고침","更新"],
+["Sign up","Kaydol","Inscribirse","Zapisz się","Iscriviti","S'inscrire","Anmelden","报名","신청하기","登録"],
+["Edit my entry","Girişimi düzenle","Editar mi registro","Edytuj moje zgłoszenie","Modifica la mia iscrizione","Modifier mon inscription","Meinen Eintrag bearbeiten","编辑我的报名","내 신청 수정","申請を編集"],
+["Submit my entry","Girişimi gönder","Enviar mi registro","Wyślij zgłoszenie","Invia la mia iscrizione","Envoyer mon inscription","Eintrag absenden","提交我的报名","신청 제출","申請を送信"],
+["Add leader","Lider ekle","Añadir líder","Dodaj lidera","Aggiungi leader","Ajouter un chef","Anführer hinzufügen","添加队长","리더 추가","リーダー追加"],
+["Launch","Başlat","Lanzamiento","Start","Lancio","Lancement","Start","出征","출격","出撃"],
+["Gift codes","Hediye kodları","Códigos de regalo","Kody prezentowe","Codici regalo","Codes cadeaux","Geschenkcodes","礼包码","선물 코드","ギフトコード"],
+["just now","az önce","ahora mismo","przed chwilą","proprio ora","à l'instant","gerade eben","刚刚","방금","たった今"]
+];
+// Phrases with a number in them: N is the number; X is another phrase from the list.
+window.LG_TPL = [
+[/^Day ([0-9]+)$/,"Day N","Gün N","Día N","Dzień N","Giorno N","Jour N","Tag N","第N天","N일차","N日目"],
+[/^Prep day ([0-9]+)$/,"Prep day N","Hazırlık günü N","Día de preparación N","Dzień przygotowań N","Giorno di preparazione N","Jour de préparation N","Vorbereitungstag N","准备日N","준비일 N","準備日N"],
+[/^([0-9]+) days$/,"N days","N gün","N días","N dni","N giorni","N jours","N Tage","N天","N일","N日"],
+[/^#([0-9]+) in the kingdom$/,"#N in the kingdom","Krallıkta #N","#N del reino","#N w królestwie","#N nel regno","#N du royaume","#N im Königreich","王国第N名","왕국 N위","王国N位"],
+[/^([0-9]+) min ago$/,"N min ago","N dk önce","hace N min","N min temu","N min fa","il y a N min","vor N Min.","N分钟前","N분 전","N分前"],
+[/^([0-9]+) h ago$/,"N h ago","N sa önce","hace N h","N godz. temu","N h fa","il y a N h","vor N Std.","N小时前","N시간 전","N時間前"],
+[/^([0-9]+) days ago$/,"N days ago","N gün önce","hace N días","N dni temu","N giorni fa","il y a N jours","vor N Tagen","N天前","N일 전","N日前"],
+[/^total power, world #([0-9]+)$/,"total power, world #N","toplam güç, dünya #N","poder total, mundial #N","łączna moc, świat #N","potenza totale, mondo #N","puissance totale, monde #N","Gesamtmacht, Welt #N","总战力，世界第N","총 전투력, 세계 N위","総戦力、世界N位"],
+[/^Apply for (Construction|Research|Troops)$/,"Apply for X","X için başvur","Solicitar: X","Zgłoś się: X","Candidati: X","Postuler : X","Für X bewerben","申请X","X 신청","Xに申請"]
+];
+// ════════ LANGUAGE: picker with flags, interface translation, saved per player ════════
+// English is the default. A player's choice is saved on their account, so it follows them to every device after sign-in.
+(function(){
+  var LANGS = [['en', 'English', 'EN'], ['tr', 'Türkçe', 'TR'], ['es', 'Español', 'ES'], ['pl', 'Polski', 'PL'], ['it', 'Italiano', 'IT'],
+    ['fr', 'Français', 'FR'], ['de', 'Deutsch', 'DE'], ['zh', '简体中文', 'ZH'], ['ko', '한국어', 'KO'], ['ja', '日本語', 'JA']];
+  var CODES = LANGS.map(function(l){ return l[0]; });
+  var LG = window.LG = { lang: 'en', open: false, map: null };
+  function $(id){ return document.getElementById(id); }
+  // ── flags, drawn as small pictures (30 x 20) so they look the same on every device ──
+  function star(cx, cy, R, rot){ var p = []; for(var i = 0; i < 10; i++){ var r = i % 2 ? R * 0.382 : R, a = (rot || -90) * Math.PI / 180 + i * Math.PI / 5; p.push((cx + r * Math.cos(a)).toFixed(2) + ',' + (cy + r * Math.sin(a)).toFixed(2)); } return '<polygon points="' + p.join(' ') + '"/>'; }
+  function bands(cols, vert){ var n = cols.length, s = ''; cols.forEach(function(c, i){ s += vert ? '<rect x="' + (30 / n * i) + '" y="0" width="' + (30 / n + 0.1) + '" height="20" fill="' + c + '"/>' : '<rect x="0" y="' + (20 / n * i) + '" width="30" height="' + (20 / n + 0.1) + '" fill="' + c + '"/>'; }); return s; }
+  function bars(x, y, rot, broken){ var s = '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')" fill="#000">';
+    [-1.3, 0, 1.3].forEach(function(dy, i){ s += broken[i] ? '<rect x="-2.6" y="' + (dy - 0.4) + '" width="2.3" height="0.8"/><rect x="0.3" y="' + (dy - 0.4) + '" width="2.3" height="0.8"/>' : '<rect x="-2.6" y="' + (dy - 0.4) + '" width="5.2" height="0.8"/>'; }); return s + '</g>'; }
+  var FLAG = {
+    en: '<rect width="30" height="20" fill="#012169"/><path d="M0,0 L30,20 M30,0 L0,20" stroke="#fff" stroke-width="4"/><path d="M0,0 L30,20 M30,0 L0,20" stroke="#C8102E" stroke-width="1.4"/><path d="M15,0 V20 M0,10 H30" stroke="#fff" stroke-width="6"/><path d="M15,0 V20 M0,10 H30" stroke="#C8102E" stroke-width="3.4"/>',
+    tr: '<rect width="30" height="20" fill="#E30A17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#E30A17"/><g fill="#fff">' + star(17.6, 10, 2.3, 180) + '</g>',
+    es: bands(['#AA151B', '#F1BF00', '#F1BF00', '#AA151B']),
+    pl: bands(['#fff', '#DC143C']),
+    it: bands(['#009246', '#fff', '#CE2B37'], true),
+    fr: bands(['#0055A4', '#fff', '#EF4135'], true),
+    de: bands(['#000', '#DD0000', '#FFCE00']),
+    zh: '<rect width="30" height="20" fill="#EE1C25"/><g fill="#FFDE00">' + star(5, 5, 3) + star(10, 2, 1, -60) + star(12, 4, 1, -30) + star(12, 7, 1, 0) + star(10, 9, 1, 20) + '</g>',
+    ko: '<rect width="30" height="20" fill="#fff"/><g transform="rotate(33.7 15 10)"><circle cx="15" cy="10" r="5" fill="#0047A0"/><path d="M10,10 A5,5 0 0 1 20,10 A2.5,2.5 0 0 1 15,10 A2.5,2.5 0 0 0 10,10 Z" fill="#CD2E3A"/></g>'
+      + bars(6, 4.4, -56.3, [0, 0, 0]) + bars(24, 15.6, -56.3, [1, 1, 1]) + bars(24, 4.4, 56.3, [1, 0, 1]) + bars(6, 15.6, 56.3, [0, 1, 0]),
+    ja: '<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#BC002D"/>'
+  };
+  function flag(c){ return '<svg class="lgFlag" viewBox="0 0 30 20" width="24" height="16" aria-hidden="true" focusable="false">' + FLAG[c] + '</svg>'; }
+  LG.flag = flag;
+  // ── translation ──
+  var orig = new WeakMap(), done = new WeakMap(), SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1, INPUT: 1, SELECT: 1, OPTION: 0, svg: 1 };
+  var ATTR = ['placeholder', 'title', 'aria-label'];
+  function build(){ var i = CODES.indexOf(LG.lang), m = {}; (window.LG_ROWS || []).forEach(function(r){ if(r[i]) m[r[0]] = r[i]; }); LG.map = m; LG.idx = i; }
+  function word(t){ return LG.map[t] || t; }
+  function tr(t){
+    if(LG.lang === 'en' || !t) return t;
+    var a = 0, b = t.length; while(a < b && t.charCodeAt(a) <= 32) a++; while(b > a && t.charCodeAt(b - 1) <= 32) b--;
+    var core = t.slice(a, b); if(!core) return t;
+    var out = LG.map[core];
+    if(out == null){ var T = window.LG_TPL || []; for(var k = 0; k < T.length && out == null; k++){ var m = core.match(T[k][0]); if(m) out = T[k][LG.idx + 1].split('N').join(m[1]).split('X').join(word(m[1])); } }
+    return out == null ? t : t.slice(0, a) + out + t.slice(b);
+  }
+  LG.t = function(s){ return tr(s); };
+  function skip(el){ for(var e = el; e && e.nodeType === 1; e = e.parentNode){ if(SKIP[e.nodeName] || SKIP[e.tagName] || (e.hasAttribute && e.hasAttribute('data-notr'))) return true; } return false; }
+  function doText(n){
+    var cur = n.nodeValue; if(!cur || cur.length > 400) return;
+    var o = orig.get(n);
+    if(o == null || cur !== done.get(n)) { o = cur; orig.set(n, o); }
+    var v = LG.lang === 'en' ? o : tr(o);
+    if(v !== cur){ n.nodeValue = v; }
+    done.set(n, v);
+  }
+  function doAttrs(el){
+    ATTR.forEach(function(a){ if(!el.hasAttribute(a)) return; var k = 'data-lg-' + a, cur = el.getAttribute(a), o = el.getAttribute(k), last = el._lgA && el._lgA[a];
+      if(o == null || cur !== last){ o = cur; el.setAttribute(k, o); }
+      var v = LG.lang === 'en' ? o : tr(o); if(v !== cur) el.setAttribute(a, v); (el._lgA = el._lgA || {})[a] = v; });
+  }
+  function walk(root){
+    if(!root) return; if(root.nodeType === 3){ if(!skip(root.parentNode)) doText(root); return; }
+    if(root.nodeType !== 1 || skip(root)) return;
+    doAttrs(root);
+    var w = document.createTreeWalker(root, 5, { acceptNode: function(n){ if(n.nodeType === 1) return SKIP[n.nodeName] || SKIP[n.tagName] || n.hasAttribute('data-notr') ? 2 : 3; return 1; } }), n;
+    while((n = w.nextNode())){ if(n.nodeType === 3) doText(n); else doAttrs(n); }
+  }
+  LG.apply = function(root){ walk(root || document.body); };
+  var q = [], qd = false, obs = null;
+  function flush(){ qd = false; var l = q; q = []; l.forEach(function(n){ if(n.isConnected) walk(n); }); }
+  function watch(){
+    if(obs || typeof MutationObserver === 'undefined') return;
+    obs = new MutationObserver(function(ms){ ms.forEach(function(m){ if(m.type === 'characterData') q.push(m.target); else m.addedNodes.forEach(function(n){ q.push(n); }); }); if(!qd){ qd = true; Promise.resolve().then(flush); } });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  // ── choosing a language ──
+  function save(c){ try { localStorage.setItem('ks_lang', c); } catch(e){} }
+  LG.set = function(c, keep){
+    if(CODES.indexOf(c) < 0) c = 'en'; var was = LG.lang; LG.lang = c; build(); save(c);
+    document.documentElement.setAttribute('lang', c === 'zh' ? 'zh-Hans' : c);
+    if(c !== 'en') watch();
+    if(c !== was || c !== 'en') walk(document.body);
+    draw();
+    if(!keep && typeof AUTH !== 'undefined' && AUTH.token) fetch('/me/lang', { method: 'POST', headers: stateHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ lang: c }) }).catch(function(){});
+  };
+  function btn(){
+    var l = LANGS[CODES.indexOf(LG.lang)];
+    return '<button class="lgBtn" type="button" aria-haspopup="menu" aria-expanded="' + LG.open + '" data-lg="menu" title="Language">' + flag(l[0]) + '<span>' + l[2] + '</span></button>'
+      + (LG.open ? '<div class="lgMenu" role="menu" aria-label="Language">' + LANGS.map(function(x){ var on = x[0] === LG.lang;
+        return '<button type="button" role="menuitemradio" aria-checked="' + on + '" data-lg="' + x[0] + '" lang="' + x[0] + '" class="' + (on ? 'on' : '') + '">' + flag(x[0]) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div>' : '');
+  }
+  function draw(){ ['lgNav', 'lgLand'].forEach(function(id){ var el = $(id); if(el) el.innerHTML = btn(); }); }
+  function mount(){
+    var me = $('navMe');
+    if(me && !$('lgNav')){ var a = document.createElement('div'); a.id = 'lgNav'; a.className = 'lgPick'; a.setAttribute('data-notr', ''); me.parentNode.insertBefore(a, me); }
+    var land = $('page-landing');
+    if(land && !$('lgLand')){ var b = document.createElement('div'); b.id = 'lgLand'; b.className = 'lgPick lgLandPick'; b.setAttribute('data-notr', ''); land.appendChild(b); }
+    draw();
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-lg]');
+    if(!b){ if(LG.open){ LG.open = false; draw(); } return; }
+    var a = b.getAttribute('data-lg');
+    if(a === 'menu'){ LG.open = !LG.open; draw(); var m = document.querySelector('.lgMenu .on'); if(m) m.focus(); return; }
+    LG.open = false; LG.set(a);
+  });
+  document.addEventListener('keydown', function(e){
+    if(!LG.open) return;
+    if(e.key === 'Escape'){ LG.open = false; draw(); var b = document.querySelector('.lgBtn'); if(b) b.focus(); }
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ var it = [].slice.call(document.querySelectorAll('.lgMenu button')), i = it.indexOf(document.activeElement); if(it.length){ e.preventDefault(); it[(i + (e.key === 'ArrowDown' ? 1 : it.length - 1)) % it.length].focus(); } }
+  });
+  // After sign-in the account's saved language wins.
+  function fromAccount(){
+    fetch('/whoami', { headers: stateHeaders({}) }).then(function(r){ return r.json(); }).then(function(d){ if(d && d.ok && d.lang && d.lang !== LG.lang) LG.set(d.lang, true); }).catch(function(){});
+  }
+  function install(){
+    var o = window.enterApp; if(typeof o === 'function') window.enterApp = function(){ var r = o.apply(this, arguments); mount(); if(LG.lang !== 'en') walk(document.body); fromAccount(); return r; };
+    var s = 'en'; try { s = localStorage.getItem('ks_lang') || 'en'; } catch(e){}
+    mount(); LG.set(s, true);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
 </script>
 <script id="rvJS">
 (function(){
@@ -17442,11 +17692,21 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       }
       return json({ ok:true, role: who.role, real: who.real });
     }
+    // Language preference (any signed-in player).
+    if (url.pathname === '/me/lang' && request.method === 'POST') {
+      const who = await verifyTokenFull(env, bearer(request));
+      if (!who) return json({ok:false, error:'unauthorized'}, 401);
+      let b = {}; try { b = await request.json(); } catch(e){}
+      const l = String(b.lang || '');
+      if (['en','tr','es','pl','it','fr','de','zh','ko','ja'].indexOf(l) < 0) return json({ok:false, error:'bad-lang'}, 400);
+      if (l === 'en') await env.SVS_KV.delete('lang_' + who.pid); else await env.SVS_KV.put('lang_' + who.pid, l);
+      return json({ ok:true, lang: l });
+    }
     if (url.pathname==='/whoami' && request.method==='GET') {
       const who = await verifyTokenFull(env, bearer(request));
       if (!who) return json({ok:false, error:'unauthorized'}, 401);
       const d = await (await kingdomStub(env).fetch('https://kingdom/r/player?id=' + encodeURIComponent(who.pid))).json();
-      return json({ ok:true, role: who.role, real: who.real, pid: who.pid, player: d.ok ? d.player : { id: who.pid, name: who.pid } });
+      return json({ ok:true, role: who.role, real: who.real, pid: who.pid, lang: (await env.SVS_KV.get('lang_' + who.pid)) || 'en', player: d.ok ? d.player : { id: who.pid, name: who.pid } });
     }
 
     // Server clock for the browsers' precise time sync (no login needed, never cached).
