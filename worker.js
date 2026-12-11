@@ -6692,7 +6692,7 @@ function lkRender() {
       + '<span class="lkWho"><span class="lkAv">' + lg2Esc((p.name || '?').charAt(0).toUpperCase()) + '</span><span><b>' + lg2Esc(p.name) + '</b><i>' + lg2Esc(p.id) + '</i></span></span>'
       + '<span class="lkTag">' + lg2Esc(p.tag || '—') + '</span>'
       + '<span class="lkPow"><b>' + lkPow(p.power) + '</b><span class="mxScoreBar"><i style="width:' + pct.toFixed(1) + '%"></i></span></span>'
-      + '<span class="lkTc">' + (p.tc ? 'TC ' + lg2Esc(p.tc) : '—') + '</span>' + lkRoleChip(p.role) + '</button>';
+      + '<span class="lkTc">' + (p.tc ? 'TC ' + lg2Esc(p.tc) : '—') + '</span>' + (isAdmin() ? lkRoleChip(p.role) : '') + '</button>';
   }).join('') : '<div class="lkEmpty">No player matches. An admin can add a missing player in Roster.</div>';
   lkDetail();
 }
@@ -6703,7 +6703,7 @@ function lkDetail() {
   el.innerHTML = '<div class="lkDHead"><span class="lkAv big">' + lg2Esc((p.name || '?').charAt(0).toUpperCase()) + '</span><div><div class="lkDName">' + lg2Esc(p.name) + '</div>'
     + '<div class="lkDSub">' + (p.tag ? '[' + lg2Esc(p.tag) + '] · ' : '') + 'ID ' + lg2Esc(p.id) + '</div></div></div>'
     + '<div class="lkGrid">' + lkStat('Power', lkPow(p.power)) + lkStat('Town Center', p.tc ? 'TC ' + lg2Esc(p.tc) : '—')
-    + lkStat('App role', lg2Esc(LG2_ROLE_LABEL[p.role] || 'Member')) + lkStat('Last login', lkAgo(p.lastLogin)) + '</div>'
+    + (isAdmin() ? lkStat('App role', lg2Esc(LG2_ROLE_LABEL[p.role] || 'Member')) : '') + lkStat('Last login', lkAgo(p.lastLogin)) + '</div>'
     + '<div class="lkDSub" style="margin-top:12px">' + (p.source === 'manual' ? 'Added by hand' : 'From roster sync') + (p.left ? ' · no longer in alliance' : '') + ' · updated ' + lkAgo(p.seenAt) + '</div>'
     + '<div id="lkCard" style="margin-top:14px"></div>';
   lkCard(p.id);
@@ -7003,7 +7003,7 @@ function enterApp(role) {
   const kdTab = document.getElementById('tabKingdom');
   if(kdTab) kdTab.style.display = '';
   const lkTab = document.getElementById('tabLookup');
-  if(lkTab) lkTab.style.display = (isRally || isR4 || isAdm) ? '' : 'none';
+  if(lkTab) lkTab.style.display = '';
   const trTabEl = document.getElementById('tabTransfers');
   if(trTabEl) trTabEl.style.display = (isR4 || isAdm) ? '' : 'none';
 
@@ -7023,7 +7023,6 @@ const ADMIN_ONLY_PAGES = ['admin','scout'];
 function showPageDirect(p) {
   if (p === 'roster') p = 'admin';
   if (p === 'swordland' || p === 'trialliance') { ATT_TYPE = p === 'swordland' ? 'sw' : 'ta'; p = 'attendance'; }
-  if (p === 'lookup' && !isRallyLeader()) { if (typeof toast === 'function') toast('Lookup is for leaders.'); return; }
   if (p === 'transfers' && !isR4R5()) { if (typeof toast === 'function') toast('Transfers is for R4/R5.'); return; }
   if (ADMIN_ONLY_PAGES.indexOf(p) >= 0 && !isAdmin() && !(p === 'scout' && (window.KE_ON || isRallyLeader()))) {
     if (typeof toast === 'function') toast('That section is admin-only.');
@@ -10298,6 +10297,12 @@ input.rvMi.need{border-color:#d28e05;box-shadow:0 0 0 1px rgba(210,142,5,.45) in
 .seMsg{font-size:12.5px;color:#ff9a8e}
 /* view only: controls that change the plan are hidden */
 #page-strategy.stratRO [onclick*="bsAddAlliance("],#page-strategy.stratRO [onclick*="bsAddLeaderById("],#page-strategy.stratRO [onclick*="bsAddPetPlan("],#page-strategy.stratRO [onclick*="bsAddTeam("],#page-strategy.stratRO [onclick*="bsAddTeamTo("],#page-strategy.stratRO [onclick*="bsAddToSlot("],#page-strategy.stratRO [onclick*="bsDeleteTeam("],#page-strategy.stratRO [onclick*="bsEditMarch("],#page-strategy.stratRO [onclick*="bsLookupPlayer("],#page-strategy.stratRO [onclick*="bsMoveTo("],#page-strategy.stratRO [onclick*="bsMultiClear("],#page-strategy.stratRO [onclick*="bsMultiSetDelay("],#page-strategy.stratRO [onclick*="bsMultiToggle("],#page-strategy.stratRO [onclick*="bsOpenAddModal("],#page-strategy.stratRO [onclick*="bsOpenMoveModal("],#page-strategy.stratRO [onclick*="bsRemoveAlliance("],#page-strategy.stratRO [onclick*="bsRemoveFromSlot("],#page-strategy.stratRO [onclick*="bsRemoveLeaderOverview("],#page-strategy.stratRO [onclick*="bsRemovePetPlan("],#page-strategy.stratRO [onclick*="bsRenameAlliance("],#page-strategy.stratRO [onclick*="bsRenameTeam("],#page-strategy.stratRO [onclick*="bsResetTap("],#page-strategy.stratRO [onclick*="bsSetOffset("],#page-strategy.stratRO [onclick*="bsSetOffsetManual("],#page-strategy.stratRO [onclick*="bsSetTeamAlliance("],#page-strategy.stratRO [onclick*="bsTogglePet("],#page-strategy.stratRO [onclick*="petToggle("],#page-strategy.stratRO [onclick*="rvGo("],#page-strategy.stratRO [onclick*="rvPlaceCancel("],#page-strategy.stratRO [onclick*="bsPetSelToggle("],#page-strategy.stratRO .rvAddRow,#page-strategy.stratRO #bsAddPreview,#page-strategy.stratRO .bs4card .bs4desc+.rvAddRow{display:none!important}
+
+/* Strategy: battle plan editors, for everyone */
+.stratEdList{margin:0 0 14px;padding:12px 16px;border-radius:12px;border:1px solid rgba(217,166,72,.2);background:rgba(217,166,72,.04)}
+.seLT{font-size:13px;font-weight:700;color:#e8d3a3;margin-bottom:8px}.seLT span{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:rgba(217,166,72,.18);color:#f3e7cf;font-size:11.5px;text-align:center}
+.stratEdList .seList{margin-bottom:6px}.stratEdList .seMute{margin:0;font-size:12.5px}
+.seChip.seRO{padding:4px 12px}.seChip.you{border-color:#d9a648;background:rgba(217,166,72,.12)}.seChip.you small{color:#d9a648}
 /* Lookup: Players / Compare */
 .lcTabs{margin:0 0 14px}
 #page-lookup.lcOn .lkBar,#page-lookup.lcOn .lkWrap{display:none!important}
@@ -10421,14 +10426,18 @@ body.vaOn #mainNav{box-shadow:inset 0 -2px 0 #d9a648}
 .lgBtn{display:flex;align-items:center;gap:8px;height:34px;padding:0 11px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:#f3ede3;font-family:inherit;font-size:13.5px;font-weight:600;letter-spacing:.02em;cursor:pointer}
 .lgBtn:hover{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.06)}
 .lgFlag{display:block;width:24px;height:16px;border-radius:2.5px;box-shadow:0 0 0 1px rgba(255,255,255,.12);flex-shrink:0;overflow:hidden}
-.lgMenu{position:absolute;top:calc(100% + 6px);right:0;z-index:1200;min-width:190px;padding:6px;border-radius:10px;background:#1b1815;border:1px solid rgba(255,255,255,.1);box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.lgMenu{position:fixed;z-index:3000;overflow-y:auto;min-width:190px;padding:6px;border-radius:10px;background:#1b1815;border:1px solid rgba(255,255,255,.1);box-shadow:0 14px 34px rgba(0,0,0,.55)}
 .lgMenu button{display:flex;align-items:center;gap:14px;width:100%;height:44px;padding:0 12px;border:0;border-radius:7px;background:none;color:#cfc6b8;font-family:inherit;font-size:15px;font-weight:400;text-align:left;cursor:pointer}
 .lgMenu button:hover,.lgMenu button:focus-visible{background:rgba(255,255,255,.06);color:#fff;outline:none}
 .lgMenu button.on{color:#fff;font-weight:700}
 .lgBtn:focus-visible{outline:2px solid #d9a648;outline-offset:2px}
 .lgLandPick{position:absolute;top:16px;right:16px;margin:0;z-index:20}
 #page-landing{position:relative}
-@media (max-width:1440px){.lgBtn span{display:none}.lgBtn{padding:0 8px}}
+/* Room for the picker in the top bar: flag only below 2040 px, and slightly tighter tabs */
+@media (max-width:2040px){.lgBtn span{display:none}.lgBtn{padding:0 8px}.nav .lgPick{margin-right:4px}}
+@media (min-width:1441px) and (max-width:2040px){.nav > .tab{padding:0 8px}}
+@media (max-width:1440px){.nav > .tab{padding:0 4px}}
+@media (max-width:1320px){#mainNav > .nav-logo{font-size:0;gap:0}#mainNav > .nav-logo span{display:none}}
 </style>
 <script id="mxJS">
 (function(){
@@ -10653,7 +10662,7 @@ function heroGenOf(heroes){
     list: null, caps: { Normal: 35, Special: 3 }, filter: 'all', tags: [], arm: null, limit: null };
   // MightPulse allows 60 calls a minute: new lookups go one at a time, 1.2 s apart; saved ones need no wait.
   var MAX_RUN = 400, GAP = 1200, WAIT429 = 30000;
-  var SORTS = [['rl', 'Rally leader combat power'], ['wh', 'Whale power'], ['mt', 'Mystic Trial'], ['mg', 'Migrant score'], ['kp', 'Kingdom power'], ['ac', 'Active players'], ['age', 'Kingdom age']];
+  var SORTS = [['rl', 'Rally leader combat power'], ['wh', 'Whale power'], ['mt', 'Mystic Trial'], ['mg', 'Transfer/Migrant Score'], ['kp', 'Kingdom power'], ['ac', 'Active players'], ['age', 'Kingdom age']];
   var STS = ['Talking', 'Accepted', 'Declined'];
 
   // ── shell ──
@@ -10671,9 +10680,9 @@ function heroGenOf(heroes){
       + '<div class="trChips" role="group" aria-label="Rank by"><span>Rank by</span>' + SORTS.map(function(x){ return '<button class="trChip' + (x[0] === TR.sort ? ' on' : '') + '" data-trs="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'
       + '<div class="trScroll"><table class="trTab"><thead><tr><th></th><th>Kingdom</th>'
       + '<th data-trs="age">Kingdom age</th><th data-trs="rl">Rally leaders<small>top 100 combat</small></th><th data-trs="wh">Whale power<small>top 100, whales</small></th>'
-      + '<th data-trs="mt">Mystic Trial<small>top 100</small></th><th data-trs="mg">Migrant score<small>top 100</small></th><th data-trs="kp">Kingdom power<small>whole kingdom</small></th><th data-trs="ac">Active players<small>7 days (30 days)</small></th></tr></thead><tbody id="trBody"></tbody></table></div>'
+      + '<th data-trs="mt">Mystic Trial<small>top 100</small></th><th data-trs="mg">Transfer/Migrant Score<small>top 100</small></th><th data-trs="kp">Kingdom power<small>whole kingdom</small></th><th data-trs="ac">Active players<small>7 days (30 days)</small></th></tr></thead><tbody id="trBody"></tbody></table></div>'
       + '<button class="btn btn-ghost" id="trMore" data-tr="more" style="display:none">Show 40 more</button></div>'
-      + '<p class="trNote"><b>How the numbers are made.</b> Rally leaders, whale power, Mystic Trial and Migrant score cover each kingdom&#8217;s top 100; kingdom power and active players are for the whole kingdom, as MightPulse counts them (7 and 30 days). Whale power and rally leader power use the same scoring as Enemy Scout; whales counts players above our whale line. Only an admin runs a compare; each new kingdom is one lookup, about one a second. The result is saved for every officer for 7 days, so it is still here after you log in again. Tap a kingdom for its full card.</p>';
+      + '<p class="trNote"><b>How the numbers are made.</b> Rally leaders, whale power, Mystic Trial and Transfer/Migrant Score cover each kingdom&#8217;s top 100; kingdom power and active players are for the whole kingdom, as MightPulse counts them (7 and 30 days). Whale power and rally leader power use the same scoring as Enemy Scout; whales counts players above our whale line. Only an admin runs a compare; each new kingdom is one lookup, about one a second. The result is saved for every officer for 7 days, so it is still here after you log in again. Tap a kingdom for its full card.</p>';
     $('trList').innerHTML = '<div class="card trCard">'
       + '<div class="trBar"><div class="trFld"><label for="trPid">Player ID</label><input id="trPid" inputmode="numeric" placeholder="for example 158134757"></div>'
       + '<button class="btn btn-gold" data-tr="add">Add player</button><span class="rvSmall" id="trPmsg" aria-live="polite">One lookup per player. Name, kingdom, power, Truegold and troops come from MightPulse.</span></div>'
@@ -10820,7 +10829,7 @@ function heroGenOf(heroes){
   }
   var DETAIL = [['Alliance Power', 'alliance_power'], ['Alliance Kills', 'alliance_kills'], ['Personal Power', 'power'], ['Kills', 'kills'], ['Hero Power', 'hero_total'], ['Troop Power', 'troop_power'],
     ['Building Power', 'building_power'], ['Research Power', 'research_power'], ['Hero without equip', 'hero_no_equip'], ['Hero equip', 'hero_equip'], ['Governor Gear Power', 'governor_gear_power'],
-    ['Governor Charm', 'governor_charm_power'], ['Pet Power', 'pet_power'], ['Island Prosperity', 'island_prosperity'], ['Migrant score', 'migrant_score'], ['Mystic Trial', 'mystic_trial'], ['Master Power', 'master_power'],
+    ['Governor Charm', 'governor_charm_power'], ['Pet Power', 'pet_power'], ['Island Prosperity', 'island_prosperity'], ['Transfer/Migrant Score', 'migrant_score'], ['Mystic Trial', 'mystic_trial'], ['Master Power', 'master_power'],
     ['Active players', 'player_count'], ['Alliances', 'alliance_count']];
   function renderK(){
     var body = $('trBody'); if(!body) return;
@@ -11665,7 +11674,7 @@ function heroGenOf(heroes){
       + cell('Governor ID', '<span class="mono">' + esc(b.id) + '</span>') + cell('Kingdom', b.kid ? '#' + esc(b.kid) : '-')
       + cell('Alliance', b.tag ? '[' + esc(b.tag) + '] ' + esc(b.allyName || '') : '-') + cell('Alliance rank', esc(b.rank || '-')) + '</div>';
     var stats = [cell('Power', big(b.power), rk(st.power)), cell('Kills', big(b.kills), rk(st.kills))];
-    if(st.migrant != null) stats.push(cell('Migrant score', big(st.migrant), rk(st.migrantRank)));
+    if(st.migrant != null) stats.push(cell('Transfer/Migrant Score', big(st.migrant), rk(st.migrantRank)));
     if(st.mt != null) stats.push(cell('Mystic Trial', big(st.mt), rk(st.mtRank)));
     (c.ranks || []).forEach(function(r){
       var nm = String(r.name || ''), lo = nm.toLowerCase();
@@ -12067,7 +12076,7 @@ function heroGenOf(heroes){
   }
 
   // ════════ ENEMY SCOUT: whale model ════════
-  // Whale score = (Building + Research + Hero equip + Hero w/o equip + Gov gear + Gov charm + Pets + Island + Masters + Migrant) / 10:
+  // Whale score = (Building + Research + Hero equip + Hero w/o equip + Gov gear + Gov charm + Pets + Island + Masters + Transfer/Migrant Score) / 10:
   // how built-up the account is, every hero counted. Rally combat score = the same with the heroes cut to the rally three
   // (one hero per troop type) and migrant left out: (Building + Research + Rally heroes + Gov gear + Gov charm + Pets + Island + Masters) / 10.
   // Rally heroes: exact from the player card lineup when we have it, else 3 x the best single hero, never more than the hero total.
@@ -12081,7 +12090,7 @@ function heroGenOf(heroes){
     ['pet', 'Pets', ['pet_power'], ['pet']],
     ['island', 'Island', ['island_prosperity', 'island_power', 'prosperity'], ['island', 'prosperity']],
     ['master', 'Masters', ['master_power', 'master_total_power'], ['master']],
-    ['migrant', 'Migrant', ['migrant_score', 'migrant'], ['migrant']]
+    ['migrant', 'Transfer/Migrant Score', ['migrant_score', 'migrant'], ['migrant']]
   ];
   var RPARTS = [PARTS[0], PARTS[1], ['rallyHero', 'Rally heroes', null, null], PARTS[4], PARTS[5], PARTS[6], PARTS[7], PARTS[8]];
   var EXTRA = [
@@ -12483,7 +12492,7 @@ function heroGenOf(heroes){
     var whales = '<div class="bstatCard"><div class="bstatCardT">Top whales <span class="bstatHint">whale score = the 10 skill boards added up, divided by 10</span> <button class="rvLink crWhLink" data-sc2x="whale">How whale score works</button></div><div class="crWls">'
       + wl(E.m, es, 'e', '<span class="crKt e">K' + esc(SC2.kid) + ' · them</span>') + wl(O ? O.m : null, os, 'o', '<span class="crKt o">K1057 · us</span>') + '</div></div>';
     var P = [['Troops', 'troop_power'], ['Hero total', 'hero_total'], ['Hero equip', 'hero_equip'], ['Research', 'research_power'], ['Buildings', 'building_power'], ['Masters', 'master_power'], ['Pets', 'pet_power'],
-      ['Gov. gear', 'governor_gear_power'], ['Gov. charm', 'governor_charm_power'], ['Island', 'island_prosperity'], ['Migrant', 'migrant_score']];
+      ['Gov. gear', 'governor_gear_power'], ['Gov. charm', 'governor_charm_power'], ['Island', 'island_prosperity'], ['Transfer/Migrant Score', 'migrant_score']];
     var eo = E.ov, oo = (O && O.ov) || {}, max = 1;
     P.forEach(function(p){ max = Math.max(max, num(eo[p[1]]), num(oo[p[1]])); });
     var parts = '<div class="bstatCard"><div class="bstatCardT">Where their power sits <span class="bstatHint">kingdom totals</span>' + vsBanner() + '</div>'
@@ -12520,7 +12529,7 @@ function heroGenOf(heroes){
   }
   var COLS = [['whale', 'Whale score', 'whale'], ['rally', 'Rally combat', 'rally'], ['power', 'Power', 'personal_power'], ['building', 'Building', 'building_power'], ['research', 'Research', 'research_power'],
     ['heroEquip', 'Hero equip', 'hero_equip'], ['heroBase', 'Hero w/o equip', 'hero_no_equip'], ['rallyHero', 'Rally heroes', 'rallyHero'], ['gear', 'Gov gear', 'gov_gear'], ['charm', 'Gov charm', 'gov_charm'],
-    ['pet', 'Pets', 'pet_power'], ['island', 'Island', 'island_prosperity'], ['master', 'Masters', 'master_power'], ['migrant', 'Migrant', 'migrant_score'], ['troop', 'Troops', 'troop_power'], ['mt', 'Mystic Trial', 'mystic_trial']];
+    ['pet', 'Pets', 'pet_power'], ['island', 'Island', 'island_prosperity'], ['master', 'Masters', 'master_power'], ['migrant', 'Transfer/Migrant Score', 'migrant_score'], ['troop', 'Troops', 'troop_power'], ['mt', 'Mystic Trial', 'mystic_trial']];
   function sortCol(){ for(var i = 0; i < COLS.length; i++) if(COLS[i][2] === SC2.board || COLS[i][0] === SC2.board) return COLS[i]; return COLS[0]; }
   function scTable(E, O){
     var me = E.m, mo = O ? O.m : null, side = SCX.side, both = side === 'both', rows = [];
@@ -12551,14 +12560,14 @@ function heroGenOf(heroes){
     return '<div class="bstatCard"><div class="crPlHead"><div><div class="bstatCardT" style="margin:0">Players <span class="bstatHint">every top-100 board, one row per player · tap a column to sort</span></div></div>' + seg + '</div>' + note
       + '<div class="sc2TblWrap crPlWrap"><table class="sc2Tbl crPlTbl"><thead><tr><th>#</th><th>PLAYER</th><th>ALLY</th>' + th + '<th class="num">VS OUR #1</th></tr></thead><tbody>' + tr + '</tbody></table></div>'
       + (rows.length > 25 ? '<button class="bstatBtnGhost" data-sc="all" style="margin-top:10px">' + (SC2.all ? 'Top 25 only' : 'Show all ' + rows.length) + '</button>' : '')
-      + '<div class="sc2Sub" style="margin-top:8px">Whale score = (Building + Research + Hero equip + Hero w/o equip + Gov gear + Gov charm + Pets + Island + Masters + Migrant) / 10. Rally combat = (Building + Research + Rally heroes + Gov gear + Gov charm + Pets + Island + Masters) / 10, where Rally heroes = the best hero per troop type. A dash means the player is not in the top 100 of that board, and ≥ means the whale score is a minimum for that reason.</div></div>';
+      + '<div class="sc2Sub" style="margin-top:8px">Whale score = (Building + Research + Hero equip + Hero w/o equip + Gov gear + Gov charm + Pets + Island + Masters + Transfer/Migrant Score) / 10. Rally combat = (Building + Research + Rally heroes + Gov gear + Gov charm + Pets + Island + Masters) / 10, where Rally heroes = the best hero per troop type. A dash means the player is not in the top 100 of that board, and ≥ means the whale score is a minimum for that reason.</div></div>';
   }
   // ════════ ENEMY SCOUT: Players, rank against rank ════════
   // Their #1 against our #1 on one board at a time. Tap a rank to put the two players side by side;
   // either side can be swapped for any other player. The old wide table stays under All boards.
   var MET = [['whale', 'Whale score'], ['rally', 'Rally combat'], ['power', 'Power'], ['troop', 'Troops'], ['mt', 'Mystic Trial'], ['rallyHero', 'Rally heroes'],
     ['research', 'Research'], ['gear', 'Gov gear'], ['charm', 'Gov charm'], ['pet', 'Pets'], ['master', 'Masters'], ['building', 'Building'],
-    ['island', 'Island'], ['heroTotal', 'Hero total'], ['heroEquip', 'Hero equip'], ['heroBase', 'Hero w/o equip'], ['migrant', 'Migrant'], ['tc', 'Town Center']];
+    ['island', 'Island'], ['heroTotal', 'Hero total'], ['heroEquip', 'Hero equip'], ['heroBase', 'Hero w/o equip'], ['migrant', 'Transfer/Migrant Score'], ['tc', 'Town Center']];
   var QUICK = ['whale', 'rally', 'power', 'troop', 'mt'], RANGES = [10, 25, 50, 'all'];
   if(!SCX.met) SCX.met = 'whale';
   if(!SCX.n) SCX.n = 25;
@@ -12724,7 +12733,7 @@ function heroGenOf(heroes){
     return '<div class="sc2Card crDetIn"><div class="crDetL"><div class="sc2K">' + (s === 'e' ? 'K' + esc(SC2.kid) : 'K1057') + ' · PLAYER CARD</div><div class="lkDName">' + esc(p.n) + '</div>'
       + '<div class="lkDSub">[' + esc(p.t || '-') + ']' + (p.g ? ' · ID ' + esc(p.g) : '') + ' · on ' + p.cover + ' of ' + PARTS.length + ' whale parts</div>' + lineupLine(p)
       + '<div class="crWs"><b>' + (p.whale ? big(p.whale) : '-') + '</b><span>whale score' + (line ? (p.whale >= line ? ', above the line' : ', under the line (' + big(line) + ')') : '') + '</span></div>'
-      + (p.rally ? '<div class="crWs crWsR"><b>' + big(p.rally) + '</b><span>rally combat score: rally heroes ' + big(p.rallyHero) + ' instead of every hero, no migrant</span></div>' : '') + bars + '</div>'
+      + (p.rally ? '<div class="crWs crWsR"><b>' + big(p.rally) + '</b><span>rally combat score: rally heroes ' + big(p.rallyHero) + ' instead of every hero, no transfer/migrant score</span></div>' : '') + bars + '</div>'
       + '<div class="crDetR">' + heroes + '</div></div>';
   }
   function scH2H(E, O){
@@ -12947,7 +12956,7 @@ function heroGenOf(heroes){
     ['pet', 'Pets', ['pet'], '#00a888'],
     ['master', 'Masters', ['master'], '#d28e05'],
     ['gov', 'Governor gear and charms', ['gear', 'charm'], '#e24d8b'],
-    ['other', 'Buildings, migrant, island', ['building', 'migrant', 'island'], '#0aac23']
+    ['other', 'Buildings, transfer/migrant score, island', ['building', 'migrant', 'island'], '#0aac23']
   ];
   var WC = { whale: '#d28e05', bloat: '#e24d8b', rest: '#7a6c58' };
   function whRM(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -13040,8 +13049,8 @@ function heroGenOf(heroes){
     var mx = xs.reduce(function(s, v){ return s + v; }, 0) / xs.length, my = ys.reduce(function(s, v){ return s + v; }, 0) / ys.length, sxy = 0, sxx = 0;
     xs.forEach(function(v, i){ sxy += (v - mx) * (ys[i] - my); sxx += (v - mx) * (v - mx); });
     var sl = sxx ? sxy / sxx : 0, ic = my - sl * mx;
-    var svg = whScatter({ pts: pts.map(function(p){ return { x: num(p.migrant), y: p.whale, k: 'one', tip: tipOf(p, 'migrant ' + big(p.migrant) + ' · whale ' + big(p.whale)) }; }),
-      xl: 'Migrant score (the game’s own number)', yl: 'Whale score', label: 'Whale score against migrant score for ' + pts.length + ' players',
+    var svg = whScatter({ pts: pts.map(function(p){ return { x: num(p.migrant), y: p.whale, k: 'one', tip: tipOf(p, 'transfer/migrant score ' + big(p.migrant) + ' · whale ' + big(p.whale)) }; }),
+      xl: 'Transfer/Migrant Score (the game’s own number)', yl: 'Whale score', label: 'Whale score against transfer/migrant score for ' + pts.length + ' players',
       under: function(X, Y, xt, yt){ var x1 = 0, x2 = xt.top; if(sl > 0){ x1 = Math.max(0, -ic / sl); x2 = Math.min(xt.top, (yt.top - ic) / sl); } var y1 = ic + sl * x1, y2 = ic + sl * x2;
         var len = Math.round(Math.sqrt(Math.pow(X(x2) - X(x1), 2) + Math.pow(Y(y2) - Y(y1), 2)));
         return '<line class="whRule whTrend" style="--len:' + len + '" x1="' + X(x1).toFixed(1) + '" y1="' + Y(y1).toFixed(1) + '" x2="' + X(x2).toFixed(1) + '" y2="' + Y(y2).toFixed(1) + '"></line>'; } });
@@ -13059,7 +13068,7 @@ function heroGenOf(heroes){
   function whMixText(m){
     var S = whShares(m); if(!S.tot) return '';
     var o = S.sums.slice().sort(function(a, b){ return b[1] - a[1]; }), pc = function(x){ return Math.round(x[1] / S.tot * 100) + '%'; };
-    return '<p>' + esc(o[0][0][1]) + (/s$/.test(o[0][0][1]) ? ' make up ' : ' makes up ') + pc(o[0]) + ', then ' + esc(o[1][0][1].toLowerCase()) + ' (' + pc(o[1]) + ') and ' + esc(o[2][0][1].toLowerCase()) + ' (' + pc(o[2]) + '). Migrant score and island together add ' + (S.small < 1 ? 'under 1%' : 'about ' + Math.round(S.small) + '%') + ', so they barely move it.</p>';
+    return '<p>' + esc(o[0][0][1]) + (/s$/.test(o[0][0][1]) ? ' make up ' : ' makes up ') + pc(o[0]) + ', then ' + esc(o[1][0][1].toLowerCase()) + ' (' + pc(o[1]) + ') and ' + esc(o[2][0][1].toLowerCase()) + ' (' + pc(o[2]) + '). Transfer/Migrant Score and island together add ' + (S.small < 1 ? 'under 1%' : 'about ' + Math.round(S.small) + '%') + ', so they barely move it.</p>';
   }
   function whMixFig(m){
     var S = whShares(m), sums = S.sums, tot = S.tot;
@@ -13098,9 +13107,9 @@ function heroGenOf(heroes){
     var fit = whFitFig(m), ln = whLineFig(m), pair = whPairFig(m), at = num(d.at);
     var sec = function(h, p, fig){ return '<section class="whSec"><div class="whTxt"><h2>' + h + '</h2>' + p + '</div>' + fig + '</section>'; };
     return sec('Why not just use power?', '<p>Power counts troops. Troops are trained in days, healed after a fight and lost in one bad rally, so two players with the same power can be very different accounts.</p><p>Whale score leaves troops out. It counts what takes months to build.</p>', pair)
-      + sec('It matches the game’s own number', '<p>When a player moves kingdom, the game prices the move with its own development score: the Migrant score on the leaderboards. It counts the same kind of things and leaves troops out too.</p>'
+      + sec('It matches the game’s own number', '<p>When a player moves kingdom, the game prices the move with its own development score: the Transfer/Migrant Score on the leaderboards. It counts the same kind of things and leaves troops out too.</p>'
         + (fit.n >= 10 ? '<p>Whale score puts our players in almost the same order (correlation ' + fit.r.toFixed(2) + ', ' + fit.ov + ' of the top ' + fit.k + ' the same). The difference: the game’s number is one closed figure, while whale score splits into parts, so we can see where a player is strong.</p>' : '')
-        + '<p class="whSmall">Migrant score is one of the 10 parts, but it adds under 1%, so this is not the same number checked against itself.</p>', fit.html)
+        + '<p class="whSmall">Transfer/Migrant Score is one of the 10 parts, but it adds under 1%, so this is not the same number checked against itself.</p>', fit.html)
       + sec('What it is made of', whMixText(m) + '<p>Every part counts at face value: a point of research power weighs the same as a point of pet power.</p>', whMixFig(m))
       + sec('Whales', '<p>A <b>whale</b> has a whale score at or above the whale line: half of our #1' + (SCX.line > 0 ? ', or what an admin has set' : '') + '. Today that is ' + big(ln.line) + '.</p>', ln.html)
       + (at ? '<p class="whSmall whSync">Numbers are from the last sync, ' + esc(dShort(at) + ' ' + hhmm(at)) + ' UTC.</p>' : '');
@@ -13111,7 +13120,7 @@ function heroGenOf(heroes){
     var d = WH.data, m = d && !d.error ? CR.whale.model(d) : null;
     root.innerHTML = '<section class="whHero"><div class="whTxt"><h1 class="lkTitle">Whale score</h1>'
       + '<p class="rvLede">One number for how built-up an account is: the heroes, research, gear and pets that take months to grow. Troops are left out on purpose.</p>'
-      + '<p class="whSmall">Whale score = (Building + Research + Hero equip + Hero without equip + Gov gear + Gov charm + Pets + Island + Masters + Migrant) ÷ 10</p>'
+      + '<p class="whSmall">Whale score = (Building + Research + Hero equip + Hero without equip + Gov gear + Gov charm + Pets + Island + Masters + Transfer/Migrant Score) ÷ 10</p>'
       + '<div class="whActs">' + (isAdm() ? '<button class="bstatBtnGhost" data-wh="scout">Back to Enemy Scout</button>' : '') + '<button class="bstatBtnGhost" data-wh="link">Copy link to this page</button></div></div>'
       + (m && m.parts ? whHeroFig(m) : '') + '</section>' + whBody();
     whObserve(root);
@@ -13246,7 +13255,7 @@ function heroGenOf(heroes){
       + '<div class="whBar" aria-hidden="true">' + parts.map(function(x, i){ return '<span class="whSeg" style="--c:' + x[0][3] + ';--w:' + (tot ? x[1] / tot * 100 : 0).toFixed(2) + '%;--d:' + (500 + i * 110) + 'ms" title="' + esc(x[0][1]) + ' ' + big(x[1]) + '"></span>'; }).join('') + '</div>'
       + '<div class="raStep"><span class="raN">3</span>Divide by 10</div>'
       + '<div class="whEq"><span>All parts added up</span><b>' + raNote(m, p) + big(tot) + '</b><span>÷ 10</span><span class="whEqS">=</span><b class="whBig" data-count="' + Math.round(p.rally) + '" data-pre="' + raNote(m, p) + '">' + raNote(m, p) + big(p.rally) + '</b></div>'
-      + '<div class="whEq2"><span>Whale score, for comparison</span><b class="w">' + big(p.whale) + '</b><span class="whSmall">counts every hero and migrant score too</span></div>'
+      + '<div class="whEq2"><span>Whale score, for comparison</span><b class="w">' + big(p.whale) + '</b><span class="whSmall">counts every hero and transfer/migrant score too</span></div>'
       + (raNote(m, p) ? '<p class="whSmall">Missing from at least one top-100 board, so the real score is higher.</p>' : '')
       + '</figure>';
   }
@@ -13257,7 +13266,7 @@ function heroGenOf(heroes){
       + rl.map(function(p, i){ var wr = wl.indexOf(p) + 1, d = wr ? wr - (i + 1) : 0;
         var mv = !wr ? '' : d > 0 ? '<span class="raUp" title="' + d + ' places higher than by whale score">▲' + d + '</span>' : d < 0 ? '<span class="raDn" title="' + (-d) + ' places lower than by whale score">▼' + (-d) + '</span>' : '<span class="raEq">=</span>';
         return '<div class="whPRow raRow"><span class="raRk">' + (i + 1) + '</span><span class="whPN">' + esc(p.n) + (p.t ? ' <small>[' + esc(p.t) + ']</small>' : '') + '</span><span class="whPB"><span class="whPW" style="--w:' + (p.rally / mx * 100).toFixed(1) + '%;--d:' + (150 + i * 80) + 'ms"></span></span><b>' + big(p.rally) + '</b>' + mv + '</div>'; }).join('')
-      + '<figcaption class="whFoot">▲ ranks higher here than by whale score, ▼ lower. Players drop when their strength sits in heroes that do not march together, or in migrant score.</figcaption></figure>';
+      + '<figcaption class="whFoot">▲ ranks higher here than by whale score, ▼ lower. Players drop when their strength sits in heroes that do not march together, or in transfer/migrant score.</figcaption></figure>';
   }
   function raBody(){
     var d = WH.data;
@@ -14039,7 +14048,7 @@ function heroGenOf(heroes){
       + '<div class="keTot"><span>K' + esc(kid) + ' total <b class="e">' + (A ? '+' + big(A.sum) : '-') + '</b></span><span>K1057 total <b class="o">' + (B ? '+' + big(B.sum) : '-') + '</b></span></div>'
       + '<div class="keCols"><div><div class="keSide e">K' + esc(kid) + ' &#183; them</div>' + growTable(A, 'e', KE.all) + '</div><div><div class="keSide o">K1057 &#183; us</div>' + growTable(B, 'o', KE.all) + '</div></div>'
       + ((A && A.rows.length > 10 && A.sum) || (B && B.rows.length > 10 && B.sum) ? '<button class="bstatBtnGhost" data-ke="all">' + (KE.all ? 'Show top 10' : 'Show all 100') + '</button>' : '')
-      + '<p class="keFoot">Whale score counts research, heroes, pets, masters, governor gear and charms, buildings, island and migrant score; troops are left out. Players new to a top 100 since the enemy was set are not ranked.</p></div>';
+      + '<p class="keFoot">Whale score counts research, heroes, pets, masters, governor gear and charms, buildings, island and transfer/migrant score; troops are left out. Players new to a top 100 since the enemy was set are not ranked.</p></div>';
   }
   // ── status strip: last and next data update ──
   function status(){
@@ -14499,7 +14508,7 @@ function heroGenOf(heroes){
   function ro(){ return !can(); }
   SE.ro = ro;
   SE.load = function(){
-    fetch('/strat-editors', { headers: hdr() }).then(function(r){ return r.json(); }).then(function(d){ if(d && d.ok){ SE.me = !!d.me; if(d.editors) SE.eds = d.editors; mark(); drawAdmin(); } }).catch(function(){});
+    fetch('/strat-editors', { headers: hdr() }).then(function(r){ return r.json(); }).then(function(d){ if(d && d.ok){ SE.me = !!d.me; if(d.editors) SE.eds = d.editors; mark(); drawAdmin(); drawList(); } }).catch(function(){});
   };
   function mark(){
     var pg = $('page-strategy'); if(!pg) return;
@@ -14510,6 +14519,19 @@ function heroGenOf(heroes){
       if(!n){ n = document.createElement('div'); n.id = 'stratRONote'; n.className = 'stratRONote'; var app = pg.querySelector('.bs4app'); pg.insertBefore(n, app || null); }
       n.innerHTML = '<b>View only.</b> Only battle plan editors can change the plan, so nothing is changed by accident during a battle. Ask an admin if you need to edit.';
     } else if(n) n.remove();
+  }
+  // ── Strategy: who may change the plan (everyone sees this) ──
+  function drawList(){
+    var pg = $('page-strategy'); if(!pg || !SE.eds) return;
+    var c = $('stratEdList');
+    if(!c){ c = document.createElement('section'); c.id = 'stratEdList'; c.className = 'stratEdList'; c.setAttribute('data-ro-ok', ''); var app = pg.querySelector('.bs4app'); pg.insertBefore(c, app || null); }
+    var me = typeof AUTH !== 'undefined' ? String(AUTH.pid || '') : '', L = SE.eds;
+    c.innerHTML = '<div class="seLT">Battle plan editors <span>' + L.length + '</span></div>'
+      + (L.length ? '<div class="seList">' + L.map(function(e){ var you = String(e.pid) === me;
+          return '<span class="seChip seRO' + (you ? ' you' : '') + '"><b>' + esc(e.name) + '</b>' + (e.tag ? ' [' + esc(e.tag) + ']' : '') + (you ? ' <small>you</small>' : '') + '</span>'; }).join('') + '</div>'
+        : '<p class="seMute">No editors added yet.</p>')
+      + '<p class="seMute">These players can change the plan, and admins can always edit. Everyone else sees it view only. Ask an admin to be added.</p>';
+    var n = $('stratRONote'); if(n && n.nextSibling !== c) pg.insertBefore(c, n.nextSibling);
   }
   // A click that would change the plan is stopped; looking around still works.
   function allowed(el){
@@ -14542,7 +14564,7 @@ function heroGenOf(heroes){
     var on = b.getAttribute('data-se') === 'on', id = on ? String($('seId').value || '').trim() : b.getAttribute('data-id');
     if(on && !(id.length >= 3 && id.length <= 20 && /^[0-9]+$/.test(id))){ $('seMsg').textContent = 'Enter a player ID.'; return; }
     fetch('/strat-editors', { method: 'POST', headers: hdr(), body: JSON.stringify({ pid: id, on: on }) }).then(function(r){ return r.json(); }).then(function(d){
-      if(d && d.ok){ SE.eds = d.editors || []; drawAdmin(); if(typeof toast === 'function') toast(on ? 'Editor added.' : 'Editor removed.'); }
+      if(d && d.ok){ SE.eds = d.editors || []; drawAdmin(); drawList(); if(typeof toast === 'function') toast(on ? 'Editor added.' : 'Editor removed.'); }
       else { var m = $('seMsg'); if(m) m.textContent = d && d.error === 'not-in-roster' ? 'That player is not in our roster.' : 'Could not save' + (d && d.error ? ': ' + d.error : '') + '.'; }
     }).catch(function(){ var m = $('seMsg'); if(m) m.textContent = 'Could not save.'; });
   }
@@ -14550,7 +14572,7 @@ function heroGenOf(heroes){
     var sc = window.syncCanWrite; if(typeof sc === 'function') window.syncCanWrite = function(k){ if(KEYS.indexOf(k) >= 0 && ro()) return false; return sc.apply(this, arguments); };
     ['click', 'change', 'input', 'keydown', 'dragstart', 'pointerdown', 'submit'].forEach(function(t){ document.addEventListener(t, function(e){ if(t === 'keydown' && ['INPUT', 'SELECT', 'TEXTAREA'].indexOf(e.target.tagName) < 0) return; if(t === 'pointerdown' && !e.target.closest('[draggable="true"]')) return; stop(e); }, true); });
     var ea = window.enterApp; if(typeof ea === 'function') window.enterApp = function(){ var r = ea.apply(this, arguments); SE.load(); return r; };
-    var sp = window.showPageDirect; if(typeof sp === 'function') window.showPageDirect = function(p){ var r = sp.apply(this, arguments); if(p === 'strategy') mark(); if(p === 'admin' || p === 'roster') SE.load(); return r; };
+    var sp = window.showPageDirect; if(typeof sp === 'function') window.showPageDirect = function(p){ var r = sp.apply(this, arguments); if(p === 'strategy'){ mark(); drawList(); } if(p === 'admin' || p === 'roster') SE.load(); return r; };
     SE.load();
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
@@ -14651,11 +14673,11 @@ function heroGenOf(heroes){
   var GOLD = '#d9a648', SER = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
   // kingdom totals that get a graph: field, title, note
   var KF = [['power', 'Total power', ''], ['active_7d', 'Active players, 7 days', ''], ['kills', 'Total kills', ''], ['active_30d', 'Active players, 30 days', ''],
-    ['migrant_score', 'Migrant score', ''], ['power_rank', 'World power rank', 'lower is better'], ['tc_pushers_7d', 'Town Center pushers, 7 days', '']];
+    ['migrant_score', 'Transfer/Migrant Score', ''], ['power_rank', 'World power rank', 'lower is better'], ['tc_pushers_7d', 'Town Center pushers, 7 days', '']];
   // top 100 players: each board's top 100 added up (board key, title)
   var TF = [['personal_power', 'Personal power'], ['troop_power', 'Troop power'], ['hero_total', 'Hero total power'], ['single_hero', 'Best single hero'], ['hero_no_equip', 'Hero power (base)'], ['hero_equip', 'Hero gear power'],
     ['research_power', 'Research power'], ['building_power', 'Building power'], ['pet_power', 'Pet power'], ['master_power', 'Master power'], ['gov_gear', 'Governor gear'], ['gov_charm', 'Governor charms'],
-    ['island_prosperity', 'Island prosperity'], ['kills', 'Kills'], ['mystic_trial', 'Mystic Trial'], ['migrant_score', 'Migrant score']];
+    ['island_prosperity', 'Island prosperity'], ['kills', 'Kills'], ['mystic_trial', 'Mystic Trial'], ['migrant_score', 'Transfer/Migrant Score']];
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function num(v){ v = Number(v); return isFinite(v) ? v : 0; }
@@ -14805,7 +14827,7 @@ function heroGenOf(heroes){
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var ROWS = [['personal_power', 'Personal power'], ['troop_power', 'Troop power'], ['hero_total', 'Hero total power'], ['kills', 'Kills'], ['research_power', 'Research power'],
     ['building_power', 'Building power'], ['pet_power', 'Pet power'], ['master_power', 'Master power'], ['hero_equip', 'Hero gear power'], ['gov_gear', 'Governor gear'],
-    ['gov_charm', 'Governor charms'], ['mystic_trial', 'Mystic Trial'], ['island_prosperity', 'Island prosperity'], ['migrant_score', 'Migrant score'], ['single_hero', 'Best single hero'], ['hero_no_equip', 'Hero power (base)']];
+    ['gov_charm', 'Governor charms'], ['mystic_trial', 'Mystic Trial'], ['island_prosperity', 'Island prosperity'], ['migrant_score', 'Transfer/Migrant Score'], ['single_hero', 'Best single hero'], ['hero_no_equip', 'Hero power (base)']];
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function num(v){ v = Number(v); return isFinite(v) ? v : 0; }
@@ -14833,11 +14855,11 @@ function heroGenOf(heroes){
     var win = ds.slice(-HP.range - 1), first = win[0], last = win[win.length - 1], one = win.length < 2;
     var seg = '<span class="taSeg hpSeg">' + [[7, '7 days'], [30, '30 days']].map(function(r){ return '<button data-hpr="' + r[0] + '" class="' + (HP.range === r[0] ? 'on' : '') + '">' + r[1] + '</button>'; }).join('') + '</span>';
     var rows = keys.slice(0, 6).map(function(r){
-      var q = B[r[0]], now = q.v[last], from = q.v[first], g = now != null && from != null ? now - from : null, pc = HP.range === 7 ? q.p7 : q.p30;
+      var q = B[r[0]], now = q.v[last], from = q.v[first], g = now != null && from != null ? now - from : null;
       return '<div class="hpRow"><div class="hpT"><span>' + r[1] + (q.rank ? ' <small>#' + q.rank + ' in the kingdom</small>' : '') + '</span><b>' + (now == null ? '-' : big(now)) + '</b>'
         + (one || g == null ? '' : '<em class="' + (g > 0 ? 'up' : g < 0 ? 'dn' : '') + '">' + (g > 0 ? '+' : g < 0 ? '-' : '') + big(Math.abs(g)) + '</em>') + '</div>'
         + (one ? '' : spark(win.map(function(d){ return q.v[d] == null ? null : num(q.v[d]); }), g >= 0))
-        + (pc == null ? '' : '<div class="hpBar" title="Your growth compared with the top 100"><i style="width:' + Math.max(3, pc) + '%"></i></div><div class="hpPc">Grew faster than ' + pc + '% of the top 100</div>') + '</div>';
+        + '</div>';
     }).join('');
     var D = last ? last.split('-') : null;
     el.innerHTML = head + '<div class="hpBar0">' + seg + '<span class="rvSubT">' + (one ? 'Saved daily from today, so your lines start tomorrow' : 'up to ' + Number(D[2]) + ' ' + MON[Number(D[1]) - 1]) + '</span></div>' + rows;
@@ -15288,11 +15310,23 @@ window.LG_TPL = [
   };
   function btn(){
     var l = LANGS[CODES.indexOf(LG.lang)];
-    return '<button class="lgBtn" type="button" aria-haspopup="menu" aria-expanded="' + LG.open + '" data-lg="menu" title="Language">' + flag(l[0]) + '<span>' + l[2] + '</span></button>'
-      + (LG.open ? '<div class="lgMenu" role="menu" aria-label="Language">' + LANGS.map(function(x){ var on = x[0] === LG.lang;
-        return '<button type="button" role="menuitemradio" aria-checked="' + on + '" data-lg="' + x[0] + '" lang="' + x[0] + '" class="' + (on ? 'on' : '') + '">' + flag(x[0]) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div>' : '');
+    return '<button class="lgBtn" type="button" aria-haspopup="menu" aria-expanded="' + LG.open + '" data-lg="menu" title="Language">' + flag(l[0]) + '<span>' + l[2] + '</span></button>';
   }
-  function draw(){ ['lgNav', 'lgLand'].forEach(function(id){ var el = $(id); if(el) el.innerHTML = btn(); }); }
+  // The menu sits on top of the page (not inside the top bar, which scrolls sideways and would cut it off).
+  function menu(){
+    var m = $('lgMenuPop');
+    if(!LG.open){ if(m) m.remove(); return; }
+    var src = document.querySelector('#' + (LG.fromId || 'lgNav') + ' .lgBtn') || document.querySelector('.lgPick .lgBtn'); if(!src){ LG.open = false; return; }
+    if(!m){ m = document.createElement('div'); m.id = 'lgMenuPop'; m.className = 'lgMenu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Language'); m.setAttribute('data-notr', ''); document.body.appendChild(m); }
+    m.innerHTML = LANGS.map(function(x){ var on = x[0] === LG.lang;
+      return '<button type="button" role="menuitemradio" aria-checked="' + on + '" data-lg="' + x[0] + '" lang="' + x[0] + '" class="' + (on ? 'on' : '') + '">' + flag(x[0]) + '<span>' + x[1] + '</span></button>'; }).join('');
+    var b = src.getBoundingClientRect(), vw = window.innerWidth || 1024, vh = window.innerHeight || 768, h = m.offsetHeight || 460;
+    m.style.right = Math.max(8, vw - b.right) + 'px';
+    m.style.top = Math.max(8, Math.min(b.bottom + 6, vh - h - 8)) + 'px';
+    m.style.maxHeight = (vh - 16) + 'px';
+  }
+  function draw(){ ['lgNav', 'lgLand'].forEach(function(id){ var el = $(id); if(el) el.innerHTML = btn(); }); menu(); }
+  window.addEventListener('resize', function(){ if(LG.open){ LG.open = false; draw(); } });
   function mount(){
     var me = $('navMe');
     if(me && !$('lgNav')){ var a = document.createElement('div'); a.id = 'lgNav'; a.className = 'lgPick'; a.setAttribute('data-notr', ''); me.parentNode.insertBefore(a, me); }
@@ -15304,13 +15338,13 @@ window.LG_TPL = [
     var b = e.target.closest && e.target.closest('[data-lg]');
     if(!b){ if(LG.open){ LG.open = false; draw(); } return; }
     var a = b.getAttribute('data-lg');
-    if(a === 'menu'){ LG.open = !LG.open; draw(); var m = document.querySelector('.lgMenu .on'); if(m) m.focus(); return; }
+    if(a === 'menu'){ LG.open = !LG.open; var pk = b.closest('.lgPick'); LG.fromId = pk ? pk.id : 'lgNav'; draw(); var m = document.querySelector('#lgMenuPop .on'); if(m) m.focus(); return; }
     LG.open = false; LG.set(a);
   });
   document.addEventListener('keydown', function(e){
     if(!LG.open) return;
-    if(e.key === 'Escape'){ LG.open = false; draw(); var b = document.querySelector('.lgBtn'); if(b) b.focus(); }
-    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ var it = [].slice.call(document.querySelectorAll('.lgMenu button')), i = it.indexOf(document.activeElement); if(it.length){ e.preventDefault(); it[(i + (e.key === 'ArrowDown' ? 1 : it.length - 1)) % it.length].focus(); } }
+    if(e.key === 'Escape'){ LG.open = false; draw(); var b = document.querySelector('#' + (LG.fromId || 'lgNav') + ' .lgBtn'); if(b) b.focus(); }
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ var it = [].slice.call(document.querySelectorAll('#lgMenuPop button')), i = it.indexOf(document.activeElement); if(it.length){ e.preventDefault(); it[(i + (e.key === 'ArrowDown' ? 1 : it.length - 1)) % it.length].focus(); } }
   });
   // After sign-in the account's saved language wins.
   function fromAccount(){
@@ -17891,9 +17925,8 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       }
       const eds = ((await (await st.fetch('https://kingdom/strated')).json()).eds) || [];
       const me = who.role === 'admin' || eds.indexOf(String(who.pid)) >= 0;
-      if (who.role !== 'admin') return json({ ok:true, me: me, count: eds.length });
       const list = [];
-      for (const id of eds){ const p = await (await st.fetch('https://kingdom/r/player?id=' + id)).json(); list.push({ pid: id, name: p && p.ok ? p.player.name : id, tag: p && p.ok ? p.player.tag || '' : '', role: p && p.ok ? p.player.role || '' : '' }); }
+      for (const id of eds){ const p = await (await st.fetch('https://kingdom/r/player?id=' + id)).json(); list.push({ pid: id, name: p && p.ok ? p.player.name : id, tag: p && p.ok ? p.player.tag || '' : '', role: who.role === 'admin' && p && p.ok ? p.player.role || '' : undefined }); }
       return json({ ok:true, me: me, editors: list });
     }
     // Progress: the daily series (kingdom totals and alliance power) and any saved day in full.
@@ -17973,8 +18006,10 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
     // Player Lookup (rally leader and up): our own roster, no upstream call.
     if (url.pathname==='/roster' && request.method==='GET') {
       const who = await verifyTokenFull(env, bearer(request));
-      if (!who || ROLE_RANK[who.role] < ROLE_RANK.rallyleader) return json({ok:false, error:'unauthorized'}, 401);
-      return new Response(await (await kingdomStub(env).fetch('https://kingdom/r/list')).text(), {headers:{'Content-Type':'application/json',...cors()}});
+      if (!who) return json({ok:false, error:'unauthorized'}, 401);
+      const rl = await (await kingdomStub(env).fetch('https://kingdom/r/list')).json();
+      if (who.role !== 'admin' && rl && Array.isArray(rl.players)) rl.players.forEach(function(p){ delete p.role; });
+      return json(rl);
     }
 
     // Roster & Roles (admin only).
