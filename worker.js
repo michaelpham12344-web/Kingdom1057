@@ -10463,6 +10463,18 @@ body.vaOn #mainNav{box-shadow:inset 0 -2px 0 #d9a648}
 .ltT.t11{color:#f0c56b}.ltT.none{color:#6b6050;font-weight:400}
 .ltT em{font-style:normal;font-weight:400;color:#8a7f6c;margin-left:4px}
 @media (max-width:700px){.ltCount{margin-left:0;flex-basis:100%}}
+.miBox{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:0 0 14px}
+.miBox summary{cursor:pointer;font-weight:600;color:var(--text)}
+.miBox textarea{width:100%;font:12px/1.4 ui-monospace,monospace;margin-top:6px;box-sizing:border-box}
+.miBtns{display:flex;gap:8px;margin:8px 0}
+.miSum,.miMsg{font-size:13px;color:var(--text2);margin:8px 0}
+.miTblWrap{overflow-x:auto;max-height:420px;overflow-y:auto}
+.miTbl{border-collapse:collapse;font-size:12px;width:100%}
+.miTbl th,.miTbl td{padding:4px 8px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+.miTbl td i{color:var(--text3);font-style:normal}
+.miTbl td em{color:#f0c56b;font-style:normal;font-size:11px}
+.miTbl tr.skip td{opacity:.5}
+.miNo{color:#ff9d4d}
 </style>
 <script id="mxJS">
 (function(){
@@ -15474,6 +15486,122 @@ window.LG_TPL = [
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
+// ════════ MINISTERS: admin import of the Google Form answers (paste from the sheet) ════════
+(function(){
+  var MI = window.MI = { rows: [], roster: null };
+  var TAB = String.fromCharCode(9), NL = String.fromCharCode(10), CR = String.fromCharCode(13);
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function adm(){ return typeof isAdmin === 'function' && isAdmin(); }
+  function num(s){ var m = String(s || '').replace(/,/g, '').match(/[0-9]+([.][0-9]+)?/); return m ? Number(m[0]) : 0; }
+  function norm(s){ return String(s || '').trim().toLowerCase().replace(/ +/g, ' '); }
+  // "8:00 UTC - 10:00 UTC" -> 30-min slot indexes 16..19 ("22:00 - 00:00" ends at 24)
+  function slots(s){
+    var out = {}, re = /([0-9]{1,2}):00 *UTC *- *([0-9]{1,2}):00 *UTC/g, m;
+    while((m = re.exec(String(s || '')))){ var a = Number(m[1]), b = Number(m[2]) || 24; if(b <= a) b += 24;
+      for(var i = a * 2; i < b * 2 && i < 48; i++) out[i] = 1; }
+    return Object.keys(out).map(Number).sort(function(x, y){ return x - y; });
+  }
+  function when(s){ var m = String(s || '').match(/^([0-9]{1,2})[/]([0-9]{1,2})[/]([0-9]{4}) +([0-9]{1,2}):([0-9]{2}):?([0-9]{2})?/);
+    return m ? Date.UTC(+m[3], +m[1] - 1, +m[2], +m[4], +m[5], +(m[6] || 0)) : 0; }
+  // Sheet columns: time, name, alliance, Truegold, Tempered TG, TG dust, building h, research h, training h, time slots
+  function parse(txt){
+    var by = {};
+    String(txt || '').split(NL).forEach(function(line){
+      var c = line.split(CR).join('').split(TAB); if(c.length < 10 || !when(c[0])) return;
+      var r = { at: when(c[0]), ign: c[1].trim(), tag: c[2].trim().toUpperCase(), tg: num(c[3]), ttg: num(c[4]), dust: num(c[5]),
+        b: num(c[6]), r: num(c[7]), t: num(c[8]), slots: slots(c.slice(9).join(' ')) };
+      if(!r.ign) return;
+      var k = norm(r.ign) + '|' + r.tag; r.dup = !!by[k];
+      if(!by[k] || by[k].at <= r.at) by[k] = Object.assign(r, { dup: !!by[k] });
+    });
+    return Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return a.at - b.at; });
+  }
+  function match(r){
+    var P = (MI.roster || []).filter(function(p){ return !p.left && norm(p.name) === norm(r.ign); });
+    var same = P.filter(function(p){ return String(p.tag || '').toUpperCase() === r.tag; });
+    var p = (same.length ? same : P)[0]; return p ? String(p.id) : null;
+  }
+  function keyOf(r){ return r.pid || ('imp_' + r.tag + '_' + norm(r.ign)); }
+  function status(r){
+    var ex = (MS.submissionsByPlayer || {})[keyOf(r)];
+    if(r.slots.length < 4) return ['skip', 'no time slot'];
+    if(ex && !ex._imported && !ex._addedManually) return ['skip', 'has own entry'];
+    return ['ok', ex ? 'update' : 'new'];
+  }
+  function entry(r){
+    var h = { construction: r.b, research: r.r, training: r.t, general: 0 }, v = {}, cm = {}, pb = {}, sc = {};
+    MS_CATEGORIES.forEach(function(c){ v[c] = { amount: h[c], unit: 'hours', hours: h[c] }; cm[c] = 100; });
+    MS_BOARDS.forEach(function(b){ pb[b] = r.slots.slice();
+      sc[b] = msBoardScore(b, { construction: h.construction * 60, research: h.research * 60, training: h.training * 60, general: 0, truegold: r.tg, tempered: r.ttg, dust: r.dust }); });
+    var k = keyOf(r);
+    return { id: 'imp_' + uid(), playerId: r.pid || null, alliance: r.tag, ign: r.ign, verify: v, commit: cm, picks: r.slots.slice(), picksByBoard: pb,
+      favByBoard: {}, favourites: [], committedHours: h, boards: MS_BOARDS.slice(), truegold: r.tg, tempered: r.ttg, ttgOwned: r.ttg, ttgPct: 100,
+      dust: r.dust, tgOwned: r.tg, dustOwned: r.dust, dustPct: 100, tgPct: 100, generalSplit: null, scores: sc,
+      submittedAt: new Date(r.at).toISOString(), frozenBoards: [], _imported: true, _key: k };
+  }
+  function imported(){ var S = MS.submissionsByPlayer || {}; return Object.keys(S).filter(function(k){ return S[k] && S[k]._imported; }); }
+  function slotTxt(s){ if(!s.length) return '&#8722;'; var out = [], a = s[0], p = s[0];
+    function lab(i){ return String(Math.floor(i / 2)).padStart(2, '0') + ':' + (i % 2 ? '30' : '00'); }
+    s.slice(1).concat([-9]).forEach(function(i){ if(i === p + 1){ p = i; return; } out.push(lab(a) + '&#8211;' + lab(p + 1)); a = p = i; });
+    return out.join(', '); }
+  function draw(msg){
+    var o = $('miOut'); if(!o) return; var R = MI.rows, ok = R.filter(function(r){ return status(r)[0] === 'ok'; });
+    var n = imported().length, h = msg ? '<p class="miMsg">' + msg + '</p>' : '';
+    if(R.length){
+      h += '<p class="miSum"><b>' + R.length + '</b> players read · <b>' + R.filter(function(r){ return r.pid; }).length + '</b> matched to a player ID · <b>' + ok.length + '</b> will be imported</p>'
+        + '<div class="miTblWrap"><table class="miTbl"><thead><tr><th>Player</th><th>ID</th><th>TG</th><th>Tempered</th><th>Dust</th><th>Build h</th><th>Research h</th><th>Training h</th><th>Slots (UTC)</th><th></th></tr></thead><tbody>'
+        + R.map(function(r){ var s = status(r); return '<tr class="' + s[0] + '"><td><b>' + esc(r.ign) + '</b> <i>' + esc(r.tag) + '</i>' + (r.dup ? ' <em>latest answer</em>' : '') + '</td><td>' + (r.pid ? esc(r.pid) : '<span class="miNo">no match</span>') + '</td><td>' + r.tg.toLocaleString() + '</td><td>' + r.ttg.toLocaleString() + '</td><td>' + r.dust.toLocaleString() + '</td><td>' + r.b.toLocaleString() + '</td><td>' + r.r.toLocaleString() + '</td><td>' + r.t.toLocaleString() + '</td><td>' + slotTxt(r.slots) + '</td><td>' + s[1] + '</td></tr>'; }).join('')
+        + '</tbody></table></div>';
+    }
+    h += '<div class="miBtns">' + (ok.length ? '<button class="btn btn-primary" data-mi="go">Import ' + ok.length + ' players</button>' : '')
+      + (n ? '<button class="btn btn-danger" data-mi="clear">Remove ' + n + ' imported</button>' : '') + '</div>';
+    o.innerHTML = h;
+  }
+  async function roster(){
+    if(MI.roster) return; try { var d = await (await fetch('/roster', { headers: stateHeaders({}) })).json(); MI.roster = (d && d.players) || []; } catch(e){ MI.roster = []; }
+  }
+  async function check(){
+    var t = $('miTxt'); if(!t) return; await roster();
+    MI.rows = parse(t.value); MI.rows.forEach(function(r){ r.pid = match(r); });
+    draw(MI.rows.length ? '' : 'No answer rows found. Copy the rows from the sheet, including the time stamp column.');
+  }
+  function go(){
+    var ok = MI.rows.filter(function(r){ return status(r)[0] === 'ok'; }); if(!ok.length) return;
+    MS.submissionsByPlayer = MS.submissionsByPlayer || {};
+    ok.forEach(function(r){ var e = entry(r), k = e._key; delete e._key; MS.submissionsByPlayer[k] = e; });
+    MS.submissions = Object.values(MS.submissionsByPlayer);
+    if(typeof msLogAction === 'function') msLogAction('imported ' + ok.length + ' form answers');
+    syncQueuePush(); if(typeof msRefreshManagePanel === 'function') try { msRefreshManagePanel(); } catch(e){}
+    draw('Imported ' + ok.length + ' players on all three boards. Run the allocation to place them.');
+  }
+  function clear(){
+    var ks = imported(); if(!ks.length || !confirm('Remove ' + ks.length + ' imported players from the minister boards?')) return;
+    ks.forEach(function(k){ delete MS.submissionsByPlayer[k]; }); MS.submissions = Object.values(MS.submissionsByPlayer);
+    if(typeof msLogAction === 'function') msLogAction('removed ' + ks.length + ' imported form answers');
+    syncQueuePush(); if(typeof msRefreshManagePanel === 'function') try { msRefreshManagePanel(); } catch(e){}
+    draw('Removed ' + ks.length + ' imported players.');
+  }
+  function place(){
+    var g = $('msPanelGrid'), box = $('miBox');
+    if(!g){ return; }
+    if(!box){ box = document.createElement('details'); box.id = 'miBox'; box.className = 'miBox';
+      box.innerHTML = '<summary>Import form answers</summary><p class="rvSmall">Copy the answer rows from the Google Sheet and paste them here. Columns: time stamp, name, alliance, Truegold, Tempered Truegold, Truegold dust, building hours, research hours, training hours, time slots. Each player goes on all three boards with 100% of their speedups. Answers never replace a player&#39;s own entry.</p>'
+        + '<textarea id="miTxt" rows="6" placeholder="Paste the sheet rows here"></textarea><div class="miBtns"><button class="btn btn-ghost" data-mi="check">Check</button></div><div id="miOut"></div>';
+      g.parentNode.insertBefore(box, g);
+      box.addEventListener('click', function(e){ var b = e.target.closest('[data-mi]'); if(!b) return; var a = b.getAttribute('data-mi');
+        if(a === 'check') check(); else if(a === 'go') go(); else if(a === 'clear') clear(); });
+      box.addEventListener('toggle', function(){ if(box.open) draw(''); });
+    }
+    box.style.display = adm() ? '' : 'none';
+  }
+  function install(){
+    var sp = window.showPage; if(typeof sp === 'function') window.showPage = function(){ var r = sp.apply(this, arguments); try { place(); } catch(e){} return r; };
+    place();
+  }
+  MI.parse = parse; MI.slots = slots; MI.entry = entry;
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
 </script>
 <script id="rvJS">
 (function(){
@@ -17088,6 +17216,11 @@ export class KingdomState {
           // Somebody else's submission.
           if (!isManager) return json({ ok:false, error:'submission-not-yours' }, 403);
           if (v === null) continue;                       // removing from the bench is fine
+          if (v._imported === true && isAdmin) {
+            const ex = current[key];
+            if (ex && !ex._imported && !ex._addedManually) return json({ ok:false, error:'would-overwrite-real-submission' }, 403);
+            continue;
+          }
           if (!v._addedManually || !isBenchStub(v)) {
             return json({ ok:false, error:'cannot-author-submission' }, 403);
           }
