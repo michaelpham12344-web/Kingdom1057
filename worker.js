@@ -8,11 +8,7 @@
  *   GET  /mp/*                → cached MightPulse data (Kingdom page, Lookup cards)
  *   GET  /scout/*             → Enemy Scout, any kingdom via MightPulse (admin)
  *   POST /register-player     → store a verified player ID in KV
- *   POST /admin-redeem        → manually trigger gift code redemption (admin)
- *   GET  /gift-log            → return redemption log from KV
- *   GET  /gift-players        → [runner] player list for the external redeemer (shared secret)
- *   POST /gift-report         → [runner] external redeemer reports results back (shared secret)
- *   Cron every 30 min         → batched auto-redeem (5 players per run)
+ *   Cron every 30 min         → roster, boards, player cards, minister automation
  */
 
 const KINGSHOT_API  = "https://kingshot.net/api";
@@ -20,199 +16,9 @@ const KINGSHOT_API  = "https://kingshot.net/api";
 const KS_OUTAGE_KEYS_SRV = ['PLAYER_API_UNAVAILABLE','SERVICE_UNAVAILABLE','UPSTREAM_ERROR'];
 // Admin role is bound to this single Player ID. Password alone can never grant admin.
 const ADMIN_PID_SRV = '158134757';
-const GIFTCODE_API  = "https://ks-giftcode.centurygame.com/api";
-const SALT          = "tB87#kPtkxqOS2";
-const BATCH_SIZE    = 5;   // players per cron run — keeps well under 30s CPU limit
 
 const STATE_KEY     = "svs_state";
 const PLAYERS_KEY   = "registered_players";  // { [id]: {id, name, kingdom} }
-const REDEEMED_KEY  = "redeemed_codes";       // ["playerId:code", ...]
-const GIFT_LOG_KEY  = "gift_log";             // last 30 run entries
-const QUEUE_KEY     = "redeem_queue";         // { codes: [...], playerIds: [...], pos: N, date: "YYYY-MM-DD" }
-
-// ── Pure-JS MD5 (no crypto API needed in CF Workers) ──
-function md5(str) {
-  function safeAdd(x,y){const l=(x&0xffff)+(y&0xffff);return(((x>>16)+(y>>16)+(l>>16))<<16)|(l&0xffff);}
-  function rol(n,c){return(n<<c)|(n>>>(32-c));}
-  function cmn(q,a,b,x,s,t){return safeAdd(rol(safeAdd(safeAdd(a,q),safeAdd(x,t)),s),b);}
-  function ff(a,b,c,d,x,s,t){return cmn((b&c)|((~b)&d),a,b,x,s,t);}
-  function gg(a,b,c,d,x,s,t){return cmn((b&d)|(c&(~d)),a,b,x,s,t);}
-  function hh(a,b,c,d,x,s,t){return cmn(b^c^d,a,b,x,s,t);}
-  function ii(a,b,c,d,x,s,t){return cmn(c^(b|(~d)),a,b,x,s,t);}
-  const enc=new TextEncoder(),bytes=enc.encode(str),len8=bytes.length;
-  const len32=(((len8+8)>>6)+1)*16,x=new Int32Array(len32);
-  for(let i=0;i<len8;i++)x[i>>2]|=bytes[i]<<((i%4)*8);
-  x[len8>>2]|=0x80<<((len8%4)*8);x[len32-2]=len8*8;
-  let a=1732584193,b=-271733879,c=-1732584194,d=271733878;
-  for(let i=0;i<len32;i+=16){
-    const[oa,ob,oc,od]=[a,b,c,d];
-    a=ff(a,b,c,d,x[i],7,-680876936);d=ff(d,a,b,c,x[i+1],12,-389564586);c=ff(c,d,a,b,x[i+2],17,606105819);b=ff(b,c,d,a,x[i+3],22,-1044525330);
-    a=ff(a,b,c,d,x[i+4],7,-176418897);d=ff(d,a,b,c,x[i+5],12,1200080426);c=ff(c,d,a,b,x[i+6],17,-1473231341);b=ff(b,c,d,a,x[i+7],22,-45705983);
-    a=ff(a,b,c,d,x[i+8],7,1770035416);d=ff(d,a,b,c,x[i+9],12,-1958414417);c=ff(c,d,a,b,x[i+10],17,-42063);b=ff(b,c,d,a,x[i+11],22,-1990404162);
-    a=ff(a,b,c,d,x[i+12],7,1804603682);d=ff(d,a,b,c,x[i+13],12,-40341101);c=ff(c,d,a,b,x[i+14],17,-1502002290);b=ff(b,c,d,a,x[i+15],22,1236535329);
-    a=gg(a,b,c,d,x[i+1],5,-165796510);d=gg(d,a,b,c,x[i+6],9,-1069501632);c=gg(c,d,a,b,x[i+11],14,643717713);b=gg(b,c,d,a,x[i],20,-373897302);
-    a=gg(a,b,c,d,x[i+5],5,-701558691);d=gg(d,a,b,c,x[i+10],9,38016083);c=gg(c,d,a,b,x[i+15],14,-660478335);b=gg(b,c,d,a,x[i+4],20,-405537848);
-    a=gg(a,b,c,d,x[i+9],5,568446438);d=gg(d,a,b,c,x[i+14],9,-1019803690);c=gg(c,d,a,b,x[i+3],14,-187363961);b=gg(b,c,d,a,x[i+8],20,1163531501);
-    a=gg(a,b,c,d,x[i+13],5,-1444681467);d=gg(d,a,b,c,x[i+2],9,-51403784);c=gg(c,d,a,b,x[i+7],14,1735328473);b=gg(b,c,d,a,x[i+12],20,-1926607734);
-    a=hh(a,b,c,d,x[i+5],4,-378558);d=hh(d,a,b,c,x[i+8],11,-2022574463);c=hh(c,d,a,b,x[i+11],16,1839030562);b=hh(b,c,d,a,x[i+14],23,-35309556);
-    a=hh(a,b,c,d,x[i+1],4,-1530992060);d=hh(d,a,b,c,x[i+4],11,1272893353);c=hh(c,d,a,b,x[i+7],16,-155497632);b=hh(b,c,d,a,x[i+10],23,-1094730640);
-    a=hh(a,b,c,d,x[i+13],4,681279174);d=hh(d,a,b,c,x[i],11,-358537222);c=hh(c,d,a,b,x[i+3],16,-722521979);b=hh(b,c,d,a,x[i+6],23,76029189);
-    a=hh(a,b,c,d,x[i+9],4,-640364487);d=hh(d,a,b,c,x[i+12],11,-421815835);c=hh(c,d,a,b,x[i+15],16,530742520);b=hh(b,c,d,a,x[i+2],23,-995338651);
-    a=ii(a,b,c,d,x[i],6,-198630844);d=ii(d,a,b,c,x[i+7],10,1126891415);c=ii(c,d,a,b,x[i+14],15,-1416354905);b=ii(b,c,d,a,x[i+5],21,-57434055);
-    a=ii(a,b,c,d,x[i+12],6,1700485571);d=ii(d,a,b,c,x[i+3],10,-1894986606);c=ii(c,d,a,b,x[i+10],15,-1051523);b=ii(b,c,d,a,x[i+1],21,-2054922799);
-    a=ii(a,b,c,d,x[i+8],6,1873313359);d=ii(d,a,b,c,x[i+15],10,-30611744);c=ii(c,d,a,b,x[i+6],15,-1560198380);b=ii(b,c,d,a,x[i+13],21,1309151649);
-    a=ii(a,b,c,d,x[i+4],6,-145523070);d=ii(d,a,b,c,x[i+11],10,-1120210379);c=ii(c,d,a,b,x[i+2],15,718787259);b=ii(b,c,d,a,x[i+9],21,-343485551);
-    a=safeAdd(a,oa);b=safeAdd(b,ob);c=safeAdd(c,oc);d=safeAdd(d,od);
-  }
-  return[a,b,c,d].map(n=>{let s='';for(let j=0;j<4;j++)s+=('0'+((n>>(j*8))&0xff).toString(16)).slice(-2);return s;}).join('');
-}
-
-function signRequest(fid, time) {
-  return md5(`fid=${fid}&time=${time}${SALT}`);
-}
-
-async function redeemOne(fid, code, attempt=1) {
-  const MAX_ATTEMPTS = 3;
-  const time = Date.now();
-  const sign = signRequest(fid, time);
-  const body = new URLSearchParams({ fid: String(fid), code: code, time: String(time), sign });
-  try {
-    const res = await fetch(GIFTCODE_API + '/redeem_code', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString()
-    });
-    const data = await res.json();
-    if (data.err_code === 0)     return { ok: true };
-    if (data.err_code === 40014) return { ok: false, err: 'already used' };
-    if (data.err_code === 40008) return { ok: false, err: 'expired' };
-    // Temporary server error — retry with backoff
-    if ((data.msg || '').toUpperCase().includes('TIMEOUT') && attempt < MAX_ATTEMPTS) {
-      await new Promise(r => setTimeout(r, 2000 * attempt));
-      return redeemOne(fid, code, attempt + 1);
-    }
-    return { ok: false, err: data.msg || String(data.err_code) };
-  } catch(e) {
-    if (attempt < MAX_ATTEMPTS) {
-      await new Promise(r => setTimeout(r, 2000 * attempt));
-      return redeemOne(fid, code, attempt + 1);
-    }
-    return { ok: false, err: 'network error' };
-  }
-}
-
-// ── BATCHED redemption — processes BATCH_SIZE players per call ──
-// Queue stored in KV: { codes, playerIds, pos, date }
-// Each cron run advances pos by BATCH_SIZE until all players done for current codes.
-async function runBatch(env) {
-  // 1. Fetch current active codes
-  let codes = [];
-  try {
-    const res = await fetch(KINGSHOT_API + '/gift-codes');
-    const data = await res.json();
-    if (data.status === 'success' && data.data && data.data.giftCodes) {
-      codes = data.data.giftCodes
-        .filter(c => !c.expiresAt || new Date(c.expiresAt) > new Date())
-        .map(c => c.code);
-    }
-  } catch(e) {
-    return { ok: false, message: 'Failed to fetch gift codes: ' + e.message };
-  }
-  if (!codes.length) return { ok: true, message: 'No active codes.' };
-
-  // 2. Load players
-  const playersRaw = await env.SVS_KV.get(PLAYERS_KEY);
-  const players = playersRaw ? Object.values(JSON.parse(playersRaw)) : [];
-  if (!players.length) return { ok: true, message: 'No registered players.' };
-
-  // 3. Load or reset queue
-  // Reset queue if: codes changed since last queue, or new day, or queue exhausted
-  const today = new Date().toISOString().slice(0, 10);
-  const queueRaw = await env.SVS_KV.get(QUEUE_KEY);
-  let queue = queueRaw ? JSON.parse(queueRaw) : null;
-  const codesKey = codes.slice().sort().join(',');
-  const needsReset = !queue
-    || queue.date !== today
-    || queue.codesKey !== codesKey
-    || queue.pos >= queue.playerIds.length;
-
-  if (needsReset) {
-    // Fresh queue for today — only include players who haven't gotten all codes yet
-    const redeemedRaw = await env.SVS_KV.get(REDEEMED_KEY);
-    const redeemed = new Set(redeemedRaw ? JSON.parse(redeemedRaw) : []);
-    // Find players that still need at least one code
-    const pending = players.filter(p =>
-      codes.some(c => !redeemed.has(`${p.id}:${c}`))
-    );
-    if (!pending.length) return { ok: true, message: 'All players already have all active codes.' };
-    queue = { codesKey, codes, playerIds: pending.map(p => p.id), pos: 0, date: today };
-  }
-
-  // 4. Process this batch
-  const redeemedRaw = await env.SVS_KV.get(REDEEMED_KEY);
-  const redeemed = new Set(redeemedRaw ? JSON.parse(redeemedRaw) : []);
-
-  const batchIds = queue.playerIds.slice(queue.pos, queue.pos + BATCH_SIZE);
-  const batchPlayers = batchIds.map(id => players.find(p => p.id === id)).filter(Boolean);
-
-  const results = [];
-  for (const player of batchPlayers) {
-    for (const code of queue.codes) {
-      const key = `${player.id}:${code}`;
-      if (redeemed.has(key)) continue;
-      const result = await redeemOne(player.id, code);
-      results.push({ name: player.name, id: player.id, code, ok: result.ok, err: result.err || null });
-      if (result.ok || result.err === 'already used') redeemed.add(key);
-      await new Promise(r => setTimeout(r, 3000));
-    }
-  }
-
-  // 5. Advance queue position
-  queue.pos += BATCH_SIZE;
-  await env.SVS_KV.put(QUEUE_KEY, JSON.stringify(queue));
-  await env.SVS_KV.put(REDEEMED_KEY, JSON.stringify([...redeemed]));
-
-  // 6. Append to log
-  if (results.length) {
-    const logRaw = await env.SVS_KV.get(GIFT_LOG_KEY);
-    const log = logRaw ? JSON.parse(logRaw) : [];
-    log.push({
-      time: new Date().toISOString().slice(0,16).replace('T',' ') + ' UTC',
-      codes: queue.codes,
-      results
-    });
-    if (log.length > 30) log.splice(0, log.length - 30);
-    await env.SVS_KV.put(GIFT_LOG_KEY, JSON.stringify(log));
-  }
-
-  const remaining = Math.max(0, queue.playerIds.length - queue.pos);
-  const ok = results.filter(r => r.ok).length;
-  const skip = results.filter(r => r.err === 'already used').length;
-  const fail = results.filter(r => !r.ok && r.err !== 'already used').length;
-  return {
-    ok: true,
-    message: `Batch done: ${ok} redeemed, ${skip} skip, ${fail} failed. ${remaining} players still queued.`
-  };
-}
-
-// Manual "redeem all now" — runs batches sequentially until queue empty (admin only, no cron limit)
-async function runFull(env) {
-  let total = { ok: 0, skip: 0, fail: 0 };
-  let runs = 0;
-  const MAX_RUNS = 20; // safety cap: 20 × 5 = 100 players max per manual trigger
-  while (runs++ < MAX_RUNS) {
-    const result = await runBatch(env);
-    if (!result.ok) return result;
-    // Parse counts from message
-    const m = result.message.match(/(\d+) redeemed, (\d+) skip, (\d+) failed/);
-    if (m) { total.ok += +m[1]; total.skip += +m[2]; total.fail += +m[3]; }
-    if (result.message.includes('0 players still queued') ||
-        result.message.includes('already have all') ||
-        result.message.includes('No active') ||
-        result.message.includes('No registered')) break;
-  }
-  return { ok: true, message: `Full run complete: ${total.ok} redeemed, ${total.skip} already used, ${total.fail} failed.` };
-}
 
 function cors() {
   return { 'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,PUT,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type' };
@@ -1089,7 +895,7 @@ document.addEventListener('touchend',function(e){
     <section class="rvMain">
       <div class="rvPanel rvCta" id="rvHomeCta" style="display:none"></div>
       <div class="rvPanel" style="margin-bottom:16px">
-        <div class="rvPh2"><h2 class="rvH2" id="rvHomeKvkT">This KvK</h2><span class="rvSubT">Prep days 1 to 5, then battle day. Gold days have a minister board.</span></div>
+        <div class="rvPh2"><h2 class="rvH2" id="rvHomeKvkT">This KvK</h2><span class="rvSubT">Prep days 1 to 5, then battle day. Prep days 1, 2 and 4 have a minister board: Construction, Research and Troops.</span></div>
         <div class="rvRib" id="rvHomeRib" role="img"></div>
       </div>
       <div class="rvPanel" style="margin-bottom:16px">
@@ -1165,7 +971,7 @@ document.addEventListener('touchend',function(e){
         </div>
         <div>
           <div class="bs4title">Battle Strategy</div>
-          <div class="bs4sub">Kingdom 1057 &#183; R4/R5 planning</div>
+          <div class="bs4sub">Kingdom 1057 &#183; Battle plan</div>
         </div>
       </div>
       <div>
@@ -1314,7 +1120,7 @@ document.addEventListener('touchend',function(e){
 
 <!-- MINISTER SPOTS PAGE -->
 <div id="page-minister" class="page">
-  <header class="rvHead"><div><h1 class="rvH1" id="rvMsH1">Minister spots</h1><p class="rvLede" id="rvMsLede">Apply for a half-hour minister buff on each board. Spots are handed out automatically when the board closes, ranked by the speedups you commit.</p></div>
+  <header class="rvHead"><div><h1 class="rvH1" id="rvMsH1">Minister spots</h1><p class="rvLede" id="rvMsLede">Apply for a half-hour minister buff on each board. Spots are handed out automatically when the board closes, ranked by your score: speedups, Truegold, Tempered Truegold and Truegold dust.</p></div>
     <div class="rvHeadR"><span class="rvPill warn" id="rvMsPill">Entry not sent yet</span><nav class="rvSub" id="rvMsSub" aria-label="Minister sections" style="display:none"><button id="rvMsSignup" class="on" aria-pressed="true" onclick="rvMsSignup()">Sign up</button><button id="rvMsManage" aria-pressed="false" onclick="msOpenManage()">Manage spots</button></nav></div></header>
  <div class="ms2wrap">
 
@@ -1396,7 +1202,7 @@ document.addEventListener('touchend',function(e){
       <div id="msOverviewContent"></div>
     </div>
     <div style="background:rgba(201,165,92,.06);border:1px solid rgba(201,165,92,.2);border-radius:7px;padding:12px 14px;font-size:12px;color:var(--text2)">
-    💡 <strong>Want to change your entry?</strong> Click "Edit my submission" above. You'll start from "Which minister spots are you applying for?" and need to complete all steps again. Your current submission will be kept until you submit a new one.
+    💡 <strong>Want to change your entry?</strong> Click "Edit my entry" above. You'll start from "Which minister spots are you applying for?" and need to complete all steps again. Your current submission will be kept until you submit a new one.
     </div>
   </div>
 
@@ -1487,7 +1293,7 @@ document.addEventListener('touchend',function(e){
       <div id="msBoardSwitcher" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
       <p id="msPerBoardHint" style="display:none;color:var(--text2);font-size:12px;margin-bottom:10px">Each minister spot has its <strong style="color:var(--text)">own timeslot board</strong> — use the tabs above to fill in every board you applied for.</p>
       <p style="color:var(--text2);font-size:12px;margin-bottom:6px">Select at least <strong style="color:var(--text)">8 timeslots (4 hours)</strong> that work best for you (UTC).</p>
-      <div style="background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:8px 12px;font-size:12px;color:var(--text2);margin-bottom:10px"><strong style="color:var(--gold)">Favourites:</strong> after picking a slot, switch to Mark favourites (or tap its star) to make it a <strong style="color:var(--text)">priority favourite</strong> (max 2 per board). When spots are assigned, the system tries to give you one of your starred slots first — before falling back to your other picks.</div>
+      <div style="background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:8px 12px;font-size:12px;color:var(--text2);margin-bottom:10px"><strong style="color:var(--gold)">Favourites:</strong> after picking a slot, switch to Mark favourites (or tap its star) to make it a <strong style="color:var(--text)">priority favourite</strong> (max 2 per board). Your starred slot is used when it does not cost anyone a spot. It never decides who gets a spot.</div>
       <div id="msSlotPickCount" style="font-size:12px;color:var(--text3);margin-bottom:10px">0 slots selected</div>
 
       <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
@@ -1516,7 +1322,7 @@ document.addEventListener('touchend',function(e){
     <div class="rvStats">
       <div><b id="msTotalSubs">0</b><span>entries</span></div>
       <div><b id="msWinnerCount">0</b><span>spots filled, of 48</span></div>
-      <div><b id="msRejectedCount" class="rvRed">0</b><span>not selected</span></div>
+      <div><b id="msRejectedCount" class="rvRed">0</b><span>no spot this time</span></div>
       <div><b id="rvMsState" class="rvGoldT">-</b><span id="rvMsStateSub">this board</span></div>
     </div>
     <div id="msR4NoticeBanner" style="display:none;background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:var(--text2)">
@@ -2149,7 +1955,7 @@ function syncSessionExpired() {
 
 function syncPermMessage(code) {
   if (code === 'submission-not-yours')            return "That submission belongs to another player — you can't change it.";
-  if (code === 'cannot-author-submission')        return "You can put a player on the bench, but you can't fill in their hours or TrueGold.";
+  if (code === 'cannot-author-submission')        return "You can put a player on the bench, but you can't fill in their hours or Truegold.";
   if (code === 'would-overwrite-real-submission') return 'That player already has a real submission — it was left untouched.';
   if (code === 'submission-identity-mismatch')    return "That submission doesn't match your Player ID.";
   if (code === 'verify-required')                 return 'Player ID verification is unavailable, so an existing submission cannot be changed right now.';
@@ -4069,14 +3875,15 @@ const MS_CATEGORY_LABELS = {general:'General Speedup',training:'Soldier Training
 const MS_CATEGORY_ICONS = {general:'<img class="msIco" src="data:image/webp;base64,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" alt="">',training:'<img class="msIco" src="data:image/webp;base64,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" alt="">',construction:'<img class="msIco" src="data:image/webp;base64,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" alt="">',research:'<img class="msIco" src="data:image/webp;base64,UklGRtILAABXRUJQVlA4WAoAAAAQAAAAPwAAPwAAQUxQSAYDAAABoAUAkiHJiuj1bt8927Zt27aNP9u2bS+fv2zbtt+bNeemIz4GXVtPvxExAfh/ybxlzDlZRF6CRNyNaVutaR0ANKdtNSfgJBALXtLd3lG9vfPUpeqn3/zGrvaO6u0dBzeBwYjZbs9ce/Gxmdf72jl/PbwRDJVglR9cymoteeS8c4sqZTX7lyNaJuM7yzknhjLnlH/dAwz3bb6QmZ+YFwy16vf5pHzW+B3zgIGW/yJfUHnaHfOBIYj0xF5p8iyXLmwiA4CY+VFnEVj+5vjpwAAgN/7AisDyL9uCDADglKIVgaV3NkVQYp5bi45SfnfTOgYAMfdtRcXgzC8viiQAEqzwibMYpPEz28AAZPMhP1sRWC6c1AbmA9BwyM9WBJb7Tk7BAETjEQUpAsv9J00NAWLmHkdhuXdfMADIVZ+1YrD85JIISqz8ghWDpWuag4A4cMCKIXPP1ECc91lncXRMCTXdo3+vBOt8HkvP1HwkE6TX2IrB085vykUASE/tdZTS7xugKkkCIBrTRfe5steKw8/MX4kJqs52ds/zw7Ycozx8OFlGoHm2xY4687TTT753zLblGOWRC2dCBcy39fnPvTHiipkkxygNXjgjCCDBQvf3F11ZjlXyjdODKJ/z/szOMpXFK3+yDhIAmLrsccPOHLv8+U71RPnKbxRKjj7zT7smqLTW71Z0km9JQVRc82dFJ6t7CRCVV//O0Vndi4KoOtM9jl2l7kVB1HisIsv87dpIUJ1Y6pEsKrlwfCtZA4jdhq145N4TWlF7wpXej0gePqkNrI1oOKdoBVLAgfa5kSAnscL7geSQ7QvUEfkbz82sEAHltzdASGLXwSD69vpjTzg+5wnrgAwy+9XjrlHldumx9VPEmmCtn61KkstLem05gAFDceUvK0i2R3r7eifszhYmiJWY7ibJkq1PHzt68222OOtPXdoMRgNi4+9dsgsfXbL6jATQtu8xCyNmIr1O7m3fdZkWAEmSIHpiods/PGFGACTKScYFYOZFW8GE+NsSAPG3ZkL8JwdWUDggpggAANAlAJ0BKkAAQAA+MRKGQqIhDX3SABABglsALsys/yvt35AewnV/7D+HeXxLd2Ufn+kB5gH6iecl+s3uR+kD4G/rp/tP5X2FfQJ/bHrDf2q9gD9Y/Sy/an4J/2W/ZX4Av5X/Zf+T+f/GAbHv9A/GD9mfWPwE+Q/Zfjwcgf5XuJve/yu9au8H3tZF/8d+T/5b8ksAD8y/nn+R/Mnma70v8u/xfGDUAP5l/T/739uvxL/4n+H87nzz/tv7v8Af8c/mn9+/Mz+9///xb/tV7E36nNUeNcCcQk/xeR9Tx9MovAPSfTKOk/7Cm35wDUNmXeIDnYvTUI6nrgo6YUZlaLXymo7jGr1wBVlLQ/eOMQ97/JGpnsFQTadsXvlHnVOmVriM/yNk45uWyWYXyD5brCsHn04X/idN6+cAAP7//uRjf9x6IXRFPSu8BKqdzSufh8ZnX/8CL1ifPeBlbmglh/1Acm5FvbD43mf3UG8sRLv8T5esBWvAkVe8aMVvhZhqKiR6m6/7rrEX2upTgUlle5Tpu+OJQv44fjl/+/cm0Lm7xvnkRSQ+IekZKvh2X/quf8f7mOlGHaXXkH4Fb2qO/zEKYCievxobsZDEofkBmP3tmNHJcf9gLRE5t9GZeLpa2tDb9iaOUhtJKRMou2QN/lJfnJnI0yuNgDNAZ54YNF+7SDCuPNFxP+T9OjM1PTHis8lvb4mgzU0/4F2O7NK03tpQoj3hJQEAeheDrvWi4vl1A6v8P+eK3/2u474twxGZsriXCYTJm/iU66fcaHqF+IjVQvAA79nv3Ok/iffjGS1aU0wj83T9JoN05//tziVCEDNMYIK791vIN1p6biZ61H3wJfQzgpev8CQkIfPBIkV7MquF6KOLaf1fdZf+rUT8fdBldfZrK25M11dddGN0ld7Me3TfNXxHlgl33IYFZwo6YEc/M8wGJGSYK/3eKdQsUeuEevpwSoWptm//otSX392Ph2ZBkw4+Gd0VtgVTo6wIq5Wu2043tOS0d4eHQjLSSDr26urBRvN1wKjh+/4J//zFqRGd/RpP7RdSWhy3n9XwW+t2p/BGmExkyRHKSpkPNbh7XwKqcNbPew2LbqnHagG83oXq6HYx41C3kvvU//tw+AeFa8rsVMveGuWM8QSriB4Ly9bNHJdIJvKJWwMaQjfShRqSuHwahE/QHpJgM/voqkDap8B6aSks/m56ENws/1L3ZnR8FD+LK0RFxvrof+4B+66Nm3sPoGgBZ5e3XBL2J6wFErzzuKy/doPxT6J7brLTlXQ+BQ+ddgSX/Zz9wMMH7DrTcRe93h3wDq6ayH7iH7oDEcHIjURSgJ8pRnIi2j/QyLGuBh7mJzVdhYWUAf1uBmuomb64lqxnKG88sXALhBe75ldc/cKmPMBhw6WS7b04g/mfF9h71BZNoOruqEBcwY4IX/9hLlK8+aQLnyYi+6N2bbjA0NFKtJtGpP+SfeHkEflvM9XX29YbJO7UykK3C/uTL88U03U0brskG7AavhVy3XDTyAuF2+pdjvgp17oPhHmluTailOmPR99HEUC50BOcoiGdqahX/Yn5F9hI26Y9xVcJLTDBM2WlKboSad42NfiWoXZDU0/+UiE3PVxlt+4Lp6oKWn50VFD7yH5YK9emuMcaBMbvZtyIXSu5sXU9vz6N5r7pPMPFUaeQu5TF+FExfbWif4Uylzeyh9uPTklIoWXOQzttK+ZHInJCMoH5L7YfXumq2kFQR8ichFKDzA3iFXf0k43Z1RBGLFeYo8vaOCxmRIbzO5S16tdhkZHuv8PnbfmdsB7OYBqfWuaaUeJkTvOn36a8mR6eOYKwu9IA2Mlgv8lT+Taut5kanFIlWT2qvuC6nN51iPsv7eH2loZADFgqKrFyE1RveZgiXDKLHEWXf4RIysYrFWABnZy84V/tZaYvj3LrN3JROFl+sXYzpIQdes2niXsYE/m3fQTCChGLBS/ngPcHjwC9KcTdcnNucT6moHmE4Bi3Iq9B85UkPFgws6793C48HuIYTZQbbPgi/dFPzjaSQmoBxyTSBksvcR5z8W/rLsJHCu4hlW95wnha6vOp7g1uBtWsSNEPL4s8Nqe9k6FgJHB/6TMLAuNVDKgmbGG6MPQraUETYwx3T4O25H36aZX4oy7Vh4jS188F1CvEdFIWb2l3P+PISIpwlcAl+Vn51+4/jGGwjsxw8dnGd2ypl1rCvjKgtDL/Byt0PSeXKaI5V27H1/y1yiRxKhbTod7UOVebDQ0OP6I1BPeXkE/4eU/XfFI36vux2gvgeKsJJeyg3EiplVDApJWGaicE92fRy2uQQ8HlI9MED+6aGqAlvJ7qf08bAJg/RQfLBzVWIo0BwS1YsH6V0TjFIMpSP4Y0ZcScQW5PuBQfvZy1a3pLMrG1iIfmx9GEvOJLonxx5/prfGXPDrX4YU5hCjrERIOdctYR7DsW6DbBgcHo98xO8ffvX2wC+cFrS8b/kEXKlM+MA1sfd3b2RF45R89v2zkcbg8GO61kq/vz9eX9pl52IzVaa6ekz8OGR1qNVmkNR8YO2ssoS4bKBkrNS1ijg72NYQIVJg/+ZB72chjGlA+2nxny48wX/nFCGP7m9W2T0yDTw0aSyAMg+B3PAC8vhvROysoW6/dZ53yKHwb+4ggB8/WVsTnoTO3Dzd2FfFKvj5/+GvwPGkPr51uOxgJX7xz/y/QKP/aOO6xR7OZ+LHeUmRcWDCypb5dyDPWFMI+8H0P6gzgiALJ1u6URiRUcn24HPtEPCvGidtOKHx1QICoMB0PDzzdggs3DN/oKkOdqqFK0ZP/iErXWuOnEefhsOWWBy8Zpbvhtxo8RIPh/BJoIW0CfcAQndfx/djhW+LmLRd+Q4GFhG44aBCe3UZAxHFP3jP+g5u+EPmcl3Hhl9jBNCv3r4K3ArZznbrH4FnWIyKi1Gv160DH+gmoU/EAAAA==" alt="">'};
 const MS_TOTAL_SLOTS = 48;
 const MS_MIN_SLOTS_PICKED = 8;
+const MS_NOSPOT_TXT = 'Unfortunately you did not get a spot this time. Teammates with higher scores picked the same slots. Thank you for signing up! Keep saving your speedups for KvK prep and apply again next time.';
 const MS_POSITION_ID = 'noble_advisor_day4';
 const MS_RANK_CATEGORY = 'training'; // Noble Advisor ranks by Training hours only
 
 // ── 3-BOARD MINISTER SPOTS ──
 const MS_BOARDS = ['buildings','research','troops'];
 const MS_BOARD_META = {
-  buildings: { label:'Construction', icon:'🏛️', color:'#6ab0ff', unit:'pts', blurb:'Construction speedups + TrueGold + Tempered TrueGold', cats:['construction','general'], hasTG:true },
-  research:  { label:'Research',  icon:'🔬', color:'#c084fc', unit:'pts', blurb:'Research speedups + TrueGold Dust', cats:['research','general'], hasDust:true },
+  buildings: { label:'Construction', icon:'🏛️', color:'#6ab0ff', unit:'pts', blurb:'Construction speedups + Truegold + Tempered Truegold', cats:['construction','general'], hasTG:true },
+  research:  { label:'Research',  icon:'🔬', color:'#c084fc', unit:'pts', blurb:'Research speedups + Truegold Dust', cats:['research','general'], hasDust:true },
   troops:    { label:'Troops',    icon:'⚔️', color:'#f5b833', unit:'h',   blurb:'Training speedups', cats:['training','general'] }
 };
 const MS_PTS = { perMin: 30, truegold: 2000, tempered: 30000, dust: 1000 }; // 1 min speedup = 30pts; 1 TG = 2000; 1 Tempered TG = 30000; 1 Dust = 1000
@@ -4169,7 +3976,7 @@ function msInit(){
   const msIGNEl = document.getElementById('msIGN');
   if (vp) {
     if (nameEl) nameEl.textContent = vp.name || '—';
-    if (allianceEl) allianceEl.textContent = alliance ? alliance + ' · Level ' + (vp.level||'') : 'Level ' + (vp.level||'');
+    if (allianceEl) allianceEl.textContent = alliance ? alliance + ' · TC ' + (vp.level||'') : 'TC ' + (vp.level||'');
     if (avatarEl && vp.avatar) { avatarEl.src = vp.avatar; avatarEl.style.display = 'block'; }
     if (msAllianceEl) msAllianceEl.value = alliance || '';
     if (msIGNEl) msIGNEl.value = vp.name || '';
@@ -4296,7 +4103,7 @@ const unlocked = (hasSubmission && !MS._editing) ? 0 : (MS._unlockedStep||1);
   // Block step 5 for non-R4/R5 — the one extra capability R4/R5 has over regular members
   if(n===5 && !isR4){ toast('Results are only visible to R4/R5.'); return; }
   // If they've submitted, steps 1-4 are locked (must click Edit) — same for everyone
-if(hasSubmission && !MS._editing && n>=1 && n<=4){ toast('Click "Edit my submission" to make changes.'); n=0; }
+if(hasSubmission && !MS._editing && n>=1 && n<=4){ toast('Click "Edit my entry" to make changes.'); n=0; }
   // Step 1 (Apply) comes first: no wizard steps until minister spots are picked
   if(n>=1 && n<=4 && !hasSubmission && !(MS.draft && MS.draft.boards && MS.draft.boards.length)){
     toast('Step 1 first — pick which minister spots you are applying for.');
@@ -4657,7 +4464,7 @@ function msBoardPickContinue(){
   msGoStep(1);
 }
 function msGoApply(){
-  if(MS._submittedEntry && !MS._editing){ toast('Click "Edit my submission" to make changes.'); msGoStep(0); return; }
+  if(MS._submittedEntry && !MS._editing){ toast('Click "Edit my entry" to make changes.'); msGoStep(0); return; }
   msShowBoardPick();
 }
 // Manage Spots opens directly for R4/R5/Admin — it must NEVER be gated behind picking
@@ -4702,16 +4509,16 @@ function msRenderVerifyGrid(){
       \${flagged?'<div style="color:#ff9d4d;font-size:11px;margin-top:4px">⚠ Differs from OCR by more than 20% — please double-check</div>':''}
     </div>\`;
   }).join('');
-  // ── TrueGold / TrueGold Dust inventory (only for boards that use them) ──
+  // ── Truegold / Truegold Dust inventory (only for boards that use them) ──
   var _vb=(MS.draft&&MS.draft.boards)?MS.draft.boards:[];
   var _vx='';
-  if(_vb.indexOf('buildings')>=0) _vx+='<div class="ms-verify-field"><label><img class="msIco" src="data:image/webp;base64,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" alt="">TrueGold (you own)</label>'+
+  if(_vb.indexOf('buildings')>=0) _vx+='<div class="ms-verify-field"><label><img class="msIco" src="data:image/webp;base64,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" alt="">Truegold (you own)</label>'+
     '<div style="display:flex;gap:6px;align-items:center"><input type="number" min="0" value="'+(MS.draft.tgOwned||0)+'" style="width:90px" id="msVerifyTG" oninput="msUpdateTGOwned(this.value)"><span style="font-size:12px;color:var(--text3)">pieces</span></div>'+
     '<div style="margin-top:6px;font-size:11px;color:var(--text3)">Worth <span class="mono" style="color:var(--gold)">2,000 pts</span> each on the Construction board.</div></div>';
-  if(_vb.indexOf('buildings')>=0) _vx+='<div class="ms-verify-field"><label><img class="msIco" src="data:image/webp;base64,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" alt="">Tempered TrueGold (you own)</label>'+
+  if(_vb.indexOf('buildings')>=0) _vx+='<div class="ms-verify-field"><label><img class="msIco" src="data:image/webp;base64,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" alt="">Tempered Truegold (you own)</label>'+
     '<div style="display:flex;gap:6px;align-items:center"><input type="number" min="0" value="'+(MS.draft.ttgOwned||0)+'" style="width:90px" id="msVerifyTTG" oninput="msUpdateTTGOwned(this.value)"><span style="font-size:12px;color:var(--text3)">pieces</span></div>'+
     '<div style="margin-top:6px;font-size:11px;color:var(--text3)">Worth <span class="mono" style="color:var(--gold)">30,000 pts</span> each on the Construction board.</div></div>';
-  if(_vb.indexOf('research')>=0) _vx+='<div class="ms-verify-field"><label><img class="msIco" src="data:image/webp;base64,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" alt="">TrueGold Dust (you own)</label>'+
+  if(_vb.indexOf('research')>=0) _vx+='<div class="ms-verify-field"><label><img class="msIco" src="data:image/webp;base64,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" alt="">Truegold Dust (you own)</label>'+
     '<div style="display:flex;gap:6px;align-items:center"><input type="number" min="0" value="'+(MS.draft.dustOwned||0)+'" style="width:90px" id="msVerifyDust" oninput="msUpdateDustOwned(this.value)"><span style="font-size:12px;color:var(--text3)">pieces</span></div>'+
     '<div style="margin-top:6px;font-size:11px;color:var(--text3)">Worth <span class="mono" style="color:var(--gold)">1,000 pts</span> each on the Research board.</div></div>';
   if(_vx) grid.innerHTML += _vx;
@@ -4754,12 +4561,12 @@ var _b=(MS.draft&&MS.draft.boards)?MS.draft.boards:[];
       var _tgPct=(MS.draft.tgPct!==undefined?MS.draft.tgPct:50);
       MS.draft.truegold=Math.round(_tgOwn*_tgPct/100);
       _extra+='<div class="ms-slider-row">'+
-        '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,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" alt="">TrueGold</strong><span style="font-size:12px;color:var(--text3)">'+_tgOwn+' available</span></div>'+
+        '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,UklGRlAHAABXRUJQVlA4WAoAAAAQAAAAPwAAPwAAQUxQSJYCAAABoITtnyFJ+v0josa2bdu2jaM9s7Zt827vnvZk27ZttyLi/1sMImJvc4qICcAhsCIi/xMx1jmDfYp1zjkj5Yh1Bvs0jZs1aWCw73IEAFp2Hbvp2Kue+PKXb95//LYLTzp6y+JhFZEyBC33nHfnax/9xoP0P18OI9nEOIde73OfwfuoqhqD93U+8K/JsHnEWQBocDfrgg9RebC1PMdWshgAbcfsuv59Rqb1eioASWfR47Ab3/qZpDJx5MsnjjFIbrDiR5L0QZnTP9lNTBojPb+kD1GZNQblrUiFG+hZoMY4BSaFQX+vLDLyaNg0g6pZys40glafUotQbkgDaXA7QxHkqkQW59CXodNgkhiZ84dqEdVDIEksllUVoazqkUbQ4TsqCwx8qIkksTiKkQVq/HOtMUizhVpC5I2dGyCpYEgtNZ+yekFTSdX12zK+6WaQuvmDjPmofy2ESWRwBUMBkV/0hkljcUoRjFwPl8ZgdhU1n/LXCbCpjg+B+SO/6gOT6nLWFfFJt3Rzq1TzBT7fHJJGpP0rDPm83iQWiV29SxnzRR6DZOJm1mq2qJ8NMEhu291Lnyl6ntrMpZNmE55g1AwayYcGN5J0qN9twUNUTaPKSP5+18w2Djkb9pxzi2dMoJEkf7//yOk96yNvg56TL6umHowG8vvPap44eeHY7g0lE+p3GXPen4z70EhG1Uj+ct/hO/auGNeruUN+13nsKT8ykBrJEEnyr/uPmT9h5LA+LZ2gQLHtR+54mf+teubcS1/44buHT1w6tkezBg2coEyxrYesetLX/PHI6avmzF69Z8eScX1aOBQtzQcuOfK4w5ZP6Ne2Q78hQ3q1cChdmvQcPWl0n5YVSKVhQyeQ0iCVxk0aOsGhsFZQOCCUBAAAUBcAnQEqQABAAD4xFohDIiEhFQs2iCADBLEAZxKMThYwEK/bAeY39gP2O9530gbyf6IHlp+yT+49CL44/UftVx0WXn5Hyv7wdqn/F473/GcancUcY9Me/tn+U/on7R/AfnDehv+97hX8q/p3++9Wb2O/sz7JH6yN/0YI8Q1r1edT8a0sVrDuIEFPWFf7AWoPIqClQMZiL25THUAV99p5C68uiiBvxrDNSzJMSi+coglr1ZOI2iK9Hvlzz6kvZooevpAgAP7/YBmXTRf0n/KZUQP5Qrbsb4jXeB5gjm6jIdxvkIPrAT/oflpyLoMU3p/PICcmdsMQTNxcR9CfzOsgLIDSnCL4A/I3EVY/MS7VVCGpeKH8gQ3ogPc0q61/npRaWXT/YFYSTrWaH3ZJJNf8RvfmMzLGV1tE8Chk27+prhr///96HhtuTaPcWAeh9v3r+068XrejX4AGrnuE8gH47okjQ4ZxTCY8YuYG+GsgHwRZt0QoPQH2xfpG1ZVGSN6B3DUUf2urn075mnOSO/JjCNMJomGP3Q0bsAhX+GiMgP0Kv5HuUTd0vAVZ9XdSeT5+TKpOfA31VIiP6f+j4f4miNVfJ/kTj6y+aSjsCroZyE3mAFL0hmwr9Mp82sGeXUL16tmz0T9J+BZiP8BEhP3ONmFr77HV2Ba4AYloVqBJomFnmAR2DCB47AQfC9rwql6+4ks9Y/d2/lfS2elGp1FhPuzls0MCsUE52wEfkbZahovtZEOVbVaE+4RJbHhTKr53VfWC1Ar0wtRlNRKQ/j/3Em05n0sQHwdUjGx7qHXFHNsHjOPl72V5t8Q5oleIkze6ECNFMzTWN8VlMz6eqUxBmOPACRIGvDuQUDp2OlvDYS7eH/gvYf6LcQcCFjLqPdNBrN+Ref8CLMIYNV8HE1w1bZdceLiiTZU/85k15341pSixHBL+by7Hqrjwq28hVQJ9Ni+6XQZp/z6jmLvubBrTRCqGIC1tqyuiEf4mzk9N6CjAYoeICY1giKBZuU4q/6dF3ctnN1gAsWw2ZfBZxPg3O0FCjIis3G6kszNByfN9CShrsBHiREOGKIR3d04V4FoBwxTdKQePNAvqRB3Dlbe/JutMWFAIo59zJMzlRsARI5cz7LV72ZWz/Lm0ti6WtF5qRXP9lcxUP+1IOKZ784/5dNkiZL9uZm4wVnlSMSZDCrPZ/+UdxEq4jXR3VwKDvjPHeCfmpP+ybobDX66csA10yd4dcX3m7LEnd3HaUXQUcAEJsYPVl9KbEGkBa/+JfQbhBMA88ARIY4mOV2v68Ax01clhoFqkppFcYoP2hhEU31e1OGJ3nd7rTXUmP4P6mcFO8la1nM3e4xMB0RKEFNGA1yOx0SS7M/C/prl4a1jWfwZH0BJT7ocJfNRwYn7IXpjOdriZaQXvFBrYXYGrvbh4afZNUzRMME+Ul8QKY2RZbMw5o3CRBkUmvNunmI4q5YPcmLuxMd78cS/koj2x4YEmPJlgBfe47s9L+8mtupjcsj1ieoxJ8DfaTSOPU2jXne/MyYwBKGdtF20lLMYQmNJh/AAAAAA=" alt="">Truegold</strong><span style="font-size:12px;color:var(--text3)">'+_tgOwn+' available</span></div>'+
         '<input type="range" min="0" max="100" value="'+_tgPct+'" id="msSlider-tg" oninput="msUpdateTGPct(this.value)">'+
         '<div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="color:var(--accent2)" id="msSliderPct-tg">'+_tgPct+'%</span><span class="mono" style="color:var(--gold)" id="msSliderCnt-tg">'+MS.draft.truegold+' pieces ('+(MS.draft.truegold*2000).toLocaleString()+' pts)</span></div>'+
       '</div>';
     } else {
-      _extra+='<div class="ms-slider-row" style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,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" alt="">TrueGold to use</strong><span style="display:flex;align-items:center;gap:8px"><input type="number" min="0" value="'+(MS.draft.truegold||0)+'" style="width:100px" oninput="msUpdateTG(this.value)"><span style="font-size:11px;color:var(--text3)">tip: enter what you own in Step 3 (Verify) to get a slider</span></span></div>';
+      _extra+='<div class="ms-slider-row" style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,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" alt="">Truegold to use</strong><span style="display:flex;align-items:center;gap:8px"><input type="number" min="0" value="'+(MS.draft.truegold||0)+'" style="width:100px" oninput="msUpdateTG(this.value)"><span style="font-size:11px;color:var(--text3)">tip: enter what you own in Step 3 (Verify) to get a slider</span></span></div>';
     }
   }
   if(_b.indexOf('buildings')>=0){
@@ -4768,12 +4575,12 @@ var _b=(MS.draft&&MS.draft.boards)?MS.draft.boards:[];
       var _ttgPct=(MS.draft.ttgPct!==undefined?MS.draft.ttgPct:50);
       MS.draft.tempered=Math.round(_ttgOwn*_ttgPct/100);
       _extra+='<div class="ms-slider-row">'+
-        '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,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" alt="">Tempered TrueGold</strong><span style="font-size:12px;color:var(--text3)">'+_ttgOwn+' available</span></div>'+
+        '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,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" alt="">Tempered Truegold</strong><span style="font-size:12px;color:var(--text3)">'+_ttgOwn+' available</span></div>'+
         '<input type="range" min="0" max="100" value="'+_ttgPct+'" id="msSlider-ttg" oninput="msUpdateTTGPct(this.value)">'+
         '<div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="color:var(--accent2)" id="msSliderPct-ttg">'+_ttgPct+'%</span><span class="mono" style="color:var(--gold)" id="msSliderCnt-ttg">'+MS.draft.tempered+' pieces ('+(MS.draft.tempered*30000).toLocaleString()+' pts)</span></div>'+
       '</div>';
     } else {
-      _extra+='<div class="ms-slider-row" style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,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" alt="">Tempered TrueGold to use</strong><span style="display:flex;align-items:center;gap:8px"><input type="number" min="0" value="'+(MS.draft.tempered||0)+'" style="width:100px" oninput="msUpdateTTG(this.value)"><span style="font-size:11px;color:var(--text3)">tip: enter what you own in Step 3 (Verify) to get a slider</span></span></div>';
+      _extra+='<div class="ms-slider-row" style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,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" alt="">Tempered Truegold to use</strong><span style="display:flex;align-items:center;gap:8px"><input type="number" min="0" value="'+(MS.draft.tempered||0)+'" style="width:100px" oninput="msUpdateTTG(this.value)"><span style="font-size:11px;color:var(--text3)">tip: enter what you own in Step 3 (Verify) to get a slider</span></span></div>';
     }
   }
   if(_b.indexOf('research')>=0){
@@ -4782,12 +4589,12 @@ var _b=(MS.draft&&MS.draft.boards)?MS.draft.boards:[];
       var _dPct=(MS.draft.dustPct!==undefined?MS.draft.dustPct:50);
       MS.draft.dust=Math.round(_dOwn*_dPct/100);
       _extra+='<div class="ms-slider-row">'+
-        '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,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" alt="">TrueGold Dust</strong><span style="font-size:12px;color:var(--text3)">'+_dOwn+' available</span></div>'+
+        '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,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" alt="">Truegold Dust</strong><span style="font-size:12px;color:var(--text3)">'+_dOwn+' available</span></div>'+
         '<input type="range" min="0" max="100" value="'+_dPct+'" id="msSlider-dust" oninput="msUpdateDustPct(this.value)">'+
         '<div style="display:flex;justify-content:space-between;font-size:12px"><span class="mono" style="color:var(--accent2)" id="msSliderPct-dust">'+_dPct+'%</span><span class="mono" style="color:var(--gold)" id="msSliderCnt-dust">'+MS.draft.dust+' pieces ('+(MS.draft.dust*1000).toLocaleString()+' pts)</span></div>'+
       '</div>';
     } else {
-      _extra+='<div class="ms-slider-row" style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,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" alt="">TrueGold Dust to use</strong><span style="display:flex;align-items:center;gap:8px"><input type="number" min="0" value="'+(MS.draft.dust||0)+'" style="width:100px" oninput="msUpdateDust(this.value)"><span style="font-size:11px;color:var(--text3)">tip: enter what you own in Step 3 (Verify) to get a slider</span></span></div>';
+      _extra+='<div class="ms-slider-row" style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap"><strong style="font-size:14px"><img class="msIco" src="data:image/webp;base64,UklGRiIHAABXRUJQVlA4WAoAAAAQAAAAPwAAPwAAQUxQSJsCAAABoATJtmnbGnOujWcePFvftm03batl27Zt27Zt28bVWnN8bqzTe62ImADM9iid5lSlkxRQwEnHOLj17r16PDpFFEu/QPKD9VKVjnDY6HsG7xnOllTjSxTbkIGkt67lIBKbAif9aZ7/DvbpmSNU4xIseTZp/G8jT0ZcDmv+QW/8/+D7dstE4lEd+yF7WLyPu2kST4Llvbcydi1EYkncoKvoWdb6Ds6QxiHAOfQsb7xlBDQGwYqn/xmsAvbykSUh9Tks38XAaj17NoKrTZK72cOqe/l4olqX4iULlVn4Y3W4esRh/V+NNfb+emSiUoMKNvqetZhxM7jqFIOPI421mv9xIWg1oikWfp4WWLPn7S51FagCmOsz9rF289wSgNMyQHv1PV9mLyM0++mslTJACwnGnvItSWOs9sL+MyEFRPKbSAbPSIMn+c5k0QJovNPnGXXo5sZw/wfVK9kbmf92LmgRrPUbLS5eIioFIAM2/YIWkfHOWamgcP+hO3dFFPjYzCEOxV26bhfjNe6e9kMZXMy+aIy/zQkpk+BI+miCPTuwnGIVY6TmPfeAQ1lB+yuzCCwEklc1VUpBkpvYW5cFI/njM4fNyAXlFct/Th/sf6yC4En++sxZ2y49aZhDlZqt/5aRDMGCD7RgRSwYyZ9fOHfbFeae2BggqDZvrHzo9Z8a//NXkiH8Vwgku14+Z8cV557YGpQKKs+bkxdZf58b3/vxnccu2e7IB38gGUIwkr88f8FOq84zqTUoEdSa9B82etoCa2+27pKzZs1afKvTXgsk2fXK+busNM/k1uBUEaHmw9qjRzcGZQMa4+dcdffrX3vp4u1WnWdye0gqiFacCgCkg9tTFlh5+XmntAdnis6UfGijMTgRdLIIZncGAFZQOCBgBAAAEBYAnQEqQABAAD4xFIhDIiEhFAWoIAMEsgBmKvYGb+lfg7Js+gGcB4kXSl8wH7Lb4B+wHWX+gB4KvwgfuX6QFzN8H/F/589m+QGxoiBWov8BvrmUP8n+UnMBpAsdfn1/6Pk++f/+f7gX6ef5v+ufuz/cfBJ6J36yMy/bnHy3ifg2hJwieayOBlOM8IWmJpd9KK8xBJ4IqlS9lykkAvoNO244HNBD//tbYYNZCeU1tZtG39hvGoDk+sAA/v9gGLb/QYIFS00xOHiG9uLJfGQT9+rqrydssT7Hi1/+Nv5OYgLFJqpTryx6ZM8hbWA2fdXRWmzGkzVg/PYC77IEcBpdjO41mqnf34POf8ERv0sDsLtonggHkqvmdcnd57Ds/H3UovfS1Y52BMuHD5lFCZ/T8/BslPQ8lRqZ4sxhU9QjE73dB/9yn/fFR/63581S59FK+jBKTSqo3lIzIH/oZPrlsbrEzsJ11ZDftHRztZdSP0bKZy4R/DV2rOfo9Rl+Cjmv9xVPBBzywoNN3oGCR/Bbi9vHScywBGeO7Ni225yqb2LRTeQl9wmbjsN0XIroHFJWKXExVK5TGNK0qzxCHPF5PM6iTr77Tka8iqtVXLqf4UxyXbQ+0ZhD7mJJitxGdYy3gDjymG9DmHoKMnyuy/oDJuBRh/5XYI86NMj0KniVQm/KKGjzUeEzr24zPA8QieaWfmJTZxgc6g3vFlVmE2IKO3sUcME0pGwAElv2GxTclNY40YZ0ak58/eobqZ8esWUMBDmALQ0qAS4dBzGgCoi3rubF4ZH/wxKvw00eGNSZf39LMB67a2TeHj824O1/vI6HF3/gz69Nl+WfsQfs7zS+Y+bOZFKJcDKp/MTfJiIw6kFU5Va1GTqpqCNWxgy+Ejwj0nmmtyZ6WadEMeyrRPzXyic8FVq2smecXRiElAmv1vkT/Rn/9ln5nlh1X4+NOJv/zRKUCKa3Vt/Skfn8RBmApAODfcQQ67wwWYGoN+/C9kHolz2Vt9MSopFp1ujOF+dNjZm/gDXlPzvY8mYJ1rQRZ+AEXE2qacSPDu9rZDWIa7KSr+9zpgKIXPfUcdE58wcERScfyddWEaXK21GPgdk06hj824K0goVSF+bbi9wiNzzBnaFqEYUSldjtvKYIeZd/wjoJ8+a6eiUcpcMwe4lYF3ZpJ6XjOKfPX0eF9K9uydZV7h8VjeqoFCa+DK88wXTDHIMXLnh5FVNdnCtLFkfdwCfP3ndCoSefsHGH6/GdH66pMqacWokwwsJJgluXAN0f9XIVqhn0z4YgIhRsFmDFdM16I74NOlM+EYtzZ/75wcxRyLARmvfXcrrY3DQ7VmezdEUVXg8hiX+nrXhCnrInYF8yLXC57IViD5oGG2hckB7jkFVmjhBx/1KpfuzlFn7Z8RZZR0m0jM1sNu1tMzhm/lK6xIC5fx5p55hfahn5Msky/PGW94gOwLmPiFCTswABLg7zMKu49oR6oIAAAAAAAA==" alt="">Truegold Dust to use</strong><span style="display:flex;align-items:center;gap:8px"><input type="number" min="0" value="'+(MS.draft.dust||0)+'" style="width:100px" oninput="msUpdateDust(this.value)"><span style="font-size:11px;color:var(--text3)">tip: enter what you own in Step 3 (Verify) to get a slider</span></span></div>';
     }
   }
   if(_extra) grid.innerHTML += _extra;
@@ -4950,9 +4757,9 @@ function msRenderSignupSummary(){
     return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--text2)">'+MS_CATEGORY_ICONS[c]+' '+MS_CATEGORY_LABELS[c]+'</span><span class="mono"><span style="color:var(--gold)">'+committed.toFixed(1)+'h</span> committed · <span style="color:var(--text3)">'+left.toFixed(1)+'h left</span></span></div>';
   }).join('');
   var b=msAppliedBoardsList();
-  if(b.indexOf('buildings')>=0) rows+='<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--text2)"><img class="msIco" src="data:image/webp;base64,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" alt="">TrueGold</span><span class="mono" style="color:var(--gold)">'+(MS.draft.truegold||0)+'</span></div>';
-  if(b.indexOf('buildings')>=0) rows+='<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--text2)"><img class="msIco" src="data:image/webp;base64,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" alt="">Tempered TrueGold</span><span class="mono" style="color:var(--gold)">'+(MS.draft.tempered||0)+'</span></div>';
-  if(b.indexOf('research')>=0) rows+='<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--text2)"><img class="msIco" src="data:image/webp;base64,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" alt="">TrueGold Dust</span><span class="mono" style="color:var(--gold)">'+(MS.draft.dust||0)+'</span></div>';
+  if(b.indexOf('buildings')>=0) rows+='<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--text2)"><img class="msIco" src="data:image/webp;base64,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" alt="">Truegold</span><span class="mono" style="color:var(--gold)">'+(MS.draft.truegold||0)+'</span></div>';
+  if(b.indexOf('buildings')>=0) rows+='<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--text2)"><img class="msIco" src="data:image/webp;base64,UklGRnAIAABXRUJQVlA4WAoAAAAQAAAAPwAAPwAAQUxQSPUCAAABoEVtmyFJ+v6IaHcXZta2bdu2bdu2bdu2bdu27d344/+WFZmxV3MXEROAEezOS0niQ5DORAD4kgCI60QEi643GoIUIuLn23iNXrjgg/dORASHkO8uAydFiMdRv5N3z44O5Ugm5e97AVKCx2JJ/1Cmo5dYZ7O9Dz3+rEuvf5BmTIlnDDqpz7uRXqWSyo4TSVrk/vA1uQDgKCr/mVRjjFFVE/9V0/3dInW4AMjMJ/yu9i8VRt7kXBXivReIBzDaandE1hh5MRyqAOACgKkPfZ2kWh3HI+SJuLlWnBQYZflrIhkT64w8rAJxOOwXfnrVCS+TTMp61fapwMtk3zOSpCprN64Gn4f9GM00JtZvfHM0SI6g+T6NZZr9sSoccj3WprFUTRuKzxHpf8i0mMgj4PJ6H2A5ia/2QzLgsUqyYoy/jZUHaT5GLYWWVoTP8lhL1UpRHo6QJb5xHbWce/tEcuAw7/dmhSR+MqH3WQhdR/EPK8Ps17nRJVkSxnuOhdD46DKAy4F0LX3zt7QiaOTJLUgOQnuS3YyFpsjHx4DLQXdjwreYyiB/5/YIWfA4kVpKTHtWs8yvZmWYcg34PMFIL1LLSPxgXLg8ODmjFLUbgqBCj8XUaktGS39wN4QqBLP/TKsp8V+/nRKuAsHwF5hYayI/OHq/k6+4df0gqDBg4WhWhyXGa5eaeoqppp20HVClx4GMrDEZX99x2tGH+gYajV6pQtD9JFMNifHyhcZrdaF6QeMLsxr4yY6Tj9onqFNwJOO/WDJN1lniEwuP2wqoV6R9JZWkkkaSyTpav9GP2t3gZDdSk/KnS4647LFvSNp/KC9pdqNA35ziepLPbzbdVDMstMZe539PtX8oX53MSwnw7SkvePOsOcdp97dGGnvSqbf9lFSjpR9X6fUo0zcmmWeykXoBiO9pjbnohd+QGnnUQBdKdf2NQY//7Blp8vVu+pW8dYJeFCzo1DfGnGGLS0+ers+VlCld7XEnHrfl8H/uHux3GHENAFZQOCBUBQAAMBoAnQEqQABAAD4xFIhCoiEhFgquzCADBLQAZiPoeCZwD4RyYfnUnQba/zF/Zn2IP896gH9P/x3WIegB0ov7fftBZUmJfkZ8gewWcY+0P3nhR2nf8R+VXDQY9/zfGh3H3+b5BCgB/J/63/sPS++mPPd89f9n3Bv5X/R/9h/cf3T/uvgV/Z32KP2OcxZUcBQlBrpyASwAXpm0qB7YEytKDRxpzrO9DKAwr9L3/AfRZWmkQ/nAHeeD1jN4vENGeQf2Pyy6/70xTEdPBuajS3N8FZqtfrMOM/NCvmAA/v+PvKj3dM9048jfg6N1tvdpl/Qt5f0+yI3yGJSQ/SUbdd94xfUaQ4OBR7zM2uWgkNIJap/rshYSuOf6otULCHqj8AFvNR8Ugw5Y81DlDCQ5Pv5bmsQ8yqa1H27CBH2At7zwRN3itKsT/PX53o0ZvcjF4zOKAJdcZKOBkO//w1S3pzDaGduhy3vWZgt3iWhNWIR8Yf0NisS+byhH7q7ilwpZ9LXpM+LLU9BVMwtLnELJK/gNeCRLP6FjuEhD5MnRI4aNHY7/hoylfruDzPubZT9L8UDpGmsh7fXk5+C53p/j0Zb/AkiQLNeMfy5OCCBlP01/Mgb/dw3qSp9mldXeRbbP5Ar1sgdF3DTTDTWhho9uT/+xXPRYVyNQm/d6IBhIeQJqz+fhwFl+CVckDdej+Z3Wd/Vxf19o2gtIvXvozi36b4+WBLurj6dB3AI+MxlUAehmo/kPhtOD1wWWEEf5YJYxfswklykuVmx1WxqOdJfkMXZdGu/zXDSEQgX/6cfBceU0UuqV4k2kBZf6d4b7/N1sXQb0CGIJYH0qo2v8zSxFey6U41dfR3LSs9mWzOhCJ7GUtVZf+cy4kiwxeYdATDo/YPUqu9/EsZ6c8zuSJOaL9xCT9x8PW/55XtHFdTQ+j0wPWd7nknBiIwcPOKXThUVoJMF00l5syO+sE1Nqy1p1T+FX1WCYoBV+d6+3N77nTOrmgr2OqJTRwDFt6R0mnjtG/KPnm42FhjzatdOIcX8QmYaj5nQAEWy6/ic/d35T6b5Rlu+407AK4DEBGm238yodxuq6buIUXWQK/+3xsDTJxL6sO0a8D63mFwUYushY8lO3bcIklRA45TKsKd65bsBJzoeb3KkaIcVdHszvRTNn8H3gWsFzavyQ7Ge1WFGkmgwTC258jE54b2v6Jxo5/4SyRP+j4sTvd70AmgXgp/3deTlvwdPeArIvGcp31FRrb617HLwVhDsq2eLiRVgHnZlsE2QACJy/m8XWIJlUWp0YrxfHQXbAkuDYcVTg0TiQtYmgEf/dCzrRjVTVrDI3Ocd7AlS7WylccS/u07Y5388kLL5qSsuCmjaKmqNyEZ9Ke7/Dlqol5G2nm+VuW3IvjLLxlLj/jwbxAu/ttidfQVzHhxZ90zq0o8g9zPf8mOr/6LjjVJNNS96ZTMpCel7Tvsg1AR8pzvonuXRuVb7i7Fpvi9KX8dcup7DoUTPS9v/z0FGTXaT8mI4vVcVfkfBaZNpDiIYs1MX/4K6OgxO7ZHXevm13efPIZlNDx9/3JoASu5E4Sk4SF+PKx7+hN1euj3aocU+RCj5JZBV2PT6CzOAoPUSkxPR0nAUEDeW1garieP6DSq/FKwd/VZk8lBRtSM0amqVvJA53+nn5xr4yv/0170FKAWLJi3Olf5wsYOR29A+Uv9d0hR0kZioHgVVK3h1FlGxWUOtkMV1SxxCRKQV9Jl1BydLQUP9PglE0emHwZUXpty9MaM8GAN5PgjFrCcSaQWMYInM7k0sWJeVlfHKluXflFQAAAAA=" alt="">Tempered Truegold</span><span class="mono" style="color:var(--gold)">'+(MS.draft.tempered||0)+'</span></div>';
+  if(b.indexOf('research')>=0) rows+='<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--text2)"><img class="msIco" src="data:image/webp;base64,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" alt="">Truegold Dust</span><span class="mono" style="color:var(--gold)">'+(MS.draft.dust||0)+'</span></div>';
   el.innerHTML='<div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600">Your commitment</div>'+rows;
 }
 function msRenderSlotGrid(){
@@ -5639,7 +5446,7 @@ function msRenderOverview(entry) {
       } else {
         const wasRejected = alloc.rejected.some(function(r){ return r.ign===entry.ign && r.alliance===entry.alliance; });
         statusHtml += '<div style="background:rgba(255,157,77,.08);border:1px solid rgba(255,157,77,.35);border-radius:8px;padding:12px 14px">'+
-          '<div style="font-weight:600;color:#ff9d4d">'+m.icon+' '+m.label+' — '+(wasRejected?'No slot this round':'Result pending for this board')+'</div>'+  
+          '<div style="font-weight:600;color:#ff9d4d">'+m.icon+' '+m.label+' — '+(wasRejected?'No spot this time':'Result pending for this board')+'</div>'+(wasRejected?'<div style="font-size:13px;color:var(--text2);margin-top:6px;line-height:1.5">'+MS_NOSPOT_TXT+'</div>':'')+  
         '</div>';
       }
     });
@@ -7037,7 +6844,7 @@ function attType(t){
   ['sw','ta'].forEach(function(k){ var s = document.getElementById('attSec-' + k); if (s) s.classList.toggle('on', k === ATT_TYPE); });
   renderAttendance(ATT_TYPE);
 }
-// Admin page: Roster and roles / Gift codes / Data reset.
+// Admin page: Roster and roles / Who is online / Data reset.
 var ADM_TAB = 'roster';
 function admTab(t){
   ADM_TAB = t;
@@ -7045,7 +6852,6 @@ function admTab(t){
   document.querySelectorAll('#page-admin .v2Pane').forEach(function(x){ x.classList.toggle('on', x.id === 'admPane-' + t); });
   if (t === 'roster') rsInit();
   if (t === 'online' && window.AC) AC.open();
-  if (t === 'gifts' && typeof adminLoadGiftLog === 'function') adminLoadGiftLog();
 }
 
 // ════════════════════════════════════════════════════════
@@ -7140,67 +6946,6 @@ function bsRenderResults() {
   if (typeof renderBattleStrategy === 'function') renderBattleStrategy();
   if (BS_CALC && BS_CALC.offsetSec !== null && BS_CALC.selectedTeamId !== null) {
     bsCalcTeam(BS_CALC.selectedTeamId, BS_CALC.offsetSec, false);
-  }
-}
-
-async function adminRedeemNow() {
-  const statusEl = document.getElementById('giftRedeemStatus');
-  const btn = document.getElementById('adminRedeemBtn');
-  if (btn && btn.disabled) return; // guard against double-fire
-  if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; btn.textContent = '⏳ Running…'; }
-  if (statusEl) statusEl.textContent = '⏳ Redeeming… this may take a minute.';
-  try {
-    const res = await fetch('/admin-redeem', {
-      method: 'POST',
-      headers: stateHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({})
-    });
-    const data = await res.json();
-    if (statusEl) statusEl.textContent = data.message || 'Done.';
-    adminLoadGiftLog();
-  } catch(e) {
-    if (statusEl) statusEl.textContent = '⚠ Error: ' + e.message;
-  }
-  if (btn) { btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '🎁 Redeem Now for All Members'; }
-}
-
-async function adminLoadGiftLog() {
-  const logEl = document.getElementById('giftRedeemLog');
-  if (!logEl) return;
-  try {
-    const res = await fetch('/gift-log', { headers: stateHeaders() });
-    const data = await res.json();
-    if (!data.log || !data.log.length) {
-      logEl.innerHTML = '<div style="color:var(--text3)">No redemptions yet.</div>';
-      return;
-    }
-    logEl.innerHTML = data.log.slice().reverse().map(entry => {
-      const results = entry.results || [];
-      const okN   = (entry.ok  != null) ? entry.ok  : results.filter(r => r.ok).length;
-      const skipN = (entry.skip!= null) ? entry.skip: results.filter(r => !r.ok && (r.err||'').includes("already")).length;
-      const failN = (entry.fail!= null) ? entry.fail: results.filter(r => !r.ok && !(r.err||'').includes("already")).length;
-      const codes = entry.codes ? entry.codes.join(", ") : (entry.code || "—");
-      const when = new Date(entry.time).toLocaleString(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
-      const src = entry.source === "runner" ? '<span style="color:var(--accent2);font-size:10px">⚙ auto</span> ' : "";
-      const detail = results.length
-        ? '<div style="margin-top:4px;padding-left:8px;color:var(--text2);font-size:11px">' +
-            results.map(r => (r.name||r.id) + " · " + (r.code||"") + " → " +
-              (r.ok ? '<span style="color:var(--green)">✓</span>'
-                    : '<span style="color:'+(((r.err||'').includes("already"))?'var(--text3)':'var(--enemy)')+'">'+(r.err||"fail")+'</span>')
-            ).join("<br>") + '</div>'
-        : "";
-      return '<div style="border-bottom:1px solid var(--border);padding:8px 0">' +
-        '<div style="font-size:12px">' + src +
-          '<span style="color:var(--text3)">' + when + '</span> · ' +
-          '<strong>' + codes + '</strong> · ' +
-          '<span style="color:var(--green)">' + okN + ' ✓</span>' +
-          (skipN ? ' <span style="color:var(--text3)">' + skipN + ' already</span>' : '') +
-          (failN ? ' <span style="color:var(--enemy)">' + failN + ' ✗</span>' : '') +
-        '</div>' + detail +
-      '</div>';
-    }).join('');
-  } catch(e) {
-    logEl.innerHTML = '<div style="color:var(--enemy)">Could not load log.</div>';
   }
 }
 
@@ -8279,11 +8024,10 @@ function sc2Wire(){
 </style>
 
 <div id="page-admin" class="page">
-  <div class="lkHead"><div><h1 class="lkTitle">Roster and settings</h1><p class="rvLede">Who can log in and what they can do, gift codes, and resetting data between KvKs.</p></div></div>
+  <div class="lkHead"><div><h1 class="lkTitle">Roster and settings</h1><p class="rvLede">Who can log in and what they can do, and resetting data between KvKs.</p></div></div>
   <div class="bstatSubtabs" id="admTabs" role="tablist">
     <div class="bstatSubtab active" data-p="roster" role="tab" onclick="admTab('roster')">Roster and roles</div>
     <div class="bstatSubtab" data-p="online" role="tab" onclick="admTab('online')">Who is online</div>
-    <div class="bstatSubtab" data-p="gifts" role="tab" onclick="admTab('gifts')">Gift codes</div>
     <div class="bstatSubtab" data-p="reset" role="tab" onclick="admTab('reset')">Data reset</div>
   </div>
   <div class="v2Pane" id="admPane-online"><div id="acRoot"></div></div>
@@ -8320,17 +8064,6 @@ function sc2Wire(){
     </div>
   </div>
   </div></div>
-  <div class="v2Pane" id="admPane-gifts">
-  <div class="card" style="margin-bottom:14px">
-    <h2 class="rvH2">Gift codes</h2><p class="rvSmall" style="margin:4px 0 16px">Active codes are redeemed for every registered member every 30 minutes.</p><div class="rvStats"><div><b id="rvGiftLast">-</b><span>last run</span></div><div><b id="rvGiftCodes">0</b><span id="rvGiftCodesSub">codes in the last run</span></div><div><b id="rvGiftFail" class="rvRed">0</b><span>failed</span></div></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <button class="btn btn-primary" id="adminRedeemBtn" onclick="adminRedeemNow()">Redeem now for everyone</button>
-      <button class="btn btn-ghost" onclick="adminLoadGiftLog()">Refresh log</button>
-    </div>
-    <div id="giftRedeemStatus" style="font-size:12px;color:var(--text3);margin-bottom:10px"></div>
-    <h3 class="rvH3" style="margin-top:6px">Log</h3><div id="giftRedeemLog" style="font-size:12px;max-height:340px;overflow-y:auto"></div>
-  </div>
-  </div>
   <div class="v2Pane" id="admPane-reset">
   <div class="card v2Danger">
     <h2 class="rvH2">Reset data</h2><p class="rvSmall" style="margin:4px 0 14px">Use between KvKs. A reset can be undone for 10 seconds afterwards.</p>
@@ -8387,7 +8120,7 @@ function sc2Wire(){
 <section id="taPlan" class="taPlan" aria-label="Tri Alliance battle plan"></section>
   <div class="card" style="margin-bottom:14px">
     <div class="card-title" style="font-size:20px">🤝 Tri Alliance Attendance</div>
-    <p style="color:var(--text2);font-size:13px;margin-bottom:14px">Track attendance for Tri Alliance meetings. R4/R5 manage events and mark attendance.</p>
+    <p style="color:var(--text2);font-size:13px;margin-bottom:14px">Track attendance for Tri Alliance events. R4/R5 manage events and mark attendance.</p>
     <div style="display:flex;gap:8px">
       <button class="attPill on" id="taTab-register" onclick="attSwitchTab('ta','register')">Register</button>
       <button class="attPill" id="taTab-summary" onclick="attSwitchTab('ta','summary')">Season summary</button>
@@ -9260,7 +8993,7 @@ details.rvAdm[open] > summary{border-bottom:1px solid var(--rvLine)}
 .rvTokM.need{border-color:#e8b04a}.rvTokM.need input::placeholder{color:#e8b04a}
 /* the marker line on Launch stands out */
 #page-strategy #bsOffsetPreview:not(:empty){display:inline-flex;align-items:center;gap:8px;margin:8px 0;padding:10px 16px;border-radius:12px;border:1px solid rgba(240,197,107,.7);background:rgba(240,197,107,.16);color:#fff1c4!important;font-size:17px!important;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 0 18px rgba(240,197,107,.18)}
-/* ═══ REVAMP SKIN 2 — placing, several teams, phones, Attendance, Gift codes, Reset, Kingdom ═══ */
+/* ═══ REVAMP SKIN 2 — placing, several teams, phones, Attendance, Reset, Kingdom ═══ */
 /* Battle plan: tap to place */
 .rvPickB{border:0;padding:0;cursor:pointer;font-family:Archivo,sans-serif}
 .rvPickB:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -9344,7 +9077,7 @@ details.rvAllyEdit .bs4row{margin-top:4px}
 .rvTbl td{padding:9px 10px;border-bottom:1px solid var(--rvLine)}
 .rvAttPct{display:flex;align-items:center;gap:10px}.rvAttPct .rvBar{max-width:180px}
 
-/* Admin: gift log, reset rows */
+/* Admin: reset rows */
 .rvLogRow{padding:10px 0;border-bottom:1px solid var(--rvLine);font-size:13px}
 .rvLogRow:last-child{border-bottom:0}
 .rvResetRow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(224,106,94,.18)}
@@ -10476,6 +10209,20 @@ body.vaOn #mainNav{box-shadow:inset 0 -2px 0 #d9a648}
 .axExR .ok{background:rgba(61,220,132,.12);color:#6fe0a5;border:1px solid rgba(61,220,132,.35)}
 .axExR .no{background:rgba(255,157,77,.1);color:#ff9d4d;border:1px solid rgba(255,157,77,.35)}
 .axExN{font-size:11px;color:var(--text3);margin:8px 0 0}
+.abPanel>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.abPanel>summary::-webkit-details-marker{display:none}
+.abT{font-family:Archivo,sans-serif;font-size:17px;font-weight:700;color:var(--text)}
+.abS{font-size:12px;color:var(--text3)}
+.abPanel[open]>summary .abS::after{content:" · hide"}
+.abPanel:not([open])>summary .abS::after{content:" · show"}
+.abLead{font-size:14px;line-height:1.55;color:var(--text2);margin:12px 0 14px;max-width:72ch}
+.abGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.abTile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--bg3);transition:border-color .2s}
+.abTile:hover,.abTile:focus-visible{border-color:rgba(217,166,72,.5)}
+.abTile:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.abTile b{font-size:14px;color:var(--text)}
+.abTile span{font-size:12px;line-height:1.45;color:var(--text2)}
+.abNote{font-size:12px;color:var(--text3);margin:12px 0 0;line-height:1.5}
 </style>
 <script id="mxJS">
 (function(){
@@ -11300,7 +11047,7 @@ function heroGenOf(heroes){
 })();
 (function(){
   'use strict';
-  // Second skin layer: tap-to-place, several-teams list, timeslot tap mode, Attendance, Gift codes, Kingdom.
+  // Second skin layer: tap-to-place, several-teams list, timeslot tap mode, Attendance, Kingdom.
   // Every action calls an existing function (bsMoveTo, bsMultiToggle, bsMultiSetDelay, msToggleFav, ...).
   var RVS = window.RVS = window.RVS || {};
   function $(id){ return document.getElementById(id); }
@@ -11497,20 +11244,6 @@ function heroGenOf(heroes){
     });
   };
 
-  // ── Admin: gift-code numbers and log rows from the log the page already loaded ──
-  RVS.giftLog = function(){
-    var log = $('giftRedeemLog'); if(!log) return;
-    var rows = Array.prototype.filter.call(log.children, function(r){ return r.children.length && r.children[0].tagName === 'DIV'; });
-    if(!rows.length){ return; }
-    var first = rows[0].children[0], txt = first.textContent;
-    var when = first.querySelector('span[style*="text3"]'), codes = first.querySelector('strong');
-    var nCodes = codes ? codes.textContent.split(',').filter(function(x){ return x.trim() && x.trim() !== '—'; }).length : 0;
-    var fail = txt.match(/([0-9]+) ✗/);
-    if($('rvGiftLast')) $('rvGiftLast').textContent = when ? when.textContent.replace(/^.*, /, '') : '-';
-    if($('rvGiftCodes')) $('rvGiftCodes').textContent = String(nCodes);
-    if($('rvGiftFail')) $('rvGiftFail').textContent = fail ? fail[1] : '0';
-    rows.forEach(function(r){ r.classList.add('rvLogRow'); r.removeAttribute('style'); });
-  };
 
   // ── Kingdom: name as the title, sync time, alliances by power, events as cards you open ──
   function hhmm(ms){ var d = new Date(ms); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
@@ -11566,8 +11299,6 @@ function heroGenOf(heroes){
     });
     wrapAfter('renderAttEventList', function(p){ RVS.attList(p); });
     wrapAfter('renderAttSummary', function(p){ RVS.attSummary(p); });
-    wrapAfter('adminLoadGiftLog', RVS.giftLog);
-    wrapAfter('adminRedeemNow', function(){ var b = $('adminRedeemBtn'); if(b && /Redeem/.test(b.textContent)) b.textContent = 'Redeem now for everyone'; });
     wrapAfter('kdOverview', RVS.kingdom);
     wrapAfter('kdEvents', RVS.kdEvents);
     wrapAfter('msRenderSlotGrid', RVS.slotCount);
@@ -11678,7 +11409,7 @@ function heroGenOf(heroes){
   CR.heroCard = function(x){
     var u = safeImg(x.img), g = x.gear || [], red = g.filter(function(i){ return i.red; }).length, n = num(x.stars), stars = '', w = x.widget;
     for(var i = 0; i < 5; i++) stars += '<i class="' + (i < n ? 'on' : '') + '">★</i>';
-    var rows = [['Stars', x.starLabel || (n ? n + '-Star' : '-')], ['Hero Lv', x.level != null ? x.level : '-'], ['Widget Level', w ? w.level : '-'], ['Slot', x.pos || '-']];
+    var rows = [['Stars', x.starLabel || (n ? n + '-Star' : '-')], ['Hero Lv', x.level != null ? x.level : '-'], ['Widget Level', w ? w.level : '-'], ['Lineup', x.pos || '-']];
     var sum = [g.length ? 'gear ' + red + '/' + g.length + ' red' : '', x.skills && x.skills.length ? 'skills ' + x.skills.join('/') : ''].filter(Boolean).join(' · ');
     return '<div class="crHero"><div class="crHeroTop"><span class="crPort"><b>' + esc(String(x.name || '?').charAt(0).toUpperCase()) + '</b>' + (u ? imgTag(u, 'crPimg') : '') + '</span>'
       + '<div class="crHeroB"><b class="crHeroN">' + esc(x.name) + '</b><span class="crStars" aria-label="' + n + ' stars">' + stars + '</span>'
@@ -11688,7 +11419,7 @@ function heroGenOf(heroes){
       + (w ? '<div class="crWidL"><b>' + esc(w.name) + '</b>' + ((w.attrs || []).length ? ' · ' + w.attrs.map(function(a){ return esc(a.label) + ' ' + esc(widgetPct(w, a)); }).join(', ') : '') + '</div>' : '') + '</div>';
   };
   CR.heroesHTML = function(hs){ return hs && hs.length ? '<div class="crHeroes">' + hs.map(CR.heroCard).join('') + '</div>' : '<div class="rvEmpty">No heroes on record.</div>'; };
-  function tgLabel(tc){ tc = num(tc); return tc > 30 ? tc + ' (TG' + Math.ceil((tc - 30) / 5) + ')' : (tc ? String(tc) : '-'); }
+  function tgLabel(tc){ tc = num(tc); return tc > 30 ? 'TC 30 · TG' + Math.ceil((tc - 30) / 5) : (tc ? 'TC ' + tc : '-'); }
   function untilTxt(ts, none){ ts = num(ts); if(ts && ts < 1e12) ts *= 1000; return ts > Date.now() ? 'Until ' + (ts - Date.now() < DAY ? hhmm(ts) + ' UTC' : dShort(ts)) : none; }
   function cell(label, val, sub){ return '<div class="crCell"><span>' + label + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
   function sec(t){ return '<div class="crSec">' + esc(t) + '</div>'; }
@@ -11809,7 +11540,7 @@ function heroGenOf(heroes){
       var st = CR.boardState(b, now) || { k: 'closed' }, alloc = MS._allocByBoard && MS._allocByBoard[b], cur = alloc && typeof msAllocIsCurrent === 'function' ? msAllocIsCurrent(b) : !!alloc;
       var applied = !!(mine && (mine.boards || []).indexOf(b) >= 0), got = cur && gotSlot(b, mine), s;
       if(got) s = '<span class="mono rvGoldT">' + esc(typeof msSlotDateTimeLabel === 'function' ? msSlotDateTimeLabel(b, got.slot) : '#' + got.slot) + '</span>';
-      else if(cur && applied) s = '<span class="rvPill mute">No slot</span>';
+      else if(cur && applied) s = '<span class="rvPill mute">No spot this time</span>';
       else if(applied) s = '<span class="rvPill ok">Applied</span>';
       else if(st.k === 'open') s = '<span class="rvPill warn">Not applied</span>';
       else if(st.k === 'soon' || st.k === 'next') s = '<span class="rvPill mute">Opens ' + esc(dShort(st.openAt)) + '</span>';
@@ -12773,7 +12504,7 @@ function heroGenOf(heroes){
       if(!c) heroes = '<button class="sc2Load" data-sc="card" data-id="' + esc(p.g) + '">Load heroes and gear · 1 call</button>';
       else if(c.busy) heroes = '<div class="sc2Sub">Loading card...</div>';
       else if(c.error) heroes = '<div class="sc2Sub">Card unavailable: ' + esc(sc2Err(c.error)) + '</div>';
-      else heroes = CR.heroesHTML((c.heroes || []).slice(0, 5)) + '<div class="sc2Sub" style="margin-top:8px">' + (c.base && c.base.tc ? 'Town Center ' + esc(c.base.tc) + ' · ' : '') + 'Loaded ' + sc2Time(c.at) + ' · kept 2 h</div>';
+      else heroes = CR.heroesHTML((c.heroes || []).slice(0, 5)) + '<div class="sc2Sub" style="margin-top:8px">' + (c.base && c.base.tc ? (Number(c.base.tc) > 30 ? 'TC 30 · TG' + Math.ceil((Number(c.base.tc) - 30) / 5) : 'TC ' + esc(c.base.tc)) + ' · ' : '') + 'Loaded ' + sc2Time(c.at) + ' · kept 2 h</div>';
     }
     return '<div class="sc2Card crDetIn"><div class="crDetL"><div class="sc2K">' + (s === 'e' ? 'K' + esc(SC2.kid) : 'K1057') + ' · PLAYER CARD</div><div class="lkDName">' + esc(p.n) + '</div>'
       + '<div class="lkDSub">[' + esc(p.t || '-') + ']' + (p.g ? ' · ID ' + esc(p.g) : '') + ' · on ' + p.cover + ' of ' + PARTS.length + ' whale parts</div>' + lineupLine(p)
@@ -14334,13 +14065,13 @@ function heroGenOf(heroes){
     boards: ['Kingdom boards and roster', 'MightPulse', 26, 48], alliances: ['Alliance info', 'MightPulse', 14, 26],
     events: ['Alliance event results', 'MightPulse', 14, 26], players: ['Player cards', 'MightPulse', 30, 72],
     kvk: ['KvK enemy and us', 'MightPulse', 7, 13], scout: ['Enemy Scout searches', 'MightPulse', 0, 0],
-    gift: ['Gift codes', 'Gift runner', 26, 48], live: ['Shared plans', 'This site, live', 0, 0]
+    live: ['Shared plans', 'This site, live', 0, 0]
   };
   var USES = { boards: ['Home', 'Kingdom', 'Lookup', 'Transfers', 'Whale score', 'Rally combat', 'Profile'], alliances: ['Kingdom', 'Transfers'], events: ['Alliance Events'],
-    players: ['Lookup', 'Rally combat', 'Profile'], kvk: ['Enemy Scout'], scout: ['Enemy Scout'], gift: ['Admin'], live: ['Strategy', 'Ministers', 'Alliance Events', 'Home'] };
+    players: ['Lookup', 'Rally combat', 'Profile'], kvk: ['Enemy Scout'], scout: ['Enemy Scout'], live: ['Strategy', 'Ministers', 'Alliance Events', 'Home'] };
   var PAGE = { home: ['boards', 'live'], strategy: ['live'], minister: ['live'], scout: ['kvk', 'scout'], kingdom: ['boards', 'alliances'], lookup: ['boards', 'players'],
     transfers: ['boards', 'alliances'], attendance: ['events', 'live'], whale: ['boards'], rally: ['boards', 'players'], profile: ['players', 'boards'],
-    admin: ['boards', 'alliances', 'events', 'players', 'kvk', 'gift'] };
+    admin: ['boards', 'alliances', 'events', 'players', 'kvk'] };
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -14357,7 +14088,6 @@ function heroGenOf(heroes){
     if(!s) return k === 'kvk' ? 'Runs only during KvK, with an enemy set' : ''; if(s.live) return 'Changes reach everyone at once';
     if(k === 'players') return 'Top 10 alliances with 50M+ once a day, the transfer list nightly, rally leaders every 6 h (2 h in KvK week)';
     if(k === 'scout') return 'When rally leaders, R4/R5 or admins search; each kingdom is kept 6 h';
-    if(k === 'gift') return 'Next: the daily gift run';
     return s.next ? 'Next: ' + at(s.next) + (k === 'boards' ? ', twice a day at 00:45 and 12:45 UTC' : ', twice a day') : 'Next: with the next sync, twice a day';
   }
   function extra(k, s){
@@ -14370,7 +14100,6 @@ function heroGenOf(heroes){
     if(k === 'kvk' && s.kid) x.push('Enemy: K' + s.kid + ', updated every 6 h, every hour on battle day');
     if(k === 'scout' && s.kid) x.push('Last: K' + s.kid);
     if(k === 'scout' && s.pool) x.push('Shared pool: ' + Math.max(0, s.pool.limit - s.pool.used) + ' of ' + s.pool.limit + ' scouts left today');
-    if(k === 'gift' && s.at) x.push(s.codes + ' codes' + (s.fail ? ', ' + s.fail + ' failed' : ''));
     return x.join(' · ');
   }
   function dt(k, s){ return s && k === 'boards' && s.cap ? Math.min(s.cap, s.at || s.cap) : s && s.at; }
@@ -14393,7 +14122,7 @@ function heroGenOf(heroes){
   }
   // the full list
   function panel(){
-    var ks = ['boards', 'alliances', 'events', 'players', 'kvk', 'scout'].concat(DS.d && DS.d.src && DS.d.src.gift ? ['gift'] : []).concat(['live']);
+    var ks = ['boards', 'alliances', 'events', 'players', 'kvk', 'scout'].concat(['live']);
     return '<div class="dsPanel" role="dialog" aria-label="When the data last updated"><div class="dsTop"><h3>When was the data last updated?</h3><button class="dsX" data-ds="close" aria-label="Close">&times;</button></div>'
       + '<p class="dsSub">All times in UTC. Green is fresh, yellow is getting old, red means old or the last update failed.</p>'
       + ks.map(function(k){ var s = src(k), e = extra(k, s), i = INFO[k];
@@ -15210,7 +14939,7 @@ window.LG_ROWS = [
 ["Your profile","Profiliniz","Tu perfil","Twój profil","Il tuo profilo","Votre profil","Dein Profil","你的资料","내 프로필","プロフィール"],
 ["Open","Açık","Abierto","Otwarte","Aperto","Ouvert","Offen","开放","진행 중","受付中"],
 ["Next KvK","Sonraki KvK","Próximo KvK","Następne KvK","Prossimo KvK","Prochain KvK","Nächstes KvK","下一次KvK","다음 KvK","次のKvK"],
-["Prep days 1 to 5, then battle day. Gold days have a minister board.","Hazırlık günleri 1-5, ardından savaş günü. Altın günlerde bakan panosu var.","Días de preparación 1 a 5, luego el día de batalla. Los días dorados tienen tablero de ministros.","Dni przygotowań 1–5, potem dzień bitwy. Złote dni mają tablicę ministrów.","Giorni di preparazione da 1 a 5, poi il giorno di battaglia. I giorni d'oro hanno una bacheca dei ministri.","Jours de préparation 1 à 5, puis jour de bataille. Les jours dorés ont un tableau des ministres.","Vorbereitungstage 1 bis 5, dann Kampftag. Goldene Tage haben eine Minister-Tafel.","准备日1至5，然后是战斗日。金色日有大臣排班。","준비일 1~5일, 그다음 전투일. 금색 날에는 장관 배정이 있습니다.","準備日1〜5、その後に戦闘日。金色の日には大臣ボードがあります。"],
+["Prep days 1 to 5, then battle day. Prep days 1, 2 and 4 have a minister board: Construction, Research and Troops.","Hazırlık günleri 1-5, ardından savaş günü. Hazırlık günleri 1, 2 ve 4 bakan panosu içerir: İnşaat, Araştırma ve Birlikler.","Días de preparación 1 a 5, luego el día de batalla. Los días 1, 2 y 4 tienen un tablero de ministros: Construcción, Investigación y Tropas.","Dni przygotowań 1–5, potem dzień bitwy. Dni 1, 2 i 4 mają tablicę ministrów: Budowa, Badania i Wojsko.","Giorni di preparazione da 1 a 5, poi il giorno della battaglia. I giorni 1, 2 e 4 hanno una bacheca ministri: Costruzione, Ricerca e Truppe.","Jours de préparation 1 à 5, puis jour de bataille. Les jours 1, 2 et 4 ont un tableau des ministres : Construction, Recherche et Troupes.","Vorbereitungstage 1 bis 5, dann der Kampftag. Tag 1, 2 und 4 haben ein Ministerboard: Bau, Forschung und Truppen.","准备日第1至5天，之后是战斗日。第1、2、4天各有一个大臣板块：建造、研究和部队。","준비일 1~5일, 그다음 전투일. 1, 2, 4일차에 장관 보드가 있습니다: 건설, 연구, 병력.","準備日1〜5日目、その後に戦闘日。1・2・4日目に大臣ボードがあります：建設、研究、部隊。"],
 ["Construction","İnşaat","Construcción","Budowa","Costruzione","Construction","Bau","建造","건설","建設"],
 ["Research","Araştırma","Investigación","Badania","Ricerca","Recherche","Forschung","研究","연구","研究"],
 ["Troops","Birlikler","Tropas","Wojska","Truppe","Troupes","Truppen","部队","병력","兵士"],
@@ -15223,8 +14952,7 @@ window.LG_ROWS = [
 ["You have not applied for this board","Bu panoya başvurmadınız","No te has apuntado a este tablero","Nie zgłosiłeś się do tej tablicy","Non ti sei candidato per questa bacheca","Vous n'avez pas postulé pour ce tableau","Du hast dich für diese Tafel nicht beworben","你尚未申请此排班","이 배정에 신청하지 않았습니다","このボードに申請していません"],
 ["Construction spots are assigned","İnşaat yerleri atanır","Se asignan los puestos de construcción","Przydział miejsc na budowę","Assegnazione posti costruzione","Attribution des places construction","Bau-Plätze werden vergeben","分配建造名额","건설 자리 배정","建設枠の割り当て"],
 ["Research spots are assigned","Araştırma yerleri atanır","Se asignan los puestos de investigación","Przydział miejsc na badania","Assegnazione posti ricerca","Attribution des places recherche","Forschungs-Plätze werden vergeben","分配研究名额","연구 자리 배정","研究枠の割り当て"],
-["Automatically, from the speedups each player commits","Otomatik olarak, her oyuncunun taahhüt ettiği hızlandırmalara göre","Automáticamente, según los aceleradores que aporta cada jugador","Automatycznie, według przyspieszeń zadeklarowanych przez graczy","Automaticamente, in base agli acceleratori impegnati da ogni giocatore","Automatiquement, selon les accélérations engagées par chaque joueur","Automatisch, nach den Beschleunigern, die jeder Spieler zusagt","根据每位玩家承诺的加速自动分配","각 플레이어가 약속한 가속으로 자동 배정","各プレイヤーが約束した加速に基づき自動で"],
-["KvK starts","KvK başlar","Empieza el KvK","Start KvK","Inizia il KvK","Début du KvK","KvK beginnt","KvK开始","KvK 시작","KvK開始"],
+["Automatically, ranked by score","Otomatik olarak, puana göre","Automáticamente, por puntuación","Automatycznie, według wyniku","Automaticamente, in base al punteggio","Automatiquement, selon le score","Automatisch, nach Punktzahl","自动按分数排序","점수 순으로 자동 배정","スコア順に自動で割り当て"],["KvK starts","KvK başlar","Empieza el KvK","Start KvK","Inizia il KvK","Début du KvK","KvK beginnt","KvK开始","KvK 시작","KvK開始"],
 ["Kingdom","Krallık","Reino","Królestwo","Regno","Royaume","Königreich","王国","왕국","王国"],
 ["Kingdom 1057","Krallık 1057","Reino 1057","Królestwo 1057","Regno 1057","Royaume 1057","Königreich 1057","1057王国","1057 왕국","1057王国"],
 ["gained in 7 days","7 günde kazanılan","ganado en 7 días","przyrost w 7 dni","guadagnato in 7 giorni","gagné en 7 jours","in 7 Tagen gewonnen","7天内增长","7일간 증가","7日間の増加"],
@@ -15275,7 +15003,6 @@ window.LG_ROWS = [
 ["Submit my entry","Girişimi gönder","Enviar mi registro","Wyślij zgłoszenie","Invia la mia iscrizione","Envoyer mon inscription","Eintrag absenden","提交我的报名","신청 제출","申請を送信"],
 ["Add leader","Lider ekle","Añadir líder","Dodaj lidera","Aggiungi leader","Ajouter un chef","Anführer hinzufügen","添加队长","리더 추가","リーダー追加"],
 ["Launch","Başlat","Lanzamiento","Start","Lancio","Lancement","Start","出征","출격","出撃"],
-["Gift codes","Hediye kodları","Códigos de regalo","Kody prezentowe","Codici regalo","Codes cadeaux","Geschenkcodes","礼包码","선물 코드","ギフトコード"],
 ["just now","az önce","ahora mismo","przed chwilą","proprio ora","à l'instant","gerade eben","刚刚","방금","たった今"]
 ];
 // Phrases with a number in them: N is the number; X is another phrase from the list.
@@ -15614,7 +15341,7 @@ window.LG_TPL = [
     ['Highest score first', 'Construction: speedup minutes &#215; 30, Truegold &#215; 2,000, Tempered Truegold &#215; 30,000. Research: speedup minutes &#215; 30, Truegold dust &#215; 1,000. Troops: training speedup hours. General speedups count where you put them.'],
     ['One slot from your list', 'Each slot is 30 minutes and holds one player. Pick at least 8 slots you can be online for. You get exactly one of them, never another time.'],
     ['Room is made where possible', 'If your slots are taken, the system checks whether a player already placed can take another slot from their own list instead. Then you both get a spot.'],
-    ['The Bench', 'You end up on the Bench only when every slot you picked went to players with higher scores.'],
+    ['No spot this time', 'You only miss out when every slot you picked went to teammates with higher scores.'],
     ['Favourites last', 'Your starred slot is given when it does not cost anyone a spot.']
   ];
   var TIP = 'Tip: slots marked busy (for example &#8220;38 want&#8221;) are hard to get. Picking more slots, and some quiet ones, gives you the best chance.';
@@ -15624,8 +15351,8 @@ window.LG_TPL = [
     + '<tr><td>Anna</td><td>50M</td><td>18:00&#8211;18:30 or 20:00&#8211;20:30</td></tr><tr><td>Bo</td><td>40M</td><td>only 18:00&#8211;18:30</td></tr><tr><td>Carl</td><td>10M</td><td>only 18:00&#8211;18:30</td></tr></tbody></table>'
     + '<ol class="axExSteps"><li><b>Anna</b> has the highest score and is given 18:00&#8211;18:30.</li>'
     + '<li><b>Bo</b> can only use 18:00&#8211;18:30. Anna also picked 20:00&#8211;20:30, so she gets that slot instead and Bo gets 18:00&#8211;18:30.</li>'
-    + '<li><b>Carl</b> also needs 18:00&#8211;18:30, but Bo scores higher and has no other slot left, so Carl goes to the <b>Bench</b>.</li></ol>'
-    + '<div class="axExR"><span class="ok">Anna 20:00&#8211;20:30</span><span class="ok">Bo 18:00&#8211;18:30</span><span class="no">Carl on the Bench</span></div>'
+    + '<li><b>Carl</b> also needs 18:00&#8211;18:30, but Bo scores higher and has no other slot left, so Carl <b>does not get a spot this time</b>.</li></ol>'
+    + '<div class="axExR"><span class="ok">Anna 20:00&#8211;20:30</span><span class="ok">Bo 18:00&#8211;18:30</span><span class="no">Carl: no spot this time</span></div>'
     + '<p class="axExN">Everyone gets one 30-minute slot from their own list. The final result is worked out before it is published, so nobody is moved afterwards.</p></div>';
   function list(){ return '<ol class="axList">' + STEPS.map(function(s){ return '<li><b>' + s[0] + '</b><span>' + s[1] + '</span></li>'; }).join('') + '</ol><p class="axTip">' + TIP + '</p>'; }
   function home(){
@@ -15648,6 +15375,54 @@ window.LG_TPL = [
     place();
   }
   window.AX = { steps: STEPS };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+// ════════ HOME: what the site is for (purpose + one tile per page the player can open) ════════
+(function(){
+  function $(id){ return document.getElementById(id); }
+  var KEY = 'ks1057_about_closed';
+  // [page, nav tab selector (null = always shown), title, what it is for]. A tile shows only when its nav tab does, so each rank sees only what it can open.
+  var TILES = [
+    ['minister', '.nav > .tab[onclick*="minister"]', 'Minister spots', 'Apply for the Construction, Research and Troops buffs on prep days 1, 2 and 4. Spots go by score, one 30-minute slot each.'],
+    ['strategy', '.nav > .tab[onclick*="strategy"]', 'Battle plan', 'Rally leaders, turrets and teams for battle day, with launch times so rallies land together.'],
+    ['attendance', '#tabAttendance', 'Alliance Events', 'Swordland and Tri Alliance: squads, building plans and who showed up.'],
+    ['scout', '#tabScout', 'Enemy Scout', 'Look up any kingdom and compare it with ours before KvK: power, whales, rally leaders.'],
+    ['kingdom', '#tabKingdom', 'Kingdom info', 'Kingdom 1057 leaderboards, alliances, event results and how we grow day by day.'],
+    ['lookup', '#tabLookup', 'Lookup', 'Find any player in the kingdom: heroes, gear, troops and Truegold. Compare players side by side.'],
+    ['transfers', '#tabTransfers', 'Transfers', 'Compare kingdoms and keep track of the players we invite.'],
+    ['profile', null, 'Your profile', 'Your account, your place in the battle plan and your minister spots.'],
+    ['feedback', '#tabFeedback', 'Feedback', 'Tell Olaf what works and what to change. Every message is read.']
+  ];
+  function closed(){ try { return localStorage.getItem(KEY) === '1'; } catch(e){ return false; } }
+  function setClosed(v){ try { if(v) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch(e){} }
+  // a page counts as open to this player when any of its menu tabs is showing
+  function shown(t){ if(!t[1]) return true; var q = String.fromCharCode(39);
+    var els = document.querySelectorAll('.nav .tab[onclick*="showPage(' + q + t[0] + q + ')"]');
+    return Array.prototype.some.call(els, function(el){ return el.style.display !== 'none' && getComputedStyle(el).display !== 'none'; }); }
+  function html(){
+    return '<summary><span class="abT">What this site is for</span><span class="abS">Kingdom 1057 in one place</span></summary>'
+      + '<p class="abLead">This is the shared home of Kingdom 1057. It brings KvK planning, minister spots, alliance events and player data together, so leaders plan as one team and every player knows where to be and when.</p>'
+      + '<div class="abGrid">' + TILES.filter(shown).map(function(t){ return '<button class="abTile" data-ab="' + t[0] + '"><b>' + t[2] + '</b><span>' + t[3] + '</span></button>'; }).join('') + '</div>'
+      + '<p class="abNote">Player and kingdom numbers come from MightPulse, which reads the game. We refresh them every day, and each page shows how old its data is. Plans you make here reach everyone at once.</p>';
+  }
+  function place(){
+    var main = document.querySelector('#page-home .rvMain'); if(!main) return;
+    var box = $('abHome');
+    if(!box){ box = document.createElement('details'); box.id = 'abHome'; box.className = 'rvPanel abPanel'; box.style.marginBottom = '16px';
+      if(!closed()) box.open = true;
+      box.addEventListener('toggle', function(){ setClosed(!box.open); });
+      box.addEventListener('click', function(e){ var b = e.target.closest('[data-ab]'); if(b && typeof showPage === 'function') showPage(b.getAttribute('data-ab')); });
+      var cta = $('rvHomeCta'); main.insertBefore(box, cta ? cta.nextSibling : main.firstChild); }
+    var h = html(); if(box.getAttribute('data-h') !== h){ var o = box.open; box.innerHTML = h; box.open = o; box.setAttribute('data-h', h); }
+  }
+  function install(){
+    ['showPage', 'showPageDirect'].forEach(function(n){ var f = window[n]; if(typeof f === 'function') window[n] = function(){ var r = f.apply(this, arguments); try { place(); } catch(e){} return r; }; });
+    try { place(); } catch(e){}
+    // menu tabs appear after sign-in and role checks: redraw when they change
+    var nav = document.querySelector('.nav'); if(nav && window.MutationObserver){ var t = 0;
+      new MutationObserver(function(){ clearTimeout(t); t = setTimeout(function(){ try { place(); } catch(e){} }, 150); }).observe(nav, { attributes: true, attributeFilter: ['style', 'class'], subtree: true, childList: true }); }
+  }
+  window.AB = { tiles: TILES };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
 </script>
@@ -15955,7 +15730,7 @@ window.LG_TPL = [
     if(adm) adm.style.display = (shown('msAdminActions') || shown('msAdminGuard')) ? '' : 'none';
     if($('rvMsLede')) $('rvMsLede').textContent = onM
       ? 'Check the automatic assignment and fix it by hand. Every change is saved for everyone.'
-      : 'Apply for a half-hour minister buff on each board. Spots are handed out automatically when the board closes, ranked by the speedups you commit.';
+      : 'Apply for a half-hour minister buff on each board. Spots are handed out automatically when the board closes, ranked by your score: speedups, Truegold, Tempered Truegold and Truegold dust.';
   }
   window.rvMsSignup = function(){
     if(typeof MS === 'undefined') return;
@@ -16064,7 +15839,7 @@ window.LG_TPL = [
       var shut = typeof msBoardClosed === 'function' && msBoardClosed(b), soon = window.CR && CR.boardState ? CR.boardState(b, now) : null;
       if(soon && soon.k === 'soon' && soon.openAt > now) items.push({ at: soon.openAt, t: boardLabel(b) + ' signups open', s: 'Set by an admin', act: null });
       if(dl && dl > now && !shut) items.push({ at: dl, t: boardLabel(b) + ' signups close', s: applied ? 'Your entry is in' : 'You have not applied for this board', act: applied ? null : ['Apply', 'rvGo(&quot;minister&quot;)', 0] });
-      if(al && al > now) items.push({ at: al, t: boardLabel(b) + ' spots are assigned', s: 'Automatically, from the speedups each player commits', act: null });
+      if(al && al > now) items.push({ at: al, t: boardLabel(b) + ' spots are assigned', s: 'Automatically, ranked by score', act: null });
     });
     var bs = w.between ? w.battleStart : (w.isBattleDay ? null : w.battleStart);
     if(bs && bs > now){
@@ -16150,7 +15925,7 @@ window.LG_TPL = [
       var alloc = byB[b], applied = !!(mine && (mine.boards || []).indexOf(b) >= 0), st;
       var got = alloc && mine && (alloc.assignments || []).find(function(a){ return a.entry && a.entry.ign === mine.ign && a.entry.alliance === mine.alliance; });
       if(got) st = '<span class="mono" style="color:var(--rvGold2)">' + esc(typeof msSlotDateTimeLabel === 'function' ? msSlotDateTimeLabel(b, got.slot) : '#' + got.slot) + '</span>';
-      else if(alloc && applied) st = '<span class="rvPill mute">No slot</span>';
+      else if(alloc && applied) st = '<span class="rvPill mute">No spot this time</span>';
       else if(applied) st = '<span class="rvPill ok">Applied</span>';
       else { var dl = typeof msBoardDeadline === 'function' ? msBoardDeadline(b) : null; st = dl && dl > now && !(typeof msBoardClosed === 'function' && msBoardClosed(b)) ? '<span class="rvPill warn">Not applied</span>' : '<span class="rvPill mute">Closed</span>'; }
       return '<div class="rvLi"><span style="flex:1">' + esc(boardLabel(b)) + '</span>' + st + '</div>';
@@ -16303,7 +16078,7 @@ async function verifyToken(env, token){
 
 // Is this entry a bare "put them on the bench" stub? R4/R5 may create one of these for
 // another player so they become eligible for a spot — but must never be able to author
-// anyone's hours, TrueGold or commitments.
+// anyone's hours, Truegold or commitments.
 function isBenchStub(e){
   if (!e || typeof e !== 'object') return false;
   const ch = e.committedHours || {};
@@ -16705,8 +16480,6 @@ async function dsStatus(env, admin){
     scout: { at: sr.length ? sr[0].at : null, kid: sr.length ? sr[0].kid : null, pool: await (async function(){ const b = await mpBudget(env, ''); return { used: b.pool || 0, limit: MP_LIMIT.pool }; })() },
     kvk: keOn ? { at: ke.last.at, next: keNext(ke.last, Date.now(), win), kid: ke.kid, err: ke.err ? ke.err.msg : null } : null
   } };
-  if (admin){ const g = await kvJson(env, GIFT_LOG_KEY); const g0 = Array.isArray(g) && g[0];
-    out.src.gift = { at: g0 ? dsTime(g0.time) : null, codes: g0 && Array.isArray(g0.codes) ? g0.codes.length : 0, fail: g0 ? g0.fail || 0 : 0 }; }
   return out;
 }
 // Cron: kingdom boards twice a day, just after MightPulse's daily update (00:45 and 12:45 UTC).
@@ -16888,8 +16661,8 @@ async function acctCheck(env, pid, sv){
   } catch(e){ return null; }
 }
 
-// Keep the gift-code redeemer's list (registered_players) fed from real logins.
-async function giftRegister(env, pid, p, role){
+// Keep registered_players fed from real logins.
+async function playerRegister(env, pid, p, role){
   try {
     const raw = await env.SVS_KV.get(PLAYERS_KEY);
     const players = raw ? JSON.parse(raw) : {};
@@ -17224,7 +16997,7 @@ export class KingdomState {
       const replaceKeys = Array.isArray(body.replace) ? body.replace : [];
 
       // ── Minister Spots submissions belong to the player who made them ──────────
-      // A submission's CONTENT (hours, TrueGold, commitments) may only ever be written
+      // A submission's CONTENT (hours, Truegold, commitments) may only ever be written
       // by its owner. Not by R4/R5, not by admin. What R4/R5 and admin *can* do is put
       // someone on the bench (a zero-hours stub) so they become eligible for a spot,
       // or take them off it. That is the whole of their power here.
@@ -17724,18 +17497,6 @@ export default {
       } catch(e) { return json({ok:false},400); }
     }
 
-    // Manual admin redeem (runs full queue)
-    if (url.pathname==='/admin-redeem' && request.method==='POST') {
-      try {
-        let adminKey = null; try { adminKey = (await request.json()).adminKey; } catch(e) {}
-        const state = await env.SVS_KV.get(STATE_KEY);
-        const stateData = state ? JSON.parse(state) : {};
-        const _tokRole = await verifyToken(env, bearer(request));
-        if (_tokRole !== 'admin') return json({ok:false,message:'Unauthorized'},401);
-        const result = await runFull(env);
-        return json(result);
-      } catch(e) { return json({ok:false,message:e.message},500); }
-    }
     
     // ══════════════════════════════════════════════════════════
     // ENEMY SCOUT (admin) — read from MightPulse, cached 6 h in KV.
@@ -17807,72 +17568,6 @@ export default {
       return json({ok:false,error:'unknown scout route'},404);
     }
 
-
-    // ── EXTERNAL REDEEMER (GitHub Actions) ──────────────────────────────────
-    // Cloudflare Worker IPs are blocked by Century's gift-code API (every fetch
-    // throws → "network error"), so the actual redeeming runs off-platform on a
-    // runner with a non-datacenter IP. The Worker stays the source of truth for
-    // the player list and the redeemed/log ledgers.
-    if (url.pathname==='/gift-players' && request.method==='GET') {
-      const secret = request.headers.get('X-Gift-Secret');
-      if (!env.GIFT_SECRET || secret !== env.GIFT_SECRET) return json({ok:false,error:'unauthorized'},401);
-      const raw = await env.SVS_KV.get(PLAYERS_KEY);
-      const all = raw ? Object.values(JSON.parse(raw)) : [];
-      const players = all.filter(p => p && p.id && Number(p.kingdom) === 1057);
-      const redRaw = await env.SVS_KV.get(REDEEMED_KEY);
-      const redeemed = redRaw ? JSON.parse(redRaw) : [];
-      return json({ ok:true, players: players.map(p => ({ id:String(p.id), name:p.name||String(p.id) })), redeemed });
-    }
-
-    if (url.pathname==='/gift-report' && request.method==='POST') {
-      const secret = request.headers.get('X-Gift-Secret');
-      if (!env.GIFT_SECRET || secret !== env.GIFT_SECRET) return json({ok:false,error:'unauthorized'},401);
-      try {
-        const body = await request.json();
-        const results = Array.isArray(body.results) ? body.results : [];
-        const codes = Array.isArray(body.codes) ? body.codes : [];
-
-        // Merge newly-settled pairs into the redeemed ledger
-        const redRaw = await env.SVS_KV.get(REDEEMED_KEY);
-        const redeemed = new Set(redRaw ? JSON.parse(redRaw) : []);
-        let ok=0, skip=0, fail=0;
-        for (const r of results) {
-          if (!r || !r.id || !r.code) continue;
-          if (r.ok) { redeemed.add(r.id + ':' + r.code); ok++; }
-          else if (r.err === 'already used') { redeemed.add(r.id + ':' + r.code); skip++; }
-          else fail++;
-        }
-        await env.SVS_KV.put(REDEEMED_KEY, JSON.stringify([...redeemed]));
-
-        // Append to the same gift log the admin page already reads
-        const logRaw = await env.SVS_KV.get(GIFT_LOG_KEY);
-        const log = logRaw ? JSON.parse(logRaw) : [];
-        log.unshift({
-          time: new Date().toISOString(),
-          codes,
-          ok, skip, fail,
-          source: 'runner',
-          results: results.slice(0, 40).map(r => ({ name:r.name||r.id, id:r.id, code:r.code, ok:!!r.ok, err:r.err||null }))
-        });
-        await env.SVS_KV.put(GIFT_LOG_KEY, JSON.stringify(log.slice(0, 30)));
-
-        return json({ ok:true, message:'Recorded '+ok+' redeemed, '+skip+' already used, '+fail+' failed.' });
-      } catch(e) { return json({ok:false,error:e.message},400); }
-    }
-
-    // Gift redemption log
-    if (url.pathname==='/gift-log' && request.method==='GET') {
-      const _role = await verifyToken(env, bearer(request));
-      if (!_role) return json({ok:false, error:'unauthorized'}, 401);
-      const raw = await env.SVS_KV.get(GIFT_LOG_KEY);
-      const log = raw ? JSON.parse(raw) : [];
-      const display = log.map(e=>({
-        time: e.time,
-        code: (e.codes||[]).join(', '),
-        results: (e.results||[]).map(r=>({name:r.name,ok:r.ok,err:r.err}))
-      }));
-      return json({log:display});
-    }
 
     // ── AI Vision OCR for speedup screenshots ──
     if (url.pathname==='/ocr-speedups' && request.method==='POST') {
@@ -18008,8 +17703,8 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
       let d = await login();
       if (d.status === 'not-found' && await rosterAutoAdd(env, pid)) d = await login();
       if (d.status !== 'ok') return json(Object.assign({ ok:false }, d), d.status === 'not-found' ? 404 : 200);
-      const _gift = giftRegister(env, pid, d.player, d.role);
-      if (ctx && ctx.waitUntil) ctx.waitUntil(_gift); else await _gift;
+      const _reg = playerRegister(env, pid, d.player, d.role);
+      if (ctx && ctx.waitUntil) ctx.waitUntil(_reg); else await _reg;
       return json({ ok:true, role: d.role, pid: pid, player: d.player, token: await makeToken(env, d.role, pid, true, d.sv) });
     }
 
@@ -18438,14 +18133,10 @@ Reply with ONLY one line of raw JSON, no explanation, no markdown. Use 0 for any
     return new Response('Not found',{status:404,headers:cors()});
   },
 
-// Cron: every 30 min — process next batch of 5 players, and check Minister Spots automation
+// Cron: every 30 min — data refresh and Minister Spots automation
   async scheduled(event, env, ctx) {
     await kvkAnchorLoad(env);
     ctx.waitUntil(keTick(env).catch(function(e){ console.error('kvk enemy update failed:', e && e.message); }));
-    // NOTE: gift-code redemption no longer runs here. Century's API refuses
-    // connections from Cloudflare Worker IPs (fetch throws before any HTTP
-    // response), so redeeming is done by the GitHub Actions runner, which calls
-    // /gift-players and /gift-report. Minister automation still runs here.
     ctx.waitUntil(syncRosterIfDue(env).catch(function(e){ console.error('roster sync failed:', e && e.message); })
       .then(function(){ return kdRefreshIfDue(env); }).catch(function(e){ console.error('kingdom refresh failed:', e && e.message); })
       .then(function(){ return progSnapIfDue(env); }).catch(function(e){ console.error('progress snapshot failed:', e && e.message); })
