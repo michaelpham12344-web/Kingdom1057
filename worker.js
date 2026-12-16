@@ -14352,7 +14352,8 @@ function heroGenOf(heroes){
     if(s.err) x.push('Last update failed: ' + s.err);
     if(k === 'boards' && s.cap) x.push('Numbers as MightPulse read them in game; we last checked MightPulse ' + ago(s.at) + ' (' + at(s.at) + ')');
     if(k === 'boards' && (s.joined || s.left)) x.push(s.joined + ' joined, ' + s.left + ' left');
-    if(k === 'players' && s.count) x.push(s.count + ' players' + (s.old ? ', ' + s.old + ' older than a day' : '') + ', newest ' + ago(s.newest));
+    if(k === 'players' && s.count) x.push('Fetched by us: ' + s.day + ' of ' + s.count + ' players in the last 24 h, newest ' + ago(s.newest));
+    if(k === 'players' && s.total) x.push('MightPulse itself re-read ' + (s.mpDay || 0) + ' of them in game in the last 24 h' + (s.mpOldest && now() - s.mpOldest > 4 * 864e5 ? '; its oldest read is ' + at(s.mpOldest).replace(/, .*$/, '') + ' (hidden or inactive players)' : ''));
     if(k === 'kvk' && s.kid) x.push('Enemy: K' + s.kid + ', updated every 6 h, every hour on battle day');
     if(k === 'scout' && s.kid) x.push('Last: K' + s.kid);
     if(k === 'scout' && s.pool) x.push('Shared pool: ' + Math.max(0, s.pool.limit - s.pool.used) + ' of ' + s.pool.limit + ' scouts left today');
@@ -14360,7 +14361,7 @@ function heroGenOf(heroes){
     return x.join(' · ');
   }
   function dt(k, s){ return s && k === 'boards' && s.cap ? Math.min(s.cap, s.at || s.cap) : s && s.at; }
-  function when(k, s){ return s && s.live ? 'live' : k === 'players' && s && s.at ? 'oldest ' + ago(s.at) : ago(dt(k, s)); }
+  function when(k, s){ return s && s.live ? 'live' : ago(dt(k, s)); }
   // the line at the top of a page
   function strip(p){
     var ks = PAGE[p] || []; if(!ks.length || !DS.d) return '';
@@ -16502,19 +16503,29 @@ const MP_USAGE_KEY = 'mp_usage';
 function dsTime(v){ let t = typeof v === 'number' ? v : Number(v) || Date.parse(v || ''); if (isFinite(t) && t > 0 && t < 1e12) t *= 1000; return isFinite(t) && t > 0 ? t : null; }
 function dsNext6(at){ const n = Date.now(), s = kdLastSlot(n), t = [s + 12 * 3600000, s + 24 * 3600000].filter(function(x){ return x > n; })[0]; return Math.ceil(t / 1800000) * 1800000; }
 function dsNightly(at){ if (!at) return null; const due = at + ROSTER_SYNC_MS, slot = 1800000; return Math.max(Math.ceil(due / slot) * slot, Math.ceil(Date.now() / slot) * slot); }
+// Player cards: colour and age follow OUR fetch (cards fetched in the last 2 days = still followed; 'at' = 90% fetched since).
+// MightPulse's own in-game read time (dt) is reported separately: it can be weeks old for hidden or inactive players.
+function dsPlayers(lu, now){
+  const L = Object.keys(lu).map(function(k){ return lu[k]; }).filter(function(o){ return o && o.at; });
+  const f = L.map(function(o){ return o.at; }).filter(function(t){ return now - t < 2 * 864e5; }).sort(function(a, b){ return b - a; });
+  const mp = L.map(function(o){ return o.dt || o.at; });
+  return { at: f.length ? f[Math.min(f.length - 1, Math.floor(f.length * 0.9))] : null, newest: f.length ? f[0] : null, count: f.length,
+    day: f.filter(function(t){ return now - t < 864e5; }).length,
+    mpDay: mp.filter(function(t){ return now - t < 864e5; }).length, mpOldest: mp.length ? Math.min.apply(null, mp) : null, total: L.length };
+}
 async function dsStatus(env, admin){
   const meta = await (await kingdomStub(env).fetch('https://kingdom/r/meta')).json().catch(function(){ return null; });
   const b = await kvJson(env, MPC.boards), al = await kvJson(env, MPC.alliances), ev = await kvJson(env, MPC.events);
   const lu = (await kvJson(env, MP_LINEUPS)) || {}, sr = (await kvJson(env, SCOUT_RECENT)) || [], ke = await kvJson(env, KE_KEY);
   const caps = ((b && b.boards) || []).map(function(x){ return dsTime(x.at); }).filter(Boolean);
-  const lts = Object.keys(lu).map(function(k){ return lu[k] && (lu[k].dt || lu[k].at); }).filter(Boolean), old = lts.filter(function(t){ return Date.now() - t > 864e5; }).length;
+  const pl = dsPlayers(lu, Date.now());
   const ls = (meta && meta.lastSync) || {}, rAt = (meta && meta.syncedAt) || null, win = keWindow(Date.now());
   const keOn = !!(ke && win.open && ke.day1 === win.day1 && ke.last);
   const out = { ok:true, now: Date.now(), src: {
     boards: { at: (b && b.at) || rAt, next: dsNext6((b && b.at) || rAt), err: ls.error || null, cap: caps.length ? Math.min.apply(null, caps) : null, joined: ls.joined || 0, left: ls.left || 0 },
     alliances: { at: (al && al.at) || null, next: dsNightly(rAt) },
     events: { at: (ev && ev.at) || null, next: dsNightly(rAt) },
-    players: { at: lts.length ? Math.min.apply(null, lts) : null, newest: lts.length ? Math.max.apply(null, lts) : null, count: lts.length, old: old },
+    players: pl,
     scout: { at: sr.length ? sr[0].at : null, kid: sr.length ? sr[0].kid : null, pool: await (async function(){ const b = await mpBudget(env, ''); return { used: b.pool || 0, limit: MP_LIMIT.pool }; })() },
     kvk: keOn ? { at: ke.last.at, next: keNext(ke.last, Date.now(), win), kid: ke.kid, err: ke.err ? ke.err.msg : null } : null
   } };
