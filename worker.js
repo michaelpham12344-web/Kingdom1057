@@ -260,7 +260,7 @@ const MS_BOARDS_SRV = ['buildings','research','troops'];
 const MS_BOARD_LABEL_SRV = { buildings:'Construction', research:'Research', troops:'Troops' };
 const MS_PTS_SRV = { perMin: 30, truegold: 2000, tempered: 30000, dust: 1000 };
 const MS_TOTAL_SLOTS_SRV = 48;
-const MS_MIN_SLOTS_PICKED_SRV = 4;
+const MS_MIN_SLOTS_PICKED_SRV = 8;
 const _DAY_SRV = 86400000, _H_SRV = 3600000;
 
 function nextKvKStartSrv(now){ let t=KVK.ANCHOR; if(now>=t){ t += Math.ceil((now-t+1)/KVK.CYCLE_MS)*KVK.CYCLE_MS; } return t; }
@@ -310,60 +310,51 @@ function msBoardScoreSrv(board, c){
   if(board==='troops')    return (c.training||0) + (c.general||0);
   return 0;
 }
-// Faithful port of the client's msRunAllocationForBoard — same two-pass logic,
-// operating on a plain submissions array instead of the global MS object.
-function msRunAllocationForBoardSrv(board, submissions, prev){
+// Same allocation as the client (msAllocCore is defined in both).
+// Allocation: highest score first; a placed player may move to another hour they picked to make room
+// (augmenting paths), so the placed set has the highest possible total. Favourites only re-order hours afterwards.
+function msAllocCore(board, list, prev, total){
   const pinned = new Map();
-  if(prev){ (prev.assignments||[]).forEach(a => { if(a.pinned) pinned.set(a.slot, a.entry); }); }
+  if(prev && prev.assignments){ prev.assignments.forEach(a => { if(a.pinned) pinned.set(a.slot, a.entry); }); }
   const pinnedIGNs = new Set([...pinned.values()].map(e => e.ign));
-  const takenSlots = new Set(pinned.keys());
-  const assignments = [];
-  pinned.forEach((entry, slot) => { assignments.push({entry, slot, pinned:true}); });
-
-  const applied = submissions.filter(e => !e.boards || !e.boards.length || e.boards.indexOf(board)>=0);
-  const candidates = applied.filter(e => !pinnedIGNs.has(e.ign));
-
-  const scoreOf = (board==='troops')
-    ? (e => (e.committedHours && e.committedHours.training) || 0)
-    : (e => (e.scores && e.scores[board]) || 0);
-  const timeOf  = e => e.submittedAt ? new Date(e.submittedAt).getTime() : 0;
+  const scoreOf = e => { const s = e.scores && e.scores[board]; if(s != null && isFinite(Number(s))) return Number(s); return board === 'troops' ? ((e.committedHours && e.committedHours.training) || 0) * 60 : 0; };
+  const timeOf = e => e.submittedAt ? new Date(e.submittedAt).getTime() : 0;
   const picksOf = e => (e.picksByBoard && e.picksByBoard[board]) || e.picks || [];
-  const favsOf  = e => (e.favByBoard && e.favByBoard[board]) || e.favourites || [];
-
-  const byConstraint = [...candidates].sort((a,b) => {
-    const pa=picksOf(a).length, pb=picksOf(b).length;
-    if(pa!==pb) return pa-pb;
-    if(scoreOf(a)!==scoreOf(b)) return scoreOf(b)-scoreOf(a);
-    return timeOf(a)-timeOf(b);
+  const favsOf = e => ((e.favByBoard && e.favByBoard[board]) || e.favourites || []).filter(f => picksOf(e).indexOf(f) >= 0);
+  const applied = list.filter(e => !e.boards || !e.boards.length || e.boards.indexOf(board) >= 0);
+  const rejected = [], rejectReasons = {};
+  const cands = applied.filter(e => !pinnedIGNs.has(e.ign)).filter(e => { if(scoreOf(e) > 0) return true; rejectReasons[e.ign] = 'no-points'; rejected.push(e); return false; })
+    .sort((a, b) => (scoreOf(b) - scoreOf(a)) || (timeOf(a) - timeOf(b)));
+  const owner = new Map();
+  const order = e => { const f = favsOf(e); return f.concat(picksOf(e).filter(s => f.indexOf(s) < 0)); };
+  const tryPlace = (e, seen) => {
+    const ps = order(e);
+    for(let i = 0; i < ps.length; i++){ const s = ps[i];
+      if(pinned.has(s) || seen.has(s) || s < 0 || s >= total) continue;
+      seen.add(s);
+      const o = owner.get(s);
+      if(!o || tryPlace(o, seen)){ owner.set(s, e); return true; }
+    }
+    return false;
+  };
+  cands.forEach(e => { if(!tryPlace(e, new Set())){ rejectReasons[e.ign] = (owner.size + pinned.size >= total) ? 'all-full' : 'picks-taken'; rejected.push(e); } });
+  // Favourites: move to a free favourite, or swap with someone who also picked your hour (and is not on their own favourite).
+  const slotOf = new Map(); owner.forEach((e, s) => slotOf.set(e, s));
+  cands.forEach(e => {
+    if(!slotOf.has(e)) return; const cur = slotOf.get(e), favs = favsOf(e);
+    if(!favs.length || favs.indexOf(cur) >= 0) return;
+    for(let i = 0; i < favs.length; i++){ const f = favs[i]; if(pinned.has(f) || f < 0 || f >= total) continue; const o = owner.get(f);
+      if(!o){ owner.delete(cur); owner.set(f, e); slotOf.set(e, f); return; }
+      if(picksOf(o).indexOf(cur) >= 0 && favsOf(o).indexOf(f) < 0){ owner.set(cur, o); owner.set(f, e); slotOf.set(o, cur); slotOf.set(e, f); return; }
+    }
   });
-  const placed = new Set();
-  const CONSTRAINED_MAX_PICKS = MS_MIN_SLOTS_PICKED_SRV;
-  byConstraint.forEach(entry => {
-    if(picksOf(entry).length > CONSTRAINED_MAX_PICKS) return;
-    if(takenSlots.size >= MS_TOTAL_SLOTS_SRV) return;
-    const favs = favsOf(entry).filter(s => !takenSlots.has(s));
-    const pick = favs.length ? favs[0] : picksOf(entry).find(s => !takenSlots.has(s));
-    if(pick !== undefined){ takenSlots.add(pick); assignments.push({entry, slot:pick}); placed.add(entry.ign); }
-  });
-
-  const remaining = candidates.filter(e => !placed.has(e.ign)).sort((a,b) => {
-    if(scoreOf(a)!==scoreOf(b)) return scoreOf(b)-scoreOf(a);
-    return timeOf(a)-timeOf(b);
-  });
-  const rejected = [], unassigned = [], rejectReasons = {};
-  remaining.forEach(entry => {
-    if(takenSlots.size >= MS_TOTAL_SLOTS_SRV){ rejectReasons[entry.ign]='all-full'; rejected.push(entry); return; }
-    const favs = favsOf(entry).filter(s => !takenSlots.has(s));
-    const pick = favs.length ? favs[0] : picksOf(entry).find(s => !takenSlots.has(s));
-    if(pick !== undefined){ takenSlots.add(pick); assignments.push({entry, slot:pick}); placed.add(entry.ign); }
-    else unassigned.push(entry);
-  });
-  unassigned.forEach(entry => { rejectReasons[entry.ign]='picks-taken'; rejected.push(entry); });
-
-  assignments.sort((a,b) => a.slot - b.slot);
-  const winners = assignments.map(a => a.entry);
-  return {winners, rejected, assignments, rejectReasons, board};
+  const assignments = [];
+  pinned.forEach((entry, slot) => assignments.push({ entry, slot, pinned: true }));
+  owner.forEach((entry, slot) => assignments.push({ entry, slot }));
+  assignments.sort((a, b) => a.slot - b.slot);
+  return { winners: assignments.map(a => a.entry), rejected, assignments, rejectReasons, board };
 }
+function msRunAllocationForBoardSrv(board, submissions, prev){ return msAllocCore(board, submissions || [], prev, MS_TOTAL_SLOTS_SRV); }
 
 function msAuditPushSrv(state, who, action){
   state.msAuditLog = state.msAuditLog || [];
@@ -1495,7 +1486,7 @@ document.addEventListener('touchend',function(e){
       <div id="msSignupSummary" style="background:var(--bg4);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px"></div>
       <div id="msBoardSwitcher" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
       <p id="msPerBoardHint" style="display:none;color:var(--text2);font-size:12px;margin-bottom:10px">Each minister spot has its <strong style="color:var(--text)">own timeslot board</strong> — use the tabs above to fill in every board you applied for.</p>
-      <p style="color:var(--text2);font-size:12px;margin-bottom:6px">Select at least <strong style="color:var(--text)">4 timeslots</strong> that work best for you (UTC).</p>
+      <p style="color:var(--text2);font-size:12px;margin-bottom:6px">Select at least <strong style="color:var(--text)">8 timeslots (4 hours)</strong> that work best for you (UTC).</p>
       <div style="background:rgba(201,165,92,.08);border:1px solid var(--border);border-radius:7px;padding:8px 12px;font-size:12px;color:var(--text2);margin-bottom:10px"><strong style="color:var(--gold)">Favourites:</strong> after picking a slot, switch to Mark favourites (or tap its star) to make it a <strong style="color:var(--text)">priority favourite</strong> (max 2 per board). When spots are assigned, the system tries to give you one of your starred slots first — before falling back to your other picks.</div>
       <div id="msSlotPickCount" style="font-size:12px;color:var(--text3);margin-bottom:10px">0 slots selected</div>
 
@@ -4077,7 +4068,7 @@ const MS_CATEGORIES = ['general','training','construction','research'];
 const MS_CATEGORY_LABELS = {general:'General Speedup',training:'Soldier Training Speedup',construction:'Construction Speedup',research:'Research Speedup'};
 const MS_CATEGORY_ICONS = {general:'<img class="msIco" src="data:image/webp;base64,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" alt="">',training:'<img class="msIco" src="data:image/webp;base64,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" alt="">',construction:'<img class="msIco" src="data:image/webp;base64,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" alt="">',research:'<img class="msIco" src="data:image/webp;base64,UklGRtILAABXRUJQVlA4WAoAAAAQAAAAPwAAPwAAQUxQSAYDAAABoAUAkiHJiuj1bt8927Zt27aNP9u2bS+fv2zbtt+bNeemIz4GXVtPvxExAfh/ybxlzDlZRF6CRNyNaVutaR0ANKdtNSfgJBALXtLd3lG9vfPUpeqn3/zGrvaO6u0dBzeBwYjZbs9ce/Gxmdf72jl/PbwRDJVglR9cymoteeS8c4sqZTX7lyNaJuM7yzknhjLnlH/dAwz3bb6QmZ+YFwy16vf5pHzW+B3zgIGW/yJfUHnaHfOBIYj0xF5p8iyXLmwiA4CY+VFnEVj+5vjpwAAgN/7AisDyL9uCDADglKIVgaV3NkVQYp5bi45SfnfTOgYAMfdtRcXgzC8viiQAEqzwibMYpPEz28AAZPMhP1sRWC6c1AbmA9BwyM9WBJb7Tk7BAETjEQUpAsv9J00NAWLmHkdhuXdfMADIVZ+1YrD85JIISqz8ghWDpWuag4A4cMCKIXPP1ECc91lncXRMCTXdo3+vBOt8HkvP1HwkE6TX2IrB085vykUASE/tdZTS7xugKkkCIBrTRfe5steKw8/MX4kJqs52ds/zw7Ycozx8OFlGoHm2xY4687TTT753zLblGOWRC2dCBcy39fnPvTHiipkkxygNXjgjCCDBQvf3F11ZjlXyjdODKJ/z/szOMpXFK3+yDhIAmLrsccPOHLv8+U71RPnKbxRKjj7zT7smqLTW71Z0km9JQVRc82dFJ6t7CRCVV//O0Vndi4KoOtM9jl2l7kVB1HisIsv87dpIUJ1Y6pEsKrlwfCtZA4jdhq145N4TWlF7wpXej0gePqkNrI1oOKdoBVLAgfa5kSAnscL7geSQ7QvUEfkbz82sEAHltzdASGLXwSD69vpjTzg+5wnrgAwy+9XjrlHldumx9VPEmmCtn61KkstLem05gAFDceUvK0i2R3r7eifszhYmiJWY7ibJkq1PHzt68222OOtPXdoMRgNi4+9dsgsfXbL6jATQtu8xCyNmIr1O7m3fdZkWAEmSIHpiods/PGFGACTKScYFYOZFW8GE+NsSAPG3ZkL8JwdWUDggpggAANAlAJ0BKkAAQAA+MRKGQqIhDX3SABABglsALsys/yvt35AewnV/7D+HeXxLd2Ufn+kB5gH6iecl+s3uR+kD4G/rp/tP5X2FfQJ/bHrDf2q9gD9Y/Sy/an4J/2W/ZX4Av5X/Zf+T+f/GAbHv9A/GD9mfWPwE+Q/Zfjwcgf5XuJve/yu9au8H3tZF/8d+T/5b8ksAD8y/nn+R/Mnma70v8u/xfGDUAP5l/T/739uvxL/4n+H87nzz/tv7v8Af8c/mn9+/Mz+9///xb/tV7E36nNUeNcCcQk/xeR9Tx9MovAPSfTKOk/7Cm35wDUNmXeIDnYvTUI6nrgo6YUZlaLXymo7jGr1wBVlLQ/eOMQ97/JGpnsFQTadsXvlHnVOmVriM/yNk45uWyWYXyD5brCsHn04X/idN6+cAAP7//uRjf9x6IXRFPSu8BKqdzSufh8ZnX/8CL1ifPeBlbmglh/1Acm5FvbD43mf3UG8sRLv8T5esBWvAkVe8aMVvhZhqKiR6m6/7rrEX2upTgUlle5Tpu+OJQv44fjl/+/cm0Lm7xvnkRSQ+IekZKvh2X/quf8f7mOlGHaXXkH4Fb2qO/zEKYCievxobsZDEofkBmP3tmNHJcf9gLRE5t9GZeLpa2tDb9iaOUhtJKRMou2QN/lJfnJnI0yuNgDNAZ54YNF+7SDCuPNFxP+T9OjM1PTHis8lvb4mgzU0/4F2O7NK03tpQoj3hJQEAeheDrvWi4vl1A6v8P+eK3/2u474twxGZsriXCYTJm/iU66fcaHqF+IjVQvAA79nv3Ok/iffjGS1aU0wj83T9JoN05//tziVCEDNMYIK791vIN1p6biZ61H3wJfQzgpev8CQkIfPBIkV7MquF6KOLaf1fdZf+rUT8fdBldfZrK25M11dddGN0ld7Me3TfNXxHlgl33IYFZwo6YEc/M8wGJGSYK/3eKdQsUeuEevpwSoWptm//otSX392Ph2ZBkw4+Gd0VtgVTo6wIq5Wu2043tOS0d4eHQjLSSDr26urBRvN1wKjh+/4J//zFqRGd/RpP7RdSWhy3n9XwW+t2p/BGmExkyRHKSpkPNbh7XwKqcNbPew2LbqnHagG83oXq6HYx41C3kvvU//tw+AeFa8rsVMveGuWM8QSriB4Ly9bNHJdIJvKJWwMaQjfShRqSuHwahE/QHpJgM/voqkDap8B6aSks/m56ENws/1L3ZnR8FD+LK0RFxvrof+4B+66Nm3sPoGgBZ5e3XBL2J6wFErzzuKy/doPxT6J7brLTlXQ+BQ+ddgSX/Zz9wMMH7DrTcRe93h3wDq6ayH7iH7oDEcHIjURSgJ8pRnIi2j/QyLGuBh7mJzVdhYWUAf1uBmuomb64lqxnKG88sXALhBe75ldc/cKmPMBhw6WS7b04g/mfF9h71BZNoOruqEBcwY4IX/9hLlK8+aQLnyYi+6N2bbjA0NFKtJtGpP+SfeHkEflvM9XX29YbJO7UykK3C/uTL88U03U0brskG7AavhVy3XDTyAuF2+pdjvgp17oPhHmluTailOmPR99HEUC50BOcoiGdqahX/Yn5F9hI26Y9xVcJLTDBM2WlKboSad42NfiWoXZDU0/+UiE3PVxlt+4Lp6oKWn50VFD7yH5YK9emuMcaBMbvZtyIXSu5sXU9vz6N5r7pPMPFUaeQu5TF+FExfbWif4Uylzeyh9uPTklIoWXOQzttK+ZHInJCMoH5L7YfXumq2kFQR8ichFKDzA3iFXf0k43Z1RBGLFeYo8vaOCxmRIbzO5S16tdhkZHuv8PnbfmdsB7OYBqfWuaaUeJkTvOn36a8mR6eOYKwu9IA2Mlgv8lT+Taut5kanFIlWT2qvuC6nN51iPsv7eH2loZADFgqKrFyE1RveZgiXDKLHEWXf4RIysYrFWABnZy84V/tZaYvj3LrN3JROFl+sXYzpIQdes2niXsYE/m3fQTCChGLBS/ngPcHjwC9KcTdcnNucT6moHmE4Bi3Iq9B85UkPFgws6793C48HuIYTZQbbPgi/dFPzjaSQmoBxyTSBksvcR5z8W/rLsJHCu4hlW95wnha6vOp7g1uBtWsSNEPL4s8Nqe9k6FgJHB/6TMLAuNVDKgmbGG6MPQraUETYwx3T4O25H36aZX4oy7Vh4jS188F1CvEdFIWb2l3P+PISIpwlcAl+Vn51+4/jGGwjsxw8dnGd2ypl1rCvjKgtDL/Byt0PSeXKaI5V27H1/y1yiRxKhbTod7UOVebDQ0OP6I1BPeXkE/4eU/XfFI36vux2gvgeKsJJeyg3EiplVDApJWGaicE92fRy2uQQ8HlI9MED+6aGqAlvJ7qf08bAJg/RQfLBzVWIo0BwS1YsH6V0TjFIMpSP4Y0ZcScQW5PuBQfvZy1a3pLMrG1iIfmx9GEvOJLonxx5/prfGXPDrX4YU5hCjrERIOdctYR7DsW6DbBgcHo98xO8ffvX2wC+cFrS8b/kEXKlM+MA1sfd3b2RF45R89v2zkcbg8GO61kq/vz9eX9pl52IzVaa6ekz8OGR1qNVmkNR8YO2ssoS4bKBkrNS1ijg72NYQIVJg/+ZB72chjGlA+2nxny48wX/nFCGP7m9W2T0yDTw0aSyAMg+B3PAC8vhvROysoW6/dZ53yKHwb+4ggB8/WVsTnoTO3Dzd2FfFKvj5/+GvwPGkPr51uOxgJX7xz/y/QKP/aOO6xR7OZ+LHeUmRcWDCypb5dyDPWFMI+8H0P6gzgiALJ1u6URiRUcn24HPtEPCvGidtOKHx1QICoMB0PDzzdggs3DN/oKkOdqqFK0ZP/iErXWuOnEefhsOWWBy8Zpbvhtxo8RIPh/BJoIW0CfcAQndfx/djhW+LmLRd+Q4GFhG44aBCe3UZAxHFP3jP+g5u+EPmcl3Hhl9jBNCv3r4K3ArZznbrH4FnWIyKi1Gv160DH+gmoU/EAAAA==" alt="">'};
 const MS_TOTAL_SLOTS = 48;
-const MS_MIN_SLOTS_PICKED = 4;
+const MS_MIN_SLOTS_PICKED = 8;
 const MS_POSITION_ID = 'noble_advisor_day4';
 const MS_RANK_CATEGORY = 'training'; // Noble Advisor ranks by Training hours only
 
@@ -4993,9 +4984,11 @@ function msRenderSlotGrid(){
   // Someone who picked only 4 slots pushes hard (0.25 each); someone who picked
   // 24 barely registers (0.04 each). So a slot only "heats up" when constrained
   // players cluster on it — not just when many flexible people list it.
-  const weighted = new Array(MS_TOTAL_SLOTS).fill(0);
+  const weighted = new Array(MS_TOTAL_SLOTS).fill(0), wantN = new Array(MS_TOTAL_SLOTS).fill(0);
   MS.submissions.forEach(sub => {
-    const picks = sub.picks || [];
+    if(sub.boards && sub.boards.length && sub.boards.indexOf(_ab) < 0) return;
+    const picks = (sub.picksByBoard && sub.picksByBoard[_ab]) || sub.picks || [];
+    picks.forEach(p => { if(p >= 0 && p < MS_TOTAL_SLOTS) wantN[p]++; });
     const w = picks.length > 0 ? (1 / picks.length) : 0;
     picks.forEach(p => { weighted[p] += w; });
   });
@@ -5023,9 +5016,9 @@ grid.innerHTML = groups.map(g=>{
       const taken=takenSlots.has(i)&&!selected;
       const score=weighted[i];
       let bg,fg,bd,sub;
-      if(selected){ const c=band(score); bg='var(--accent)'; fg='#fff'; bd='1px solid var(--accent2)'; sub='you · '+c.label; }
+      if(selected){ const c=band(score); bg='var(--accent)'; fg='#fff'; bd='1px solid var(--accent2)'; sub='you · '+wantN[i]+' want'; }
       else if(taken){ bg='rgba(120,120,120,.25)'; fg='var(--text3)'; bd='1px solid var(--border)'; sub='taken'; }
-      else { const c=band(score); bg=c.bg; fg=c.fg; bd=c.bd; sub=c.label; }
+      else { const c=band(score); bg=c.bg; fg=c.fg; bd=c.bd; sub=c.label+(wantN[i]?' · '+wantN[i]+' want':''); }
       const click = taken ? '' : 'onclick="msTogglePick('+i+')"';
       const isFav = msFavs().includes(i);
       const starBtn = selected ? '<span onclick="msToggleFav('+i+',event)" style="position:absolute;top:2px;right:4px;font-size:13px;cursor:pointer;line-height:1" title="Star as favourite">'+(isFav?'⭐':'☆')+'</span>' : '';
@@ -5825,63 +5818,50 @@ function msRenderResultsSummary(){
   msRenderBoardTimers();
 }
 
-function msRunAllocationForBoard(board, prev){
+// Allocation: highest score first; a placed player may move to another hour they picked to make room
+// (augmenting paths), so the placed set has the highest possible total. Favourites only re-order hours afterwards.
+function msAllocCore(board, list, prev, total){
   const pinned = new Map();
-  if(prev){ prev.assignments.forEach(a => { if(a.pinned) pinned.set(a.slot, a.entry); }); }
+  if(prev && prev.assignments){ prev.assignments.forEach(a => { if(a.pinned) pinned.set(a.slot, a.entry); }); }
   const pinnedIGNs = new Set([...pinned.values()].map(e => e.ign));
-  const takenSlots = new Set(pinned.keys());
-  const assignments = [];
-  pinned.forEach((entry, slot) => { assignments.push({entry, slot, pinned:true}); });
-
-  // only players who applied for this board (board-less legacy entries count everywhere)
-  const applied = MS.submissions.filter(e => !e.boards || !e.boards.length || e.boards.indexOf(board)>=0);
-  const candidates = applied.filter(e => !pinnedIGNs.has(e.ign));
-
-  // Troops = current structure (Training hours). Buildings/Research = points score.
-  const scoreOf = (board==='troops')
-    ? (e => (e.committedHours && e.committedHours.training) || 0)
-    : (e => (e.scores && e.scores[board]) || 0);
-  const timeOf  = e => e.submittedAt ? new Date(e.submittedAt).getTime() : 0;
+  const scoreOf = e => { const s = e.scores && e.scores[board]; if(s != null && isFinite(Number(s))) return Number(s); return board === 'troops' ? ((e.committedHours && e.committedHours.training) || 0) * 60 : 0; };
+  const timeOf = e => e.submittedAt ? new Date(e.submittedAt).getTime() : 0;
   const picksOf = e => (e.picksByBoard && e.picksByBoard[board]) || e.picks || [];
-  const favsOf  = e => (e.favByBoard && e.favByBoard[board]) || e.favourites || [];
-
-  // PASS 1 — protect the constrained (fewest picks first)
-  const byConstraint = [...candidates].sort((a,b) => {
-    const pa=picksOf(a).length, pb=picksOf(b).length;
-    if(pa!==pb) return pa-pb;
-    if(scoreOf(a)!==scoreOf(b)) return scoreOf(b)-scoreOf(a);
-    return timeOf(a)-timeOf(b);
+  const favsOf = e => ((e.favByBoard && e.favByBoard[board]) || e.favourites || []).filter(f => picksOf(e).indexOf(f) >= 0);
+  const applied = list.filter(e => !e.boards || !e.boards.length || e.boards.indexOf(board) >= 0);
+  const rejected = [], rejectReasons = {};
+  const cands = applied.filter(e => !pinnedIGNs.has(e.ign)).filter(e => { if(scoreOf(e) > 0) return true; rejectReasons[e.ign] = 'no-points'; rejected.push(e); return false; })
+    .sort((a, b) => (scoreOf(b) - scoreOf(a)) || (timeOf(a) - timeOf(b)));
+  const owner = new Map();
+  const order = e => { const f = favsOf(e); return f.concat(picksOf(e).filter(s => f.indexOf(s) < 0)); };
+  const tryPlace = (e, seen) => {
+    const ps = order(e);
+    for(let i = 0; i < ps.length; i++){ const s = ps[i];
+      if(pinned.has(s) || seen.has(s) || s < 0 || s >= total) continue;
+      seen.add(s);
+      const o = owner.get(s);
+      if(!o || tryPlace(o, seen)){ owner.set(s, e); return true; }
+    }
+    return false;
+  };
+  cands.forEach(e => { if(!tryPlace(e, new Set())){ rejectReasons[e.ign] = (owner.size + pinned.size >= total) ? 'all-full' : 'picks-taken'; rejected.push(e); } });
+  // Favourites: move to a free favourite, or swap with someone who also picked your hour (and is not on their own favourite).
+  const slotOf = new Map(); owner.forEach((e, s) => slotOf.set(e, s));
+  cands.forEach(e => {
+    if(!slotOf.has(e)) return; const cur = slotOf.get(e), favs = favsOf(e);
+    if(!favs.length || favs.indexOf(cur) >= 0) return;
+    for(let i = 0; i < favs.length; i++){ const f = favs[i]; if(pinned.has(f) || f < 0 || f >= total) continue; const o = owner.get(f);
+      if(!o){ owner.delete(cur); owner.set(f, e); slotOf.set(e, f); return; }
+      if(picksOf(o).indexOf(cur) >= 0 && favsOf(o).indexOf(f) < 0){ owner.set(cur, o); owner.set(f, e); slotOf.set(o, cur); slotOf.set(e, f); return; }
+    }
   });
-  const placed = new Set();
-  const CONSTRAINED_MAX_PICKS = MS_MIN_SLOTS_PICKED;
-  byConstraint.forEach(entry => {
-    if(picksOf(entry).length > CONSTRAINED_MAX_PICKS) return;
-    if(takenSlots.size >= MS_TOTAL_SLOTS) return;
-    const favs = favsOf(entry).filter(s => !takenSlots.has(s));
-    const pick = favs.length ? favs[0] : picksOf(entry).find(s => !takenSlots.has(s));
-    if(pick !== undefined){ takenSlots.add(pick); assignments.push({entry, slot:pick}); placed.add(entry.ign); }
-  });
-
-  // PASS 2 — place the flexible by score
-  const remaining = candidates.filter(e => !placed.has(e.ign)).sort((a,b) => {
-    if(scoreOf(a)!==scoreOf(b)) return scoreOf(b)-scoreOf(a);
-    return timeOf(a)-timeOf(b);
-  });
-  const rejected = [], unassigned = [], rejectReasons = {};
-  remaining.forEach(entry => {
-    if(takenSlots.size >= MS_TOTAL_SLOTS){ rejectReasons[entry.ign]='all-full'; rejected.push(entry); return; }
-    const favs = favsOf(entry).filter(s => !takenSlots.has(s));
-    const pick = favs.length ? favs[0] : picksOf(entry).find(s => !takenSlots.has(s));
-    if(pick !== undefined){ takenSlots.add(pick); assignments.push({entry, slot:pick}); placed.add(entry.ign); }
-    else unassigned.push(entry);
-  });
-  // Philosophy B: you ONLY get a slot you actually picked.
-  unassigned.forEach(entry => { rejectReasons[entry.ign]='picks-taken'; rejected.push(entry); });
-
-  assignments.sort((a,b) => a.slot - b.slot);
-  const winners = assignments.map(a => a.entry);
-  return {winners, rejected, assignments, rejectReasons, board};
+  const assignments = [];
+  pinned.forEach((entry, slot) => assignments.push({ entry, slot, pinned: true }));
+  owner.forEach((entry, slot) => assignments.push({ entry, slot }));
+  assignments.sort((a, b) => a.slot - b.slot);
+  return { winners: assignments.map(a => a.entry), rejected, assignments, rejectReasons, board };
 }
+function msRunAllocationForBoard(board, prev){ return msAllocCore(board, MS.submissions || [], prev, MS_TOTAL_SLOTS); }
 
 function msBoardsInPlay(){
   // Each minister type runs on its own KvK day, so R4/R5 need access to all three
@@ -6080,9 +6060,10 @@ function msRenderBench(){
     else if(MS._lastAllocation && MS._lastAllocation.rejected){
       var r = MS._lastAllocation.rejected.find(function(x){ return x.ign===p.ign && x.alliance===p.alliance; });
       if(r){
-        if((p.picks||[]).length < MS_MIN_SLOTS_PICKED){ reason='too few'; reasonFull='Picked fewer than the minimum '+MS_MIN_SLOTS_PICKED+' slots.'; }
+        if(r._rejectReason==='no-points'){ reason='no points'; reasonFull='No points for this board.'; }
+        else if((p.picks||[]).length < MS_MIN_SLOTS_PICKED){ reason='too few'; reasonFull='Picked fewer than the minimum '+MS_MIN_SLOTS_PICKED+' slots.'; }
         else if(r._rejectReason==='all-full'){ reason='all full'; reasonFull='All 48 slots were filled before this player could be placed.'; }
-        else { reason='picks taken'; reasonFull='Every slot this player picked was taken by higher-priority players.'; }
+        else { reason='picks taken'; reasonFull='Every slot this player picked went to higher-scoring players.'; }
       }
     }
     var hrs = (p.committedHours && p.committedHours[MS_RANK_CATEGORY]) ? p.committedHours[MS_RANK_CATEGORY].toFixed(0) : '0';
@@ -6340,9 +6321,10 @@ function msRenderRejectedList(){
   const canEdit = msCanAccessResults();
   function reasonFor(entry){
     const picks=(entry.picks||[]).length;
+    if(entry._rejectReason==='no-points') return 'No points for this board';
     if(picks < MS_MIN_SLOTS_PICKED) return 'Picked fewer than the minimum '+MS_MIN_SLOTS_PICKED+' slots';
     if(entry._rejectReason==='all-full') return 'All 48 slots were filled before this player could be placed';
-    return 'Every slot this player picked was taken by higher-priority players';
+    return 'Every slot this player picked went to higher-scoring players';
   }
   el.innerHTML=MS._lastAllocation.rejected.map(function(entry,i){
     const reason = reasonFor(entry);
@@ -10475,6 +10457,25 @@ body.vaOn #mainNav{box-shadow:inset 0 -2px 0 #d9a648}
 .miTbl td em{color:#f0c56b;font-style:normal;font-size:11px}
 .miTbl tr.skip td{opacity:.5}
 .miNo{color:#ff9d4d}
+.axLead{font-size:14px;color:var(--text2);line-height:1.5;margin:0 0 10px}
+.axMore summary{cursor:pointer;font-weight:600;color:var(--gold);font-size:13px}
+.axStep{margin:4px 0 12px}
+.axList{margin:10px 0 0;padding-left:20px;display:grid;gap:8px}
+.axList li{font-size:13px;line-height:1.45;color:var(--text2)}
+.axList li b{display:block;color:var(--text);font-weight:600}
+.axTip{font-size:12px;color:var(--text3);margin:10px 0 0;line-height:1.45}
+.axEx{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:4px 0 12px}
+.axExT{font-weight:600;color:var(--text);font-size:13px;margin-bottom:8px}
+.axExTbl{border-collapse:collapse;font-size:12px;width:100%;margin-bottom:8px}
+.axExTbl th,.axExTbl td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--border)}
+.axExTbl th{color:var(--text3);font-weight:500}
+.axExSteps{margin:0;padding-left:18px;display:grid;gap:5px;font-size:12px;line-height:1.45;color:var(--text2)}
+.axExSteps b{color:var(--text)}
+.axExR{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.axExR span{font-size:12px;padding:3px 9px;border-radius:999px}
+.axExR .ok{background:rgba(61,220,132,.12);color:#6fe0a5;border:1px solid rgba(61,220,132,.35)}
+.axExR .no{background:rgba(255,157,77,.1);color:#ff9d4d;border:1px solid rgba(255,157,77,.35)}
+.axExN{font-size:11px;color:var(--text3);margin:8px 0 0}
 </style>
 <script id="mxJS">
 (function(){
@@ -15525,18 +15526,21 @@ window.LG_TPL = [
   function keyOf(r){ return r.pid || ('imp_' + r.tag + '_' + norm(r.ign)); }
   function status(r){
     var ex = (MS.submissionsByPlayer || {})[keyOf(r)];
-    if(r.slots.length < 4) return ['skip', 'no time slot'];
+    if(!r.slots.length) return ['skip', 'no time slot'];
+    if(!boardsOf(r).length) return ['skip', 'no points'];
     if(ex && !ex._imported && !ex._addedManually) return ['skip', 'has own entry'];
     return ['ok', ex ? 'update' : 'new'];
   }
+  // a player joins only the boards they have points for
+  function boardsOf(r){ return MS_BOARDS.filter(function(b){ return b === 'buildings' ? (r.b || r.tg || r.ttg) : b === 'research' ? (r.r || r.dust) : r.t; }); }
   function entry(r){
     var h = { construction: r.b, research: r.r, training: r.t, general: 0 }, v = {}, cm = {}, pb = {}, sc = {};
     MS_CATEGORIES.forEach(function(c){ v[c] = { amount: h[c], unit: 'hours', hours: h[c] }; cm[c] = 100; });
-    MS_BOARDS.forEach(function(b){ pb[b] = r.slots.slice();
+    var bs = boardsOf(r); bs.forEach(function(b){ pb[b] = r.slots.slice();
       sc[b] = msBoardScore(b, { construction: h.construction * 60, research: h.research * 60, training: h.training * 60, general: 0, truegold: r.tg, tempered: r.ttg, dust: r.dust }); });
     var k = keyOf(r);
     return { id: 'imp_' + uid(), playerId: r.pid || null, alliance: r.tag, ign: r.ign, verify: v, commit: cm, picks: r.slots.slice(), picksByBoard: pb,
-      favByBoard: {}, favourites: [], committedHours: h, boards: MS_BOARDS.slice(), truegold: r.tg, tempered: r.ttg, ttgOwned: r.ttg, ttgPct: 100,
+      favByBoard: {}, favourites: [], committedHours: h, boards: bs, truegold: r.tg, tempered: r.ttg, ttgOwned: r.ttg, ttgPct: 100,
       dust: r.dust, tgOwned: r.tg, dustOwned: r.dust, dustPct: 100, tgPct: 100, generalSplit: null, scores: sc,
       submittedAt: new Date(r.at).toISOString(), frozenBoards: [], _imported: true, _key: k };
   }
@@ -15550,8 +15554,8 @@ window.LG_TPL = [
     var n = imported().length, h = msg ? '<p class="miMsg">' + msg + '</p>' : '';
     if(R.length){
       h += '<p class="miSum"><b>' + R.length + '</b> players read · <b>' + R.filter(function(r){ return r.pid; }).length + '</b> matched to a player ID · <b>' + ok.length + '</b> will be imported</p>'
-        + '<div class="miTblWrap"><table class="miTbl"><thead><tr><th>Player</th><th>ID</th><th>TG</th><th>Tempered</th><th>Dust</th><th>Build h</th><th>Research h</th><th>Training h</th><th>Slots (UTC)</th><th></th></tr></thead><tbody>'
-        + R.map(function(r){ var s = status(r); return '<tr class="' + s[0] + '"><td><b>' + esc(r.ign) + '</b> <i>' + esc(r.tag) + '</i>' + (r.dup ? ' <em>latest answer</em>' : '') + '</td><td>' + (r.pid ? esc(r.pid) : '<span class="miNo">no match</span>') + '</td><td>' + r.tg.toLocaleString() + '</td><td>' + r.ttg.toLocaleString() + '</td><td>' + r.dust.toLocaleString() + '</td><td>' + r.b.toLocaleString() + '</td><td>' + r.r.toLocaleString() + '</td><td>' + r.t.toLocaleString() + '</td><td>' + slotTxt(r.slots) + '</td><td>' + s[1] + '</td></tr>'; }).join('')
+        + '<div class="miTblWrap"><table class="miTbl"><thead><tr><th>Player</th><th>ID</th><th>TG</th><th>Tempered</th><th>Dust</th><th>Build h</th><th>Research h</th><th>Training h</th><th>Slots (UTC)</th><th>Boards</th><th></th></tr></thead><tbody>'
+        + R.map(function(r){ var s = status(r); return '<tr class="' + s[0] + '"><td><b>' + esc(r.ign) + '</b> <i>' + esc(r.tag) + '</i>' + (r.dup ? ' <em>latest answer</em>' : '') + '</td><td>' + (r.pid ? esc(r.pid) : '<span class="miNo">no match</span>') + '</td><td>' + r.tg.toLocaleString() + '</td><td>' + r.ttg.toLocaleString() + '</td><td>' + r.dust.toLocaleString() + '</td><td>' + r.b.toLocaleString() + '</td><td>' + r.r.toLocaleString() + '</td><td>' + r.t.toLocaleString() + '</td><td>' + slotTxt(r.slots) + '</td><td>' + boardsOf(r).map(function(b){ return (MS_BOARD_META[b] || {}).label || b; }).join(', ') + '</td><td>' + s[1] + '</td></tr>'; }).join('')
         + '</tbody></table></div>';
     }
     h += '<div class="miBtns">' + (ok.length ? '<button class="btn btn-primary" data-mi="go">Import ' + ok.length + ' players</button>' : '')
@@ -15573,7 +15577,7 @@ window.LG_TPL = [
     MS.submissions = Object.values(MS.submissionsByPlayer);
     if(typeof msLogAction === 'function') msLogAction('imported ' + ok.length + ' form answers');
     syncQueuePush(); if(typeof msRefreshManagePanel === 'function') try { msRefreshManagePanel(); } catch(e){}
-    draw('Imported ' + ok.length + ' players on all three boards. Run the allocation to place them.');
+    draw('Imported ' + ok.length + ' players on the boards they have points for. Run the allocation to place them.');
   }
   function clear(){
     var ks = imported(); if(!ks.length || !confirm('Remove ' + ks.length + ' imported players from the minister boards?')) return;
@@ -15586,7 +15590,7 @@ window.LG_TPL = [
     var g = $('msPanelGrid'), box = $('miBox');
     if(!g){ return; }
     if(!box){ box = document.createElement('details'); box.id = 'miBox'; box.className = 'miBox';
-      box.innerHTML = '<summary>Import form answers</summary><p class="rvSmall">Copy the answer rows from the Google Sheet and paste them here. Columns: time stamp, name, alliance, Truegold, Tempered Truegold, Truegold dust, building hours, research hours, training hours, time slots. Each player goes on all three boards with 100% of their speedups. Answers never replace a player&#39;s own entry.</p>'
+      box.innerHTML = '<summary>Import form answers</summary><p class="rvSmall">Copy the answer rows from the Google Sheet and paste them here. Columns: time stamp, name, alliance, Truegold, Tempered Truegold, Truegold dust, building hours, research hours, training hours, time slots. Each player goes on the boards they have points for, with 100% of their speedups. Answers never replace a player&#39;s own entry.</p>'
         + '<textarea id="miTxt" rows="6" placeholder="Paste the sheet rows here"></textarea><div class="miBtns"><button class="btn btn-ghost" data-mi="check">Check</button></div><div id="miOut"></div>';
       g.parentNode.insertBefore(box, g);
       box.addEventListener('click', function(e){ var b = e.target.closest('[data-mi]'); if(!b) return; var a = b.getAttribute('data-mi');
@@ -15600,6 +15604,50 @@ window.LG_TPL = [
     place();
   }
   MI.parse = parse; MI.slots = slots; MI.entry = entry;
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+// ════════ MINISTERS: how spots are given, in plain words (Home + the time-slot step) ════════
+(function(){
+  function $(id){ return document.getElementById(id); }
+  var STEPS = [
+    ['Each board on its own', 'Construction, Research and Troops are sorted separately. You only compete on a board you have points for.'],
+    ['Highest score first', 'Construction: speedup minutes &#215; 30, Truegold &#215; 2,000, Tempered Truegold &#215; 30,000. Research: speedup minutes &#215; 30, Truegold dust &#215; 1,000. Troops: training speedup hours. General speedups count where you put them.'],
+    ['One slot from your list', 'Each slot is 30 minutes and holds one player. Pick at least 8 slots you can be online for. You get exactly one of them, never another time.'],
+    ['Room is made where possible', 'If your slots are taken, the system checks whether a player already placed can take another slot from their own list instead. Then you both get a spot.'],
+    ['The Bench', 'You end up on the Bench only when every slot you picked went to players with higher scores.'],
+    ['Favourites last', 'Your starred slot is given when it does not cost anyone a spot.']
+  ];
+  var TIP = 'Tip: slots marked busy (for example &#8220;38 want&#8221;) are hard to get. Picking more slots, and some quiet ones, gives you the best chance.';
+  // worked example: two slots, three players
+  var EX = '<div class="axEx"><div class="axExT">Example: two slots left, 18:00&#8211;18:30 and 20:00&#8211;20:30</div>'
+    + '<table class="axExTbl"><thead><tr><th>Player</th><th>Score</th><th>Can still use</th></tr></thead><tbody>'
+    + '<tr><td>Anna</td><td>50M</td><td>18:00&#8211;18:30 or 20:00&#8211;20:30</td></tr><tr><td>Bo</td><td>40M</td><td>only 18:00&#8211;18:30</td></tr><tr><td>Carl</td><td>10M</td><td>only 18:00&#8211;18:30</td></tr></tbody></table>'
+    + '<ol class="axExSteps"><li><b>Anna</b> has the highest score and is given 18:00&#8211;18:30.</li>'
+    + '<li><b>Bo</b> can only use 18:00&#8211;18:30. Anna also picked 20:00&#8211;20:30, so she gets that slot instead and Bo gets 18:00&#8211;18:30.</li>'
+    + '<li><b>Carl</b> also needs 18:00&#8211;18:30, but Bo scores higher and has no other slot left, so Carl goes to the <b>Bench</b>.</li></ol>'
+    + '<div class="axExR"><span class="ok">Anna 20:00&#8211;20:30</span><span class="ok">Bo 18:00&#8211;18:30</span><span class="no">Carl on the Bench</span></div>'
+    + '<p class="axExN">Everyone gets one 30-minute slot from their own list. The final result is worked out before it is published, so nobody is moved afterwards.</p></div>';
+  function list(){ return '<ol class="axList">' + STEPS.map(function(s){ return '<li><b>' + s[0] + '</b><span>' + s[1] + '</span></li>'; }).join('') + '</ol><p class="axTip">' + TIP + '</p>'; }
+  function home(){
+    var after = $('rvHomeMin'); if(!after || $('axHome')) return;
+    var p = document.createElement('div'); p.id = 'axHome'; p.className = 'rvPanel axPanel'; p.style.marginBottom = '16px';
+    p.innerHTML = '<div class="rvPh2"><h2 class="rvH2">How minister spots are given</h2><span class="rvSubT">Same rule for everyone</span></div>'
+      + '<p class="axLead">Spots go by score. Each player gets one 30-minute slot from the slots they picked. If two players want the same slot, the system checks whether one of them can take another of their picked slots, so the highest scores all get a spot.</p>'
+      + EX + '<details class="axMore"><summary>How it works, step by step</summary>' + list() + '</details>';
+    after.parentNode.insertBefore(p, after.nextSibling);
+  }
+  function step(){
+    var g = $('msSlotGrid'); if(!g || $('axStep')) return;
+    var d = document.createElement('details'); d.id = 'axStep'; d.className = 'axMore axStep';
+    d.innerHTML = '<summary>How spots are given</summary>' + EX + list();
+    g.parentNode.insertBefore(d, g);
+  }
+  function place(){ try { home(); step(); } catch(e){} }
+  function install(){
+    var sp = window.showPage; if(typeof sp === 'function') window.showPage = function(){ var r = sp.apply(this, arguments); place(); return r; };
+    place();
+  }
+  window.AX = { steps: STEPS };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
 </script>
