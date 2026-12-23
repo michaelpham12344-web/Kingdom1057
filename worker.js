@@ -19,6 +19,8 @@ const ADMIN_PID_SRV = '158134757';
 
 const STATE_KEY     = "svs_state";
 const PLAYERS_KEY   = "registered_players";  // { [id]: {id, name, kingdom} }
+const REDEEMED_KEY  = "redeemed_codes";       // ["playerId:code", ...]
+const GIFT_LOG_KEY  = "gift_log";             // last 30 run entries
 
 function cors() {
   return { 'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,PUT,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type' };
@@ -10223,6 +10225,42 @@ body.vaOn #mainNav{box-shadow:inset 0 -2px 0 #d9a648}
 .abTile b{font-size:14px;color:var(--text)}
 .abTile span{font-size:12px;line-height:1.45;color:var(--text2)}
 .abNote{font-size:12px;color:var(--text3);margin:12px 0 0;line-height:1.5}
+/* Phones only. Outside the media query these elements never show, so the desktop layout is untouched. */
+.mbBar,.mbSheet,.mbScrim{display:none}
+@media (max-width:760px){
+  #mainNav .tab,#mainNav .navGroup,#mainNav .navSep,#mainNav #syncStatusNav,#mainNav .navMe{display:none!important}
+  #mainNav{gap:6px;padding-left:10px!important;padding-right:10px!important;overflow:hidden!important}
+  #mainNav #kvkTimer{margin-left:auto;min-width:0;flex-shrink:1;overflow:hidden;font-size:11px!important;padding:4px 8px!important}
+  #mainNav #kvkTimer *{white-space:nowrap}
+  #mainNav #utcClock{font-size:12px!important;padding-left:6px!important;padding-right:6px!important}
+  #mainNav #dsNav{display:none!important}
+  body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  .mbBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:900;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(18,14,12,.96);border-top:1px solid var(--border);backdrop-filter:blur(10px)}
+  .mbBar button{all:unset;box-sizing:border-box;flex:1;min-height:48px;display:grid;place-items:center;border-radius:10px;font-family:var(--head);font-size:13px;font-weight:600;color:var(--text3);text-align:center;cursor:pointer}
+  .mbBar button.on{color:var(--text);background:var(--bg3);box-shadow:inset 0 -2px 0 var(--gold)}
+  .mbBar button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+  .mbScrim.open{display:block;position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.55)}
+  .mbSheet.open{display:block;position:fixed;left:0;right:0;bottom:0;z-index:960;max-height:82vh;overflow-y:auto;padding:8px 16px calc(18px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--border);border-radius:18px 18px 0 0}
+  .mbGrab{width:40px;height:4px;border-radius:4px;background:var(--border);margin:4px auto 12px}
+  .mbMe{display:flex;align-items:baseline;gap:8px;margin:0 2px 12px}
+  .mbMe b{font-size:15px;color:var(--text)} .mbMe span{font-size:12px;color:var(--text3)}
+  .mbList{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mbList button{all:unset;box-sizing:border-box;min-height:48px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--bg3);font-size:14px;font-weight:600;color:var(--text);cursor:pointer}
+  .mbList button.on{border-color:var(--gold)}
+  .mbSync{font-size:12px;color:var(--text3);margin:12px 2px 0}
+  .mbOut{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:12px;min-height:46px;text-align:center;border-radius:12px;border:1px solid rgba(255,120,100,.35);color:#ff9a8e;font-weight:600;cursor:pointer}
+  /* Strategy: a rally leader row fits the screen (name shortens instead of pushing the buttons off) */
+  .rvTok{min-width:0}
+  #bsTurretGrid{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"n" "e" "s" "w"!important}
+  .rvTokN{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media (max-width:760px){
+  .mbDs{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:12px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--border);color:var(--text2);font-size:14px;cursor:pointer}
+}
+@media (max-width:760px){
+  /* admin "View as" switch sits above the bottom bar instead of on top of it */
+  .vaSw{bottom:calc(76px + env(safe-area-inset-bottom))!important;left:10px!important}
+}
 </style>
 <script id="mxJS">
 (function(){
@@ -15409,7 +15447,8 @@ window.LG_TPL = [
     var main = document.querySelector('#page-home .rvMain'); if(!main) return;
     var box = $('abHome');
     if(!box){ box = document.createElement('details'); box.id = 'abHome'; box.className = 'rvPanel abPanel'; box.style.marginBottom = '16px';
-      if(!closed()) box.open = true;
+      var phone = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+      if(!closed() && !phone) box.open = true;   // starts folded on phones
       box.addEventListener('toggle', function(){ setClosed(!box.open); });
       box.addEventListener('click', function(e){ var b = e.target.closest('[data-ab]'); if(b && typeof showPage === 'function') showPage(b.getAttribute('data-ab')); });
       var cta = $('rvHomeCta'); main.insertBefore(box, cta ? cta.nextSibling : main.firstChild); }
@@ -15423,6 +15462,61 @@ window.LG_TPL = [
       new MutationObserver(function(){ clearTimeout(t); t = setTimeout(function(){ try { place(); } catch(e){} }, 150); }).observe(nav, { attributes: true, attributeFilter: ['style', 'class'], subtree: true, childList: true }); }
   }
   window.AB = { tiles: TILES };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+// ════════ PHONES ONLY (< 760 px): bottom bar + menu sheet. Desktop never shows these (mb.css hides them outside the phone media query). ════════
+(function(){
+  var Q = String.fromCharCode(39), MQ = window.matchMedia ? window.matchMedia('(max-width: 760px)') : null;
+  var NAMES = { home: 'Home', strategy: 'Strategy', minister: 'Ministers', lookup: 'Lookup', kingdom: 'Kingdom', attendance: 'Events', profile: 'Profile' };
+  var PRIO = ['strategy', 'minister', 'lookup', 'kingdom', 'attendance'];
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  // a page is open to this player when its menu tab is not hidden by the role rules (inline style)
+  function tabs(){ return Array.prototype.filter.call(document.querySelectorAll('#mainNav .tab'), function(t){ return t.style.display !== 'none'; }); }
+  function pageOf(t){ var m = (t.getAttribute('onclick') || '').match(/showPage..([a-z]+)/); return m ? m[1] : ''; }
+  function active(){ var a = document.querySelector('.page.active'); return a ? a.id.replace('page-', '') : ''; }
+  function bar(){
+    var b = $('mbBar'); if(!b){ b = document.createElement('nav'); b.id = 'mbBar'; b.className = 'mbBar'; b.setAttribute('aria-label', 'Main');
+      b.addEventListener('click', function(e){ var x = e.target.closest('[data-mb]'); if(!x) return; var p = x.getAttribute('data-mb'); if(p === 'menu') sheet(true); else go(p); });
+      document.body.appendChild(b); }
+    var open = tabs().map(pageOf), pick = PRIO.filter(function(p){ return open.indexOf(p) >= 0; }).slice(0, 3);
+    var cur = active(), items = ['home'].concat(pick);
+    var h = items.map(function(p){ return '<button type="button" data-mb="' + p + '" class="' + (cur === p ? 'on' : '') + '">' + NAMES[p] + '</button>'; }).join('')
+      + '<button type="button" data-mb="menu" class="' + (items.indexOf(cur) < 0 && cur ? 'on' : '') + '">Menu</button>';
+    if(b.getAttribute('data-h') !== h){ b.innerHTML = h; b.setAttribute('data-h', h); }
+  }
+  function go(p){ sheet(false); if(typeof showPage === 'function') showPage(p); try { window.scrollTo(0, 0); } catch(e){} }
+  function sheet(open){
+    var s = $('mbSheet'), sc = $('mbScrim');
+    if(!s){ sc = document.createElement('div'); sc.id = 'mbScrim'; sc.className = 'mbScrim'; sc.addEventListener('click', function(){ sheet(false); });
+      s = document.createElement('div'); s.id = 'mbSheet'; s.className = 'mbSheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'Menu');
+      s.addEventListener('click', function(e){ var x = e.target.closest('[data-mbp]'); if(x) go(x.getAttribute('data-mbp'));
+        if(e.target.closest('[data-ds]')) sheet(false);   // the data panel opens through its own click handler
+        var o = e.target.closest('[data-mbout]'); if(o && typeof logOut === 'function'){ sheet(false); logOut(); } });
+      document.body.appendChild(sc); document.body.appendChild(s); }
+    if(!open){ s.classList.remove('open'); sc.classList.remove('open'); return; }
+    var me = ($('navMeN') || {}).textContent || '', role = ($('navMeR') || {}).textContent || '', cur = active();
+    var seen = {}, list = [['home', 'Home']].concat(tabs().map(function(t){ return [pageOf(t), t.textContent.trim()]; })).concat([['profile', 'Your profile']])
+      .filter(function(x){ if(!x[0] || seen[x[0]]) return false; seen[x[0]] = 1; return true; });
+    var sync = ($('syncStatusNav') || {}).textContent || '';
+    s.innerHTML = '<div class="mbGrab" aria-hidden="true"></div>'
+      + (me ? '<div class="mbMe"><b>' + esc(me) + '</b><span>' + esc(role) + '</span></div>' : '')
+      + '<div class="mbList">' + list.map(function(x){ return '<button type="button" data-mbp="' + x[0] + '" class="' + (cur === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>'
+      + ($('dsNav') ? '<button type="button" class="mbDs" data-ds="open">When was the data last updated?</button>' : '')
+      + (sync ? '<p class="mbSync">' + esc(sync) + '</p>' : '')
+      + (me ? '<button type="button" class="mbOut" data-mbout="1">Sign out</button>' : '');
+    s.classList.add('open'); sc.classList.add('open');
+  }
+  function refresh(){ if(MQ && !MQ.matches){ sheet(false); return; } try { bar(); } catch(e){} }
+  function install(){
+    ['showPage', 'showPageDirect'].forEach(function(n){ var f = window[n]; if(typeof f === 'function') window[n] = function(){ var r = f.apply(this, arguments); refresh(); return r; }; });
+    var nav = $('mainNav'); if(nav && window.MutationObserver){ var t = 0;
+      new MutationObserver(function(){ clearTimeout(t); t = setTimeout(refresh, 120); }).observe(nav, { attributes: true, attributeFilter: ['style'], subtree: true }); }
+    if(MQ && MQ.addEventListener) MQ.addEventListener('change', refresh);
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') sheet(false); });
+    refresh();
+  }
+  window.MB = { refresh: refresh, sheet: sheet };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
 })();
 </script>
@@ -17568,6 +17662,58 @@ export default {
       return json({ok:false,error:'unknown scout route'},404);
     }
 
+
+    // ── EXTERNAL REDEEMER (GitHub Actions) ──────────────────────────────────
+    // Cloudflare Worker IPs are blocked by Century's gift-code API (every fetch
+    // throws → "network error"), so the actual redeeming runs off-platform on a
+    // runner with a non-datacenter IP. The Worker stays the source of truth for
+    // the player list and the redeemed/log ledgers.
+    if (url.pathname==='/gift-players' && request.method==='GET') {
+      const secret = request.headers.get('X-Gift-Secret');
+      if (!env.GIFT_SECRET || secret !== env.GIFT_SECRET) return json({ok:false,error:'unauthorized'},401);
+      const raw = await env.SVS_KV.get(PLAYERS_KEY);
+      const all = raw ? Object.values(JSON.parse(raw)) : [];
+      const players = all.filter(p => p && p.id && Number(p.kingdom) === 1057);
+      const redRaw = await env.SVS_KV.get(REDEEMED_KEY);
+      const redeemed = redRaw ? JSON.parse(redRaw) : [];
+      return json({ ok:true, players: players.map(p => ({ id:String(p.id), name:p.name||String(p.id) })), redeemed });
+    }
+
+    if (url.pathname==='/gift-report' && request.method==='POST') {
+      const secret = request.headers.get('X-Gift-Secret');
+      if (!env.GIFT_SECRET || secret !== env.GIFT_SECRET) return json({ok:false,error:'unauthorized'},401);
+      try {
+        const body = await request.json();
+        const results = Array.isArray(body.results) ? body.results : [];
+        const codes = Array.isArray(body.codes) ? body.codes : [];
+
+        // Merge newly-settled pairs into the redeemed ledger
+        const redRaw = await env.SVS_KV.get(REDEEMED_KEY);
+        const redeemed = new Set(redRaw ? JSON.parse(redRaw) : []);
+        let ok=0, skip=0, fail=0;
+        for (const r of results) {
+          if (!r || !r.id || !r.code) continue;
+          if (r.ok) { redeemed.add(r.id + ':' + r.code); ok++; }
+          else if (r.err === 'already used') { redeemed.add(r.id + ':' + r.code); skip++; }
+          else fail++;
+        }
+        await env.SVS_KV.put(REDEEMED_KEY, JSON.stringify([...redeemed]));
+
+        // Append to the same gift log the admin page already reads
+        const logRaw = await env.SVS_KV.get(GIFT_LOG_KEY);
+        const log = logRaw ? JSON.parse(logRaw) : [];
+        log.unshift({
+          time: new Date().toISOString(),
+          codes,
+          ok, skip, fail,
+          source: 'runner',
+          results: results.slice(0, 40).map(r => ({ name:r.name||r.id, id:r.id, code:r.code, ok:!!r.ok, err:r.err||null }))
+        });
+        await env.SVS_KV.put(GIFT_LOG_KEY, JSON.stringify(log.slice(0, 30)));
+
+        return json({ ok:true, message:'Recorded '+ok+' redeemed, '+skip+' already used, '+fail+' failed.' });
+      } catch(e) { return json({ok:false,error:e.message},400); }
+    }
 
     // ── AI Vision OCR for speedup screenshots ──
     if (url.pathname==='/ocr-speedups' && request.method==='POST') {
