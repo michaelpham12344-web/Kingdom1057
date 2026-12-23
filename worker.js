@@ -17079,8 +17079,9 @@ export class KingdomState {
       // (assign/swap/pin/unpin/undo by R4/R5) is NOT flagged, so those still go through.
       const bulkAllocation = patch.msActionHint === 'runAllocation';
       const oldSubs = this.st.msSubmissionsByPlayer ? Object.keys(this.st.msSubmissionsByPlayer).length : 0;
-      const subsReduced = ('msSubmissionsByPlayer' in patch)
-        && (patch.msSubmissionsByPlayer ? Object.keys(patch.msSubmissionsByPlayer).length : 0) < oldSubs;
+      const subsPatch = patch.msSubmissionsByPlayer;
+      const subsReduced = ('msSubmissionsByPlayer' in patch) && oldSubs > 0
+        && (!subsPatch || typeof subsPatch !== 'object' || Object.keys(subsPatch).some(function(k){ return subsPatch[k] === null && k !== pid; }));
       const deadlineChanged = ('msDeadline' in patch)
         && (patch.msDeadline||null) !== (this.st.msDeadline||null);
       const overrideChanged = false;   // Force-KvK-Day-1 removed
